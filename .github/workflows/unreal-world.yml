@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   world:
     runs-on: ubuntu-latest
@@ -17,7 +18,24 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r unreal/Tools/requirements.txt
       - run: python unreal/Tools/prepare_music.py
-      - run: python unreal/Tools/fetch_geo.py
+      - name: Restore verified GRB/DHM source snapshot (or acquire fresh source)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$(mktemp -d)"
+          trap 'rm -rf -- "$stage"' EXIT
+          if gh run download 52629248314 --repo "$GITHUB_REPOSITORY" --name Aalst-measured-source-snapshot --dir "$stage" && python unreal/Tools/validate_source_snapshot.py "$stage"; then
+            mkdir -p unreal/Data/raw
+            cp -a "$stage/." unreal/Data/raw/
+            python -c 'import json,pathlib; p=pathlib.Path("unreal/Data/raw/provenance.json"); d=json.loads(p.read_text()); d["restored_from_run"]=52629248314; p.write_text(json.dumps(d,indent=2))'
+            echo "Reused measured GRB/DHM source only (no old game data)."
+          else
+            echo "Verified snapshot unavailable; acquiring measured data from GRB/DHM."
+            python unreal/Tools/fetch_geo.py
+          fi
+          python unreal/Tools/validate_source_snapshot.py unreal/Data/raw
       - run: python unreal/Tools/fetch_osm_streets.py
       - run: python unreal/Tools/test_street_realism.py
       - run: python unreal/Tools/test_visual_geometry.py
