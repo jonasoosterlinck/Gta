@@ -32,8 +32,8 @@ ADistrictSimulation::ADistrictSimulation(){
  Rain=CreateDefaultSubobject<UInstancedStaticMeshComponent>("Precipitation");SetRootComponent(Rain);
  Rain->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder")));
  Rain->SetCollisionEnabled(ECollisionEnabled::NoCollision);Rain->SetCastShadow(false);
- Wind=CreateDefaultSubobject<UAudioComponent>("Wind");Wind->SetupAttachment(Rain);Wind->bAutoActivate=false;
- RainAudio=CreateDefaultSubobject<UAudioComponent>("RainAudio");RainAudio->SetupAttachment(Rain);RainAudio->bAutoActivate=false;
+ Wind=CreateDefaultSubobject<UAudioComponent>("Wind");Wind->SetupAttachment(Rain);Wind->SetAutoActivate(false);
+ RainAudio=CreateDefaultSubobject<UAudioComponent>("RainAudio");RainAudio->SetupAttachment(Rain);RainAudio->SetAutoActivate(false);
 }
 void ADistrictSimulation::BeginPlay(){
  Super::BeginPlay();TSharedPtr<FJsonObject> Root;

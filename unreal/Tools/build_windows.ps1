@@ -7,6 +7,7 @@ $UAT="$UE/Engine/Build/BatchFiles/RunUAT.bat"
 $UBT="$UE/Engine/Build/BatchFiles/Build.bat"
 if (!(Test-Path $Editor)) { throw "Unreal Engine 5.5 not found: $Editor" }
 if (!(Test-Path "$Root/Content/WorldData/report.json")) { throw "Run geographic compilation first." }
+if (!(Test-Path "$Root/Content/WorldData/drive-qa.json")) { throw "Run prepare_drive_qa.py first." }
 if (!(Test-Path "$Root/Content/WorldData/simulation.json")) { throw "Run prepare_simulation.py first." }
 if (@(Get-ChildItem "$Root/Data/People" -Filter "citizen*.glb" -ErrorAction SilentlyContinue).Count -ne 6) { throw "Extract the six original CC0 character GLBs from CI into unreal/Data/People." }
 Push-Location (Split-Path $Root -Parent)
@@ -32,3 +33,8 @@ $Process=Start-Process -FilePath $Game.FullName -ArgumentList "-AalstSmoke -null
 if (!$Process.WaitForExit(120000)) { $Process.Kill(); throw "Packaged smoke test timed out." }
 if ($Process.ExitCode -ne 0) { throw "Packaged smoke test failed: $($Process.ExitCode)" }
 Write-Host "Packaged executable completed the Aalst runtime smoke test."
+if (!(Test-Path "$Root/Content/WorldData/drive-qa.json")) { throw "Required measured drive QA scenarios not generated." }
+$Drive=Start-Process -FilePath $Game.FullName -ArgumentList "-AalstDriveQA -nullrhi -unattended -log" -PassThru
+if (!$Drive.WaitForExit(900000)) { $Drive.Kill(); throw "Measured drive QA timed out." }
+if ($Drive.ExitCode -ne 0) { throw "Measured curb/bump/grass/slope/transition/bridge QA failed: $($Drive.ExitCode)" }
+Write-Host "Measured drive QA exited successfully."

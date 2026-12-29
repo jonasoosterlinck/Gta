@@ -95,6 +95,13 @@ class ADistrictGameMode : public AGameModeBase {
  void SaveGame();void RestoreGame();void TogglePhoto();void Screenshot();void ToggleMenu();
  void ApplyEnvironment();void RunSmoke(float Dt);
  bool SmokeActive=false;int32 SmokeStage=0;float SmokeClock=0;FVector SmokeOrigin=FVector::ZeroVector;
+ struct FDriveCase {FString Kind,Id;FVector Start,End;float Speed=0,Length=0;bool Wet=false;};
+ TArray<FDriveCase> DriveCases;
+ UPROPERTY() ADistrictCar* QACar;
+ bool DriveQAActive=false;
+ int32 QAIndex=-1,QAFailed=0,QAFrames=0,QAContactFrames=0;
+ float QAElapsed=0,QAMaxTilt=0;
+ void StartDriveQA();void RunDriveQA(float Dt);void NextDriveCase();
  float Hour=14,Fov=90; int32 Preset=2,WeatherMode=0,TrafficDensity=2,PeopleDensity=2; bool Wet=false,MenuOpen=false,MotionBlur=false;
 };
 

@@ -1,0 +1,434 @@
+[
+  {
+    "kind": "curb",
+    "source_id": "WLI.3157",
+    "speed_kmh": 5,
+    "wet": false,
+    "start": [
+      -1633.53,
+      985.35,
+      21.53
+    ],
+    "end": [
+      -1628.62,
+      991.67,
+      21.52
+    ],
+    "length_m": 8.0,
+    "note": "Measured boundary/plateau; size and curb geometry modeled."
+  },
+  {
+    "kind": "curb",
+    "source_id": "WLI.3157",
+    "speed_kmh": 5,
+    "wet": true,
+    "start": [
+      -1633.53,
+      985.35,
+      21.53
+    ],
+    "end": [
+      -1628.62,
+      991.67,
+      21.52
+    ],
+    "length_m": 8.0,
+    "note": "Measured boundary/plateau; size and curb geometry modeled."
+  },
+  {
+    "kind": "curb",
+    "source_id": "WLI.3157",
+    "speed_kmh": 22,
+    "wet": false,
+    "start": [
+      -1633.53,
+      985.35,
+      21.53
+    ],
+    "end": [
+      -1628.62,
+      991.67,
+      21.52
+    ],
+    "length_m": 8.0,
+    "note": "Measured boundary/plateau; size and curb geometry modeled."
+  },
+  {
+    "kind": "curb",
+    "source_id": "WLI.3157",
+    "speed_kmh": 22,
+    "wet": true,
+    "start": [
+      -1633.53,
+      985.35,
+      21.53
+    ],
+    "end": [
+      -1628.62,
+      991.67,
+      21.52
+    ],
+    "length_m": 8.0,
+    "note": "Measured boundary/plateau; size and curb geometry modeled."
+  },
+  {
+    "kind": "bump",
+    "source_id": "WTI.38637",
+    "speed_kmh": 5,
+    "wet": false,
+    "start": [
+      -1888.72,
+      1755.96,
+      20.52
+    ],
+    "end": [
+      -1877.66,
+      1751.3,
+      20.49
+    ],
+    "length_m": 12.0,
+    "note": "Measured boundary/plateau; size and curb geometry modeled."
+  },
+  {
+    "kind": "bump",
+    "source_id": "WTI.38637",
+    "speed_kmh": 5,
+    "wet": true,
+    "start": [
+      -1888.72,
+      1755.96,
+      20.52
+    ],
+    "end": [
+      -1877.66,
+      1751.3,
+      20.49
+    ],
+    "length_m": 12.0,
+    "note": "Measured boundary/plateau; size and curb geometry modeled."
+  },
+  {
+    "kind": "bump",
+    "source_id": "WTI.38637",
+    "speed_kmh": 22,
+    "wet": false,
+    "start": [
+      -1888.72,
+      1755.96,
+      20.52
+    ],
+    "end": [
+      -1877.66,
+      1751.3,
+      20.49
+    ],
+    "length_m": 12.0,
+    "note": "Measured boundary/plateau; size and curb geometry modeled."
+  },
+  {
+    "kind": "bump",
+    "source_id": "WTI.38637",
+    "speed_kmh": 22,
+    "wet": true,
+    "start": [
+      -1888.72,
+      1755.96,
+      20.52
+    ],
+    "end": [
+      -1877.66,
+      1751.3,
+      20.49
+    ],
+    "length_m": 12.0,
+    "note": "Measured boundary/plateau; size and curb geometry modeled."
+  },
+  {
+    "kind": "paved_to_unpaved",
+    "source_id": "WGO.2408598",
+    "speed_kmh": 5,
+    "wet": false,
+    "start": [
+      -1777.34,
+      1629.58,
+      19.09
+    ],
+    "end": [
+      -1772.52,
+      1638.34,
+      19.3
+    ],
+    "length_m": 10.0,
+    "note": "Measured boundary/plateau; size and curb geometry modeled."
+  },
+  {
+    "kind": "paved_to_unpaved",
+    "source_id": "WGO.2408598",
+    "speed_kmh": 5,
+    "wet": true,
+    "start": [
+      -1777.34,
+      1629.58,
+      19.09
+    ],
+    "end": [
+      -1772.52,
+      1638.34,
+      19.3
+    ],
+    "length_m": 10.0,
+    "note": "Measured boundary/plateau; size and curb geometry modeled."
+  },
+  {
+    "kind": "paved_to_unpaved",
+    "source_id": "WGO.2408598",
+    "speed_kmh": 22,
+    "wet": false,
+    "start": [
+      -1777.34,
+      1629.58,
+      19.09
+    ],
+    "end": [
+      -1772.52,
+      1638.34,
+      19.3
+    ],
+    "length_m": 10.0,
+    "note": "Measured boundary/plateau; size and curb geometry modeled."
+  },
+  {
+    "kind": "paved_to_unpaved",
+    "source_id": "WGO.2408598",
+    "speed_kmh": 22,
+    "wet": true,
+    "start": [
+      -1777.34,
+      1629.58,
+      19.09
+    ],
+    "end": [
+      -1772.52,
+      1638.34,
+      19.3
+    ],
+    "length_m": 10.0,
+    "note": "Measured boundary/plateau; size and curb geometry modeled."
+  },
+  {
+    "kind": "grass",
+    "source_id": "WGO.2351500",
+    "speed_kmh": 5,
+    "wet": false,
+    "start": [
+      -1757.1,
+      1692.12,
+      19.81
+    ],
+    "end": [
+      -1749.1,
+      1692.12,
+      19.72
+    ],
+    "length_m": 8.0,
+    "note": "Unclassified unpaved grass proxy near measured road boundary."
+  },
+  {
+    "kind": "grass",
+    "source_id": "WGO.2351500",
+    "speed_kmh": 5,
+    "wet": true,
+    "start": [
+      -1757.1,
+      1692.12,
+      19.81
+    ],
+    "end": [
+      -1749.1,
+      1692.12,
+      19.72
+    ],
+    "length_m": 8.0,
+    "note": "Unclassified unpaved grass proxy near measured road boundary."
+  },
+  {
+    "kind": "grass",
+    "source_id": "WGO.2351500",
+    "speed_kmh": 22,
+    "wet": false,
+    "start": [
+      -1757.1,
+      1692.12,
+      19.81
+    ],
+    "end": [
+      -1749.1,
+      1692.12,
+      19.72
+    ],
+    "length_m": 8.0,
+    "note": "Unclassified unpaved grass proxy near measured road boundary."
+  },
+  {
+    "kind": "grass",
+    "source_id": "WGO.2351500",
+    "speed_kmh": 22,
+    "wet": true,
+    "start": [
+      -1757.1,
+      1692.12,
+      19.81
+    ],
+    "end": [
+      -1749.1,
+      1692.12,
+      19.72
+    ],
+    "length_m": 8.0,
+    "note": "Unclassified unpaved grass proxy near measured road boundary."
+  },
+  {
+    "kind": "slope",
+    "source_id": "Wegsegment.162265",
+    "speed_kmh": 5,
+    "wet": false,
+    "start": [
+      -1741.31,
+      750.94,
+      16.85
+    ],
+    "end": [
+      -1737.95,
+      760.34,
+      17.42
+    ],
+    "length_m": 9.98,
+    "note": "Real DTM road grade 5.7%."
+  },
+  {
+    "kind": "slope",
+    "source_id": "Wegsegment.162265",
+    "speed_kmh": 5,
+    "wet": true,
+    "start": [
+      -1741.31,
+      750.94,
+      16.85
+    ],
+    "end": [
+      -1737.95,
+      760.34,
+      17.42
+    ],
+    "length_m": 9.98,
+    "note": "Real DTM road grade 5.7%."
+  },
+  {
+    "kind": "slope",
+    "source_id": "Wegsegment.162265",
+    "speed_kmh": 22,
+    "wet": false,
+    "start": [
+      -1741.31,
+      750.94,
+      16.85
+    ],
+    "end": [
+      -1737.95,
+      760.34,
+      17.42
+    ],
+    "length_m": 9.98,
+    "note": "Real DTM road grade 5.7%."
+  },
+  {
+    "kind": "slope",
+    "source_id": "Wegsegment.162265",
+    "speed_kmh": 22,
+    "wet": true,
+    "start": [
+      -1741.31,
+      750.94,
+      16.85
+    ],
+    "end": [
+      -1737.95,
+      760.34,
+      17.42
+    ],
+    "length_m": 9.98,
+    "note": "Real DTM road grade 5.7%."
+  },
+  {
+    "kind": "bridge",
+    "source_id": "Wegsegment.1599079",
+    "speed_kmh": 5,
+    "wet": false,
+    "start": [
+      -90.25,
+      -768.1,
+      8.64
+    ],
+    "end": [
+      -140.82,
+      -741.1,
+      8.74
+    ],
+    "length_m": 57.33,
+    "note": "Denderstraat: GRB bridge footprint and DSM-derived deck; exact deck survey pending."
+  },
+  {
+    "kind": "bridge",
+    "source_id": "Wegsegment.1599079",
+    "speed_kmh": 5,
+    "wet": true,
+    "start": [
+      -90.25,
+      -768.1,
+      8.64
+    ],
+    "end": [
+      -140.82,
+      -741.1,
+      8.74
+    ],
+    "length_m": 57.33,
+    "note": "Denderstraat: GRB bridge footprint and DSM-derived deck; exact deck survey pending."
+  },
+  {
+    "kind": "bridge",
+    "source_id": "Wegsegment.1599079",
+    "speed_kmh": 22,
+    "wet": false,
+    "start": [
+      -90.25,
+      -768.1,
+      8.64
+    ],
+    "end": [
+      -140.82,
+      -741.1,
+      8.74
+    ],
+    "length_m": 57.33,
+    "note": "Denderstraat: GRB bridge footprint and DSM-derived deck; exact deck survey pending."
+  },
+  {
+    "kind": "bridge",
+    "source_id": "Wegsegment.1599079",
+    "speed_kmh": 22,
+    "wet": true,
+    "start": [
+      -90.25,
+      -768.1,
+      8.64
+    ],
+    "end": [
+      -140.82,
+      -741.1,
+      8.74
+    ],
+    "length_m": 57.33,
+    "note": "Denderstraat: GRB bridge footprint and DSM-derived deck; exact deck survey pending."
+  }
+]

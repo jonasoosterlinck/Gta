@@ -22,6 +22,7 @@ jobs:
       - run: python unreal/Tools/make_surfaces.py
       - run: python unreal/Tools/make_audio.py
       - run: python unreal/Tools/prepare_simulation.py
+      - run: python unreal/Tools/prepare_drive_qa.py
       - run: python unreal/Tools/validate_features.py
       - run: python unreal/Tools/validate.py
       - run: python unreal/Tools/audit_expansion.py

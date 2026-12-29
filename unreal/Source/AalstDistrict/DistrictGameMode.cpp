@@ -35,6 +35,9 @@
 #include "Misc/Parse.h"
 #include "HAL/PlatformMisc.h"
 #include "Serialization/MemoryReader.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Dom/JsonObject.h"
 #include "UObject/ConstructorHelpers.h"
 
 namespace {
@@ -136,7 +139,7 @@ ADistrictCar::ADistrictCar(){
  Shell=CreateDefaultSubobject<UProceduralMeshComponent>("Shell");Shell->SetupAttachment(Chassis);Shell->SetAbsolute(false,false,true);Shell->SetWorldScale3D(FVector::OneVector);Shell->SetCollisionEnabled(ECollisionEnabled::NoCollision);
  for(int i=0;i<4;i++){auto* W=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Wheel%d"),i));W->SetupAttachment(Chassis);W->SetAbsolute(false,false,true);W->SetStaticMesh(Shape(TEXT("Cylinder")));W->SetCollisionEnabled(ECollisionEnabled::NoCollision);W->SetWorldScale3D(FVector(.66,.66,.23));Wheels.Add(W);
  auto* Rim=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Rim%d"),i));Rim->SetupAttachment(Chassis);Rim->SetAbsolute(false,false,true);Rim->SetStaticMesh(Shape(TEXT("Cylinder")));Rim->SetCollisionEnabled(ECollisionEnabled::NoCollision);Rim->SetWorldScale3D(FVector(.43,.43,.24));Rims.Add(Rim);}
- MotorAudio=CreateDefaultSubobject<UAudioComponent>("Motor");MotorAudio->SetupAttachment(Chassis);MotorAudio->bAutoActivate=false;
+ MotorAudio=CreateDefaultSubobject<UAudioComponent>("Motor");MotorAudio->SetupAttachment(Chassis);MotorAudio->SetAutoActivate(false);
  Boom=CreateDefaultSubobject<USpringArmComponent>("Boom");Boom->SetupAttachment(Chassis);Boom->SetAbsolute(false,true,true);Boom->TargetArmLength=570;Boom->SetRelativeLocation(FVector(0,0,1));Boom->bUsePawnControlRotation=false;
  Camera=CreateDefaultSubobject<UCameraComponent>("Camera");Camera->SetupAttachment(Boom);
 }
@@ -180,7 +183,12 @@ void ADistrictCar::Tick(float Dt){
     if(GM&&GM->Simulation&&GM->Simulation->ShouldYield(GetActorLocation(),F))bBrake=true;if(bBrake)Gas=0;}
   }else{Gas=0;bBrake=true;RouteFinished=true;}
  }
- if(GM&&GM->SmokeActive&&IsPlayerControlled()&&GM->SmokeStage==2){Gas=.35f;Steer=0;bBrake=false;}WheelContacts=0;
+ if(GM&&GM->SmokeActive&&IsPlayerControlled()&&GM->SmokeStage==2){Gas=.35f;Steer=0;bBrake=false;}
+ if(GM&&GM->DriveQAActive&&GM->QACar==this&&GM->DriveCases.IsValidIndex(GM->QAIndex)){
+  auto& C=GM->DriveCases[GM->QAIndex];FVector D=C.End-GetActorLocation();D.Z=0;Steer=FMath::Clamp(float(FVector::DotProduct(R,D.GetSafeNormal()))*2.f,-.8f,.8f);
+  float V=float(GetVelocity().Size2D()),Target=C.Speed/3.6f*100;Gas=GM->QAElapsed<.8f?0:FMath::Clamp((Target-V)/180.f,0.f,.65f);bBrake=GM->QAElapsed<.8f||V>Target+100;
+ }
+ WheelContacts=0;
  MotorAudio->SetPitchMultiplier(FMath::Clamp(.7f+float(GetVelocity().Size2D())/1300.f+FMath::Abs(Gas)*.4f,.7f,2.1f));
  MotorAudio->SetVolumeMultiplier(IsPlayerControlled()?.28f:.07f);
  if(auto* M=Cast<UMaterialInstanceDynamic>(TailMaterial))M->SetScalarParameterValue(TEXT("Emissive"),bBrake?3.f:.05f);
@@ -226,7 +234,7 @@ void ADistrictGameMode::StartPlay(){
   FHitResult H;if(GetWorld()->LineTraceSingleByChannel(H,Center+FVector(0,0,6000),Center-FVector(0,0,1000),ECC_Visibility))PC->GetPawn()->SetActorLocation(H.ImpactPoint+FVector(0,0,95),false);
   FVector Spot=Center+FVector(450,0,0);if(GetWorld()->LineTraceSingleByChannel(H,Spot+FVector(0,0,6000),Spot-FVector(0,0,1000),ECC_Visibility))Car=GetWorld()->SpawnActor<ADistrictCar>(H.ImpactPoint+FVector(0,0,105),FRotator::ZeroRotator);
  }
- Sun=GetWorld()->SpawnActor<ADirectionalLight>();Sun->GetLightComponent()->SetIntensity(8.f);Sun->SetActorRotation(FRotator(-50,-45,0));Sky=GetWorld()->SpawnActor<ASkyLight>();GetWorld()->SpawnActor<ASkyAtmosphere>();Fog=GetWorld()->SpawnActor<AExponentialHeightFog>();ApplyEnvironment();if(PC&&Simulation&&!Simulation->Citizens.IsEmpty())if(auto* W=Cast<ADistrictWalker>(PC->GetPawn()))W->ApplyCitizen(Simulation->Citizens[0]);
+ Sun=GetWorld()->SpawnActor<ADirectionalLight>();Sun->GetLightComponent()->SetIntensity(8.f);Sun->SetActorRotation(FRotator(-50,-45,0));Sky=GetWorld()->SpawnActor<ASkyLight>();GetWorld()->SpawnActor<ASkyAtmosphere>();Fog=GetWorld()->SpawnActor<AExponentialHeightFog>();ApplyEnvironment();if(PC&&Simulation&&!Simulation->Citizens.IsEmpty())if(auto* W=Cast<ADistrictWalker>(PC->GetPawn()))W->ApplyCitizen(Simulation->Citizens[0]);if(FParse::Param(FCommandLine::Get(),TEXT("AalstDriveQA")))StartDriveQA();
 }
 bool ADistrictGameMode::LoadTile(FIntPoint K){
  if(Tiles.Contains(K))return true;if(K.X<0||K.Y<0||K.X>=38||K.Y>=38)return false;
@@ -250,7 +258,7 @@ void ADistrictGameMode::Tick(float Dt){
    FVector C=FVector(-13000,4000,0);UpdateTiles(C,2);FHitResult H;if(GetWorld()->LineTraceSingleByChannel(H,C+FVector(0,0,6000),C-FVector(0,0,1000),ECC_Visibility)){P->SetActorLocation(H.ImpactPoint+FVector(0,0,120),false);if(auto* V=Cast<ADistrictCar>(P))V->Chassis->SetPhysicsLinearVelocity(FVector::ZeroVector);}
   }
  }
- if(!PhotoPawn){Hour=FMath::Fmod(Hour+Dt/240.f,24.f);ApplyEnvironment();}if(SmokeActive)RunSmoke(Dt);
+ if(!PhotoPawn){Hour=FMath::Fmod(Hour+Dt/240.f,24.f);ApplyEnvironment();}if(SmokeActive)RunSmoke(Dt);if(DriveQAActive)RunDriveQA(Dt);
 }
 void ADistrictGameMode::CyclePreset(){Preset=(Preset+1)%4;auto* S=GEngine->GetGameUserSettings();S->SetOverallScalabilityLevel(Preset);S->ApplySettings(false);S->SaveSettings();}
 void ADistrictGameMode::CycleWeather(){WeatherMode=(WeatherMode+1)%5;Wet=WeatherMode==2||WeatherMode==4;ApplyEnvironment();}
@@ -321,5 +329,36 @@ void ADistrictGameMode::RunSmoke(float Dt){
  }else if(SmokeStage==2&&SmokeClock>4){
   bool Pass=Car&&Car->WheelContacts>=2&&FVector::Dist2D(Car->GetActorLocation(),SmokeOrigin)>120&&Car->GetActorLocation().Z>0;
   Finish(Pass,Pass?TEXT("map, six rigs, walk displacement, vehicle displacement and suspension contact"):TEXT("vehicle movement/contact check failed"));
+ }
+}
+
+void ADistrictGameMode::StartDriveQA(){
+ DriveQAActive=true;TrafficDensity=PeopleDensity=0;FString T;TArray<TSharedPtr<FJsonValue>> Rows;
+ if(!FFileHelper::LoadFileToString(T,*(FPaths::ProjectContentDir()/TEXT("WorldData/drive-qa.json")))||!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(T),Rows)){UE_LOG(LogTemp,Error,TEXT("AALST DRIVE QA missing scenario data"));FPlatformMisc::RequestExitWithStatus(false,1);return;}
+ auto Point=[](const TArray<TSharedPtr<FJsonValue>>& A){return A.Num()==3?FVector(A[0]->AsNumber(),A[1]->AsNumber(),A[2]->AsNumber())*100:FVector::ZeroVector;};
+ for(auto& R:Rows){auto O=R->AsObject();if(!O.IsValid())continue;FDriveCase C;C.Kind=O->GetStringField(TEXT("kind"));C.Id=O->GetStringField(TEXT("source_id"));C.Start=Point(O->GetArrayField(TEXT("start")));C.End=Point(O->GetArrayField(TEXT("end")));C.Speed=O->GetNumberField(TEXT("speed_kmh"));C.Length=O->GetNumberField(TEXT("length_m"));C.Wet=O->GetBoolField(TEXT("wet"));DriveCases.Add(C);}
+ if(DriveCases.Num()!=24||!Car){UE_LOG(LogTemp,Error,TEXT("AALST DRIVE QA invalid case count or missing car"));FPlatformMisc::RequestExitWithStatus(false,1);return;}
+ QACar=Car;if(auto* PC=UGameplayStatics::GetPlayerController(this,0)){if(auto* P=PC->GetPawn()){P->SetActorHiddenInGame(true);P->SetActorEnableCollision(false);}PC->Possess(QACar);}NextDriveCase();
+}
+void ADistrictGameMode::NextDriveCase(){
+ QAIndex++;QAElapsed=0;QAFrames=QAContactFrames=0;QAMaxTilt=0;
+ if(!DriveCases.IsValidIndex(QAIndex)){UE_LOG(LogTemp,Display,TEXT("AALST DRIVE QA: %d/%d passed"),DriveCases.Num()-QAFailed,DriveCases.Num());DriveQAActive=false;FPlatformMisc::RequestExitWithStatus(false,QAFailed?1:0);return;}
+ auto& C=DriveCases[QAIndex];UpdateTiles(C.Start,2);FHitResult H;FCollisionQueryParams Q(SCENE_QUERY_STAT(DriveQA),true,QACar);
+ if(!GetWorld()->LineTraceSingleByChannel(H,C.Start+FVector(0,0,350),C.Start-FVector(0,0,350),ECC_Visibility,Q)){UE_LOG(LogTemp,Error,TEXT("QA FAIL %s: no terrain contact"),*C.Kind);QAFailed++;NextDriveCase();return;}
+ QACar->Chassis->SetPhysicsLinearVelocity(FVector::ZeroVector);QACar->Chassis->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
+ FRotator R=(C.End-C.Start).Rotation();R.Pitch=0;R.Roll=0;QACar->SetActorLocationAndRotation(H.ImpactPoint+FVector(0,0,95),R,false,nullptr,ETeleportType::TeleportPhysics);
+ WeatherMode=C.Wet?2:0;Wet=WeatherMode==2;ApplyEnvironment();
+ UE_LOG(LogTemp,Display,TEXT("QA START %s %s %.0f km/h %s"),*C.Kind,*C.Id,C.Speed,C.Wet?TEXT("wet"):TEXT("dry"));
+}
+void ADistrictGameMode::RunDriveQA(float Dt){
+ if(!DriveCases.IsValidIndex(QAIndex)||!IsValid(QACar))return;
+ auto& C=DriveCases[QAIndex];QAElapsed+=Dt;if(QAElapsed<1)return;QAFrames++;if(QACar->WheelContacts>=2)QAContactFrames++;
+ auto R=QACar->GetActorRotation();QAMaxTilt=FMath::Max(QAMaxTilt,float(FMath::Max(FMath::Abs(R.Pitch),FMath::Abs(R.Roll))));
+ FVector P=QACar->GetActorLocation();FVector Axis=(C.End-C.Start).GetSafeNormal2D();float Progress=float(FVector::DotProduct(P-C.Start,Axis));float Length=float(FVector::Dist2D(C.Start,C.End));
+ bool Reached=Progress>=Length-100&&FVector::Dist2D(P,C.End)<300;
+ bool Timeout=QAElapsed>C.Length/(C.Speed/3.6f)*2.5f+10.f||P.Z<0||QAMaxTilt>65.f;
+ if(Reached||Timeout){
+  bool Pass=Reached&&QAContactFrames>=QAFrames*.60f&&QAMaxTilt<55.f;
+  if(!Pass)QAFailed++;UE_LOG(LogTemp,Display,TEXT("QA %s %s %.0f km/h: progress %.1fm, contact %d/%d, max tilt %.1f"),Pass?TEXT("PASS"):TEXT("FAIL"),*C.Kind,C.Speed,Progress/100,QAContactFrames,QAFrames,QAMaxTilt);NextDriveCase();
  }
 }
