@@ -104,7 +104,7 @@ func _physics_process(delta:float)->void:
 		var forward:=-Vector3(sin(camera_yaw),0,cos(camera_yaw))
 		var right:=Vector3(cos(camera_yaw),0,-sin(camera_yaw))
 		target=right*move_input.x+forward*(-move_input.y)
-		speed=4.7 if sprint else 1.95
+		speed=4.3 if sprint else 1.75
 		if jump_requested and is_on_floor(): velocity.y=4.8
 		jump_requested=false
 	elif not route.is_empty():
@@ -133,5 +133,5 @@ func _physics_process(delta:float)->void:
 			route_index=clampi(route_index+route_direction,0,route.size()-1)
 			stuck=0
 	if planar<0.12: play_clip("Idle",0.9+phase_offset*0.18)
-	elif planar>2.65: play_clip("Run",clampf(planar/4.5,0.7,1.25))
-	else: play_clip("Walk",clampf(planar/1.55,0.55,1.4))
+	elif planar>2.65: play_clip("Run",clampf(planar/3.5,0.7,1.25))
+	else: play_clip("Walk",clampf(planar/1.30,0.45,1.5))

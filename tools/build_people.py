@@ -59,23 +59,37 @@ N/=np.maximum(np.linalg.norm(N,axis=1)[:,None],1e-10)
 # Full garments. Classify by authored garment boundaries and joint weights, not exposed body.
 def cat(p,w):
  x,y,z=p
- if y<.125:return 'Shoes'
- if y>1.535:
+ if y<.035:return 'Sole'
+ if y<.135:return 'Shoes'
+ if y>1.505:
   # scalp hairline follows head; keep forehead/face visible.
-  if y>1.71 or (y>1.62 and z>-.015 and abs(x)<.14):return 'Hair'
+  if y>1.718 or (y>1.635 and z>-.008 and abs(x)<.12):return 'Hair'
   return 'Skin'
  if w[id_['LHand']]+w[id_['RHand']]>.72 and abs(x)>.31:return 'Skin'
- if y<.99 and abs(x)<.30:return 'Trousers'
+ if y<.91 and abs(x)<.30:return 'Trousers'
  return 'Jacket'
 vs2=V.copy()
 for i in bodyids:
- k=cat(V[i],W[i]);off={'Skin':.0,'Hair':.013,'Shoes':.029,'Trousers':.022,'Jacket':.026}[k];vs2[i]+=N[i]*off
- if k=='Shoes':vs2[i,1]=max(.012,vs2[i,1])
+ k=cat(V[i],W[i]);off={'Skin':.0,'Hair':.011,'Shoes':.025,'Sole':.020,'Trousers':.030,'Jacket':.035,'Collar':.025}[k];vs2[i]+=N[i]*off
+ x,y,z=V[i]
+ # A jacket has room around the chest and waist; cloth bridges surface grooves.
+ if k=='Jacket' and abs(x)<.19 and .98<y<1.42 and z<-.035:
+  blend=max(0,1-(abs(y-1.22)/.23)**2)*max(0,1-(abs(x)/.19)**2)
+  vs2[i,2]-=.025*blend*max(0,1-abs(x)/.10)
+ if k in ('Shoes','Sole'):
+  # Rounded toe box and outsole instead of individual toes.
+  if z<-.045:
+   vs2[i,2]=min(vs2[i,2],-.158-.035*max(0,1-abs(x-np.sign(x)*.13)/.13))
+   if y>.022:vs2[i,1]=max(vs2[i,1],.065+.015*(1-abs(x-np.sign(x)*.13)/.13))
+  vs2[i,1]=max(.006,vs2[i,1])
+
 # Mesh indexed by original vertex/UV/material. Body UVs use repeated fine weave mapping.
 batches={}
 def addface(group,f):
  pts=np.array([V[i] for i,t in f]);ww=np.mean([W[i] for i,t in f],axis=0);p=pts.mean(0)
- if group=='body':mat=cat(p,ww)
+ if group=='body':
+  mat=cat(p,ww)
+  if mat in ('Shoes','Sole'):return
  else:
   # Sclera and iris share the real eye sphere geometry.
   cen=jpos(group);q=p-cen
@@ -88,7 +102,7 @@ def addface(group,f):
    nn=len(batch['v']);batch['idx'][key]=nn;batch['v'].append(vs2[i] if group=='body' else V[i]);n=N[i] if group=='body' else V[i]-jpos(group);n=n/max(np.linalg.norm(n),1e-8);batch['n'].append(n)
    u=vt[t] if t<len(vt) else [0,0]
    # varied fabric weave uses repeated UV, not a generic skin color over naked body.
-   batch['uv'].append([u[0]*12,1-u[1]*12] if mat in ('Jacket','Trousers','Shoes','Hair') else [u[0],1-u[1]])
+   batch['uv'].append([u[0]*12,1-u[1]*12] if mat in ('Jacket','Trousers','Shoes','Hair','Collar') else [u[0],1-u[1]])
    w=W[i].copy()
    if group!='body':w[:]=0;w[id_['Head']]=1
    top=np.argsort(w)[-4:][::-1];val=w[top];val=val/max(val.sum(),1e-8);batch['joint'].append(top);batch['w'].append(val)
@@ -96,6 +110,55 @@ def addface(group,f):
  for i in range(1,len(ii)-1):batch['f'].append([ii[0],ii[i],ii[i+1]])
 for group in ('body','helper-l-eye','helper-r-eye'):
  for f in fs[group]:addface(group,f)
+# Stitched panel strips hug the actual clothed body surface, use interpolated skin weights.
+# This produces a visible placket, hem, pockets and cuffs without fixed-world accessories.
+frontids=np.array([i for i in bodyids if V[i,2]<-.035 and abs(V[i,0])<.24 and .88<V[i,1]<1.50 and cat(V[i],W[i]) in ('Jacket','Collar')])
+def frontpoint(x,y,offset):
+ dd=(vs2[frontids,0]-x)**2+(vs2[frontids,1]-y)**2
+ ix=frontids[np.argsort(dd)[:6]]
+ val=1/np.maximum(np.sqrt(np.sort(dd)[:6]),.004);val/=val.sum()
+ z=np.dot(val,vs2[ix,2])-offset
+ weight=np.dot(val,W[ix]);top=np.argsort(weight)[-4:][::-1];wv=weight[top];wv/=max(wv.sum(),1e-8)
+ return [x,y,z],[0,0,-1],top,wv
+def panel(mat,x0,x1,y0,y1,offset=.003,rows=10,cols=3):
+ b=batches.setdefault(mat,{'v':[],'n':[],'uv':[],'joint':[],'w':[],'f':[],'idx':{}})
+ start=len(b['v'])
+ for yy in np.linspace(y0,y1,rows):
+  for xx in np.linspace(x0,x1,cols):
+   v,n,j,w=frontpoint(xx,yy,offset);b['v'].append(v);b['n'].append(n);b['uv'].append([xx*9,yy*9]);b['joint'].append(j);b['w'].append(w)
+ for a in range(rows-1):
+  for c in range(cols-1):
+   f=start+a*cols+c;b['f'] += [[f,f+cols,f+1],[f+1,f+cols,f+cols+1]]
+# Original rounded sneakers, modeled as cross-sections around anatomical feet.
+def sneaker(side):
+ j=id_[side+'Foot'];center=J[j];sign=np.sign(center[0])
+ # longitudinal sections along the foot axis, from heel to rounded toe
+ sections=[(.082,.026,.078),(.065,.057,.118),(.018,.064,.148),(-.045,.066,.123),(-.113,.069,.081),(-.168,.052,.054),(-.189,.012,.038)]
+ for name in ('Shoes','Sole'):
+  b=batches.setdefault(name,{'v':[],'n':[],'uv':[],'joint':[],'w':[],'f':[],'idx':{}})
+  start=len(b['v']);segments=16
+  for iz,(z,w,h) in enumerate(sections):
+   for k in range(segments):
+    t=2*math.pi*k/segments;xx=center[0]+math.cos(t)*(w+(.004 if name=='Sole' else 0.0))
+    if name=='Shoes': yy=.029+(h-.029)*(.5+.5*math.sin(t))
+    else: yy=.006+.027*(.5+.5*math.sin(t))
+    zz=center[2]+z
+    b['v'].append([xx,yy,zz]);nn=np.array([math.cos(t),math.sin(t),.55 if iz==0 else -.55 if iz==len(sections)-1 else 0]);b['n'].append(nn/np.linalg.norm(nn));b['uv'].append([k/segments,iz/len(sections)]);b['joint'].append([j,0,0,0]);b['w'].append([1.,0.,0.,0.])
+  for iz in range(len(sections)-1):
+   for k in range(segments):
+    a=start+iz*segments+k;c=start+iz*segments+(k+1)%segments;d=a+segments;e=c+segments;b['f'] += [[a,c,d],[c,e,d]]
+  for end in (0,len(sections)-1):
+   q=start+end*segments
+   for k in range(1,segments-1):b['f'].append([q,q+k,q+k+1])
+for side in ('L','R'):sneaker(side)
+panel('Collar',-.020,.020,.94,1.475,.006,24,3)
+panel('Zip',-.004,.004,.96,1.465,.010,24,2)
+for sign in [-1,1]:
+ x=sign*.101
+ panel('Pocket',x-.041,x+.041,1.015,1.115,.005,7,5)
+ panel('Collar',x-.043,x+.043,1.105,1.116,.010,2,7)
+panel('Collar',-.153,.153,.934,.957,.007,3,14)
+
 # glTF skin with identity rest orientations, anatomically placed joints, and original foot-plant IK gait.
 buf=bytearray();views=[];access=[]
 def acc(a,typ,component=5126,target=None,limits=False):
@@ -106,13 +169,13 @@ def acc(a,typ,component=5126,target=None,limits=False):
  access.append(a0);return len(access)-1
 def srgb(h):
  a=[int(h[i:i+2],16)/255 for i in [0,2,4]];return [x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in a]+[1.]
-colors={'Jacket':'414e59','Trousers':'344552','Shoes':'373c3b','Hair':'443526','Skin':'c79b7e','EyeWhite':'e0dfd7','Iris':'394c48'}
+colors={'Jacket':'414e59','Trousers':'344552','Shoes':'454644','Sole':'bbb5a2','Collar':'29323c','Zip':'9b9b93','Pocket':'384858','Hair':'443526','Skin':'c79b7e','EyeWhite':'e0dfd7','Iris':'394c48'}
 mats=[];prims=[];tris=0
 for name,b in batches.items():
  v=np.asarray(b['v'],dtype='<f4');n=np.asarray(b['n'],dtype='<f4');uv=np.asarray(b['uv'],dtype='<f4');ji=np.asarray(b['joint'],dtype='<u2');w=np.asarray(b['w'],dtype='<f4');f=np.asarray(b['f'],dtype='<u2').ravel()
  mat={'name':name,'pbrMetallicRoughness':{'baseColorFactor':srgb(colors[name]),'roughnessFactor':.64 if name=='Skin' else .83,'metallicFactor':0},'doubleSided':True}
- if name in ('Jacket','Trousers'):mat['pbrMetallicRoughness']['baseColorTexture']={'index':0};mat['normalTexture']={'index':1,'scale':.28}
- elif name=='Shoes':mat['pbrMetallicRoughness']['roughnessFactor']=.67
+ if name in ('Jacket','Trousers','Collar','Pocket'):mat['pbrMetallicRoughness']['baseColorTexture']={'index':0};mat['normalTexture']={'index':1,'scale':.28}
+ elif name in ('Shoes','Sole'):mat['pbrMetallicRoughness']['roughnessFactor']=.78
  if name in ('EyeWhite','Iris'):mat['pbrMetallicRoughness']['roughnessFactor']=.28
  mid=len(mats);mats.append(mat)
  prims.append({'attributes':{'POSITION':acc(v,'VEC3',5126,34962,True),'NORMAL':acc(n,'VEC3',5126,34962),'TEXCOORD_0':acc(uv,'VEC2',5126,34962),'JOINTS_0':acc(ji,'VEC4',5123,34962),'WEIGHTS_0':acc(w,'VEC4',5126,34962)},'indices':acc(f,'SCALAR',5123,34963),'material':mid});tris+=len(f)//3
@@ -142,12 +205,12 @@ def align(a,b):
 def qvec(q,v):return qmul(qmul(q,np.r_[v,0]),qi(q))[:3]
 I=np.array([0.,0.,0.,1.])
 animations=[]
-for clip,length,step,stance,amp in [('Idle',2.4,.0,.63,0.),('Walk',1.14,.36,.63,1.),('Run',.80,.46,.49,1.0)]:
+for clip,length,step,stance,amp in [('Idle',2.4,.0,.63,0.),('Walk',1.03,.39,.60,1.),('Run',.74,.50,.46,1.0)]:
  frames=33;ts=np.linspace(0,length,frames,dtype='<f4');ti=acc(ts,'SCALAR',limits=True);local={n:[] for n in names};hips=[]
  for it,t in enumerate(ts):
   c=t/length;ss=math.sin(2*math.pi*c);cc=math.cos(2*math.pi*c)
   running=clip=='Run';idle=clip=='Idle'
-  bob=(-.035 if idle else (-.09 if running else -.065)) + (.004 if idle else .019 if not running else .045)*(1-math.cos(4*math.pi*c))/2
+  bob=(-.014 if idle else (-.070 if running else -.037)) + (.004 if idle else .019 if not running else .045)*(1-math.cos(4*math.pi*c))/2
   hip_t=J[1]-J[0]+np.array([.008*ss*(not idle),bob,0]);hips.append(hip_t)
   global_q=[I.copy() for n in names];global_q[1]=qrot([0,1,0],.024*ss*amp);global_q[2]=qrot([1,0,0],.02 if not running else -.13);global_q[3]=qmul(qrot([0,1,0],-.04*ss*amp),qrot([1,0,0],-.025 if idle else -.05 if not running else -.17));global_q[4]=qrot([0,0,1],.012*ss);global_q[5]=qrot([0,1,0],.022*ss)
   # Compute world centers after torso motion using actual skin rest skeletal offsets.
