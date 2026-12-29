@@ -1,0 +1,43 @@
+# Aalst District: separate UE 5.5 PC prototype (V12–V16 workstream)
+
+This folder is additive. Godot V11 and Android sources, workflows and settings are unchanged. This is **not a released Windows build**. The C++ gameplay prototype and editor bootstrap require actual Unreal Engine 5.5 testing. No building interiors, energy, fuel, or hard game storage limit.
+
+## Reproduce the measured world
+
+Run from the repository root with Python 3.12:
+
+```sh
+python -m pip install -r unreal/Tools/requirements.txt
+python unreal/Tools/fetch_geo.py
+python unreal/Tools/compile_world.py
+python unreal/Tools/make_car.py
+python unreal/Tools/validate.py
+```
+
+Source download: GRB WFS (GBG, WBN, Wegsegment, WTZ, SBN, WPI) and DHMV II DTM WCS (real 1 m pixels, 2013–2015). 16 WCS tiles mosaicked at native resolution. Source files aren't duplicated in Git; the world-data CI job regenerates them and publishes source and generated data artifacts. Download both artifacts if making a reproducible snapshot. Never silently substitute missing LiDAR data. Original V11 park interpretation and market style/address references are read from `assets/pc_source`.
+
+World: EPSG:31370, bounding box (125040,179100,128840,182900), 3,800 × 3,800 m. UE X east, UE Y south, cm; origin E126940 / N181000. Elevations of DHMV II are TAW metres, stored as UE cm. Native 1 m DTM is kept; runtime terrain triangles use a 5 m grid, including continuous tile borders. Roads follow terrain interpolation and are clipped to measured road polygons; water crossings are cut unless a simple bank-to-bank deck estimate passes conservative geometric tests. Remaining crossing IDs and steep profiles are flagged, **not fixed by claiming road continuity**. Tunnels, stairs, actual curb and bump dimensions, water levels, bridge deck heights, surface texture classes and current building heights need separate surveys. GRB road hardness is interpreted; central cobblestone area and park paths are approximate. Individual market profiles are linked by V11 geocoded addresses, not measured 3D façade scans. Roofs, windows, trees and facades are modeled estimates. Terrain outside water/main roads is grass-colored proxy geometry, not a land-use survey.
+
+## Run on a Windows machine with UE 5.5 and Visual Studio C++ toolchain
+
+Generate the world first (or download the Actions artifact into `unreal/Content/WorldData`). Open the project as a C++ project, or run:
+
+```powershell
+./unreal/Tools/build_windows.ps1 -UE "C:/Program Files/Epic Games/UE_5.5"
+```
+
+The script compiles Editor, generates a minimal map and material through the Unreal Python plugin, then cooks/builds/packages with RunUAT. It fails on missing data, failed editor build or missing .exe. No Windows runner with UE is assumed. The build remains unverified until this procedure succeeds. Do not treat the Linux geometry workflow as a Windows build.
+
+Prototype controls: WASD, mouse, Shift sprint, Space jump/brake, E enter/exit nearby single test vehicle, C camera, F5 quality, F6 dry/wet lighting and grip, F7 time. Controller walking axes are mapped. Source-level HUD reads the measured centerline graph for a nearby minimap, road-name approximation and speed readout. Vehicle spring contact, lateral grip and brake forces are source-level prototypes, not validated Chaos Vehicles. The car body is an original modeled exterior (no protected game assets); the displayed humanoid is intentionally a primitive gait proxy, not a realistic finished rig. No NPC traffic or actual rain, street lights, audio, photo mode, vehicle damage, parking, GPS route UI or save game yet. Realistic humanoids require importing the existing CC0 source rig/animation and verifying retargeting/IK in UE. World tiles stream in a local radius using ProceduralMeshComponent instead of claiming World Partition/Nanite on runtime meshes; Lumen and virtual shadow settings are configured, not performance-tested.
+
+## Verification levels
+- Geometry: source bounds/CRS/resolution/no-data checks, finite vertices, index range, per-tile heights, seams, 1,000 deterministic route graph probes on largest connected component (not game walks).
+- Unreal: compile, cook, open and use deck/curb/grass/road tests on Windows, vehicle control, collision, walking & camera, performance profiling — pending.
+- Sources: Digitaal Vlaanderen GRB (https://geo.api.vlaanderen.be/GRB/wfs) and DHMV II (https://download.vlaanderen.be/product/939-digitaal-hoogtemodel-vlaanderen-ii-dtm-raster-1-m), open-data attribution preserved. See original `docs/credits.md` for V11 park and market source attribution. No imagery from Google or another game distributed.
+
+## Acceptance checklist
+V12: verified world geometry and real height map; verify engine import and bridge fixes.
+V13: expand individual architectural references, material textures, actual surface and park surveys.
+V14: retarget CC0 rig, anim graph, foot IK and proper Chaos vehicle bodies; test suspension and obstacles.
+V15: proper NPC traffic following lanes with priority, signals, cyclists, pedestrians, daylight and sound.
+V16: accessibility/settings UI, streaming profiling, launchable Windows build and in-engine regression tests.
