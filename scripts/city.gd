@@ -214,11 +214,45 @@ func validate_public_anchors()->void:
 			query.transform=Transform3D(Basis.IDENTITY,pos+Vector3.UP*.94)
 			query.collision_mask=1|4
 			if not state.intersect_shape(query,1).is_empty():continue
-			public_anchors.append({"name":row.name,"p":pos,"id":int(row.id),"buildings":int(row.building_parts)})
+			public_anchors.append({"name":row.name,"p":pos,"id":int(row.id),"buildings":int(row.building_parts),"alternatives":row.alternatives})
 			print("V8 REACH ",row.name," ",pos)
 			break
 	print("V8 RUNTIME ANCHORS ",public_anchors.size(),"/",street_profiles.filter(func(e):return e.status=="connected").size(),"; HD groups ",hd_surfaces.size())
 	
+## Validate ground AND dynamic capsule clearance immediately before a relocation.
+func clear_walk_position(origin:Vector3,excluded:Array=[])->Dictionary:
+	if not origin.is_finite() or not contains(origin):return {}
+	var state:=get_world_3d().direct_space_state
+	var h:=state.intersect_ray(PhysicsRayQueryParameters3D.create(origin+Vector3.UP*2.0,origin-Vector3.UP*2.5,1))
+	if h.is_empty() or h.normal.y<.67 or absf(h.position.y-origin.y)>1.65:return {}
+	var p:Vector3=h.position+Vector3.UP*.085
+	var shape:=CapsuleShape3D.new()
+	shape.radius=.30
+	shape.height=1.74
+	var q:=PhysicsShapeQueryParameters3D.new()
+	q.shape=shape
+	q.transform=Transform3D(Basis.IDENTITY,p+Vector3.UP*.92)
+	q.collision_mask=1|4|8
+	var ignore:Array[RID]=[]
+	ignore.assign(excluded)
+	q.exclude=ignore
+	if not state.intersect_shape(q,1).is_empty():return {}
+	return {"p":p}
+
+func safe_walk_position(origin:Vector3,alternatives:Array=[],excluded:Array=[])->Dictionary:
+	var result:=clear_walk_position(origin,excluded)
+	if not result.is_empty():return result
+	for v in alternatives:
+		if not v is Array or v.size()!=3:continue
+		result=clear_walk_position(v3(v),excluded)
+		if not result.is_empty():return result
+	for radius in [1.0,2.0,3.0,4.0,5.5]:
+		for i in range(8):
+			var a:=TAU*i/8.0
+			result=clear_walk_position(origin+Vector3(cos(a)*radius,0,sin(a)*radius),excluded)
+			if not result.is_empty():return result
+	return {}
+
 func tree_background(p:Vector3,h:float)->void:
 	piece("cylinder",p+Vector3.UP*h*0.30,Vector3(0.25,h*0.6,0.25),Color("#6c5744"),0,"bark")
 	for i in range(4):

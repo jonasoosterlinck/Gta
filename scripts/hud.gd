@@ -53,6 +53,7 @@ func reset_inputs() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		reset_inputs()
+		if is_instance_valid(game):game.clear_controls()
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
@@ -150,29 +151,23 @@ func map_draw(rect:Rect2,large:bool)->void:
 		if car.available and car!=game.current_car:
 			var dot:=map_rect.position+map_uv(Vector2(car.position.x,car.position.z))*pixels
 			draw_circle(dot,2.1,Color("#f3b56c"))
-	var p:Vector3=game.interiors.map_position() if is_instance_valid(game.interiors) else game.focus_position()
+	var p:Vector3=game.focus_position()
 	var pt:=map_rect.position+map_uv(Vector2(p.x,p.z))*pixels
 	var arrow:=PackedVector2Array([Vector2(0,-10),Vector2(-6,6),Vector2(0,3),Vector2(6,6)])
 	for i in arrow.size(): arrow[i]=pt+arrow[i].rotated(-game.focus_heading())
 	draw_colored_polygon(arrow,TEAL)
 	draw_arc(pt,13,0,TAU,32,Color(0.6,1,0.95,0.65),1.5,true)
-	if is_instance_valid(game.interiors) and game.cfg("markers")==1:
-		for e in game.interiors.locations:
-			var dot:=map_rect.position+map_uv(Vector2(e.outside.x,e.outside.z))*pixels
-			draw_circle(dot,4,Color(e.color))
-			if large:label(dot+Vector2(6,12),e.type,13,Color("#ffffff"))
-	if large and game.cfg("maplabels")==1:
+	if game.cfg("markers")==1 or (large and game.cfg("maplabels")==1):
 		for a in game.city.landmarks:
-			if a.name=="Belfort": continue
 			var dot:=map_rect.position+map_uv(Vector2(a.p.x,a.p.z))*pixels
-			draw_circle(dot,3,Color("#f6de93"))
-			label(dot+Vector2(5,-5),a.name,13,Color("#fff7dd"))
+			if game.cfg("markers")==1:draw_circle(dot,3,Color("#f6de93"))
+			if large and game.cfg("maplabels")==1:label(dot+Vector2(5,-5),a.name,13,Color("#fff7dd"))
 	label(map_rect.position+Vector2(7,18),"N",14,INK)
 
 func mini_map(o:Vector2,r:float)->void:
 	draw_circle(o,r+3.0,Color(0.05,0.05,0.06,0.80))
 	draw_circle(o,r,Color("#626863"))
-	var pos:Vector3=game.interiors.map_position() if is_instance_valid(game.interiors) else game.focus_position()
+	var pos:Vector3=game.focus_position()
 	var zoom:=r/85.0
 	var center:=Vector2(pos.x,pos.z)
 	var points:=PackedVector2Array()
@@ -187,10 +182,10 @@ func mini_map(o:Vector2,r:float)->void:
 	for car in game.cars:
 		var dot:=o+(Vector2(car.position.x,car.position.z)-center)*zoom
 		if car.available and dot.distance_to(o)<r-5.0: draw_circle(dot,2.4,Color("#f5e1b5"))
-	if is_instance_valid(game.interiors) and game.cfg("markers")==1:
-		for e in game.interiors.locations:
-			var dot:=o+(Vector2(e.outside.x,e.outside.z)-center)*zoom
-			if dot.distance_to(o)<r-5.0:draw_circle(dot,3.8,Color(e.color))
+	if game.cfg("markers")==1:
+		for e in game.city.landmarks:
+			var dot:=o+(Vector2(e.p.x,e.p.z)-center)*zoom
+			if dot.distance_to(o)<r-5.0:draw_circle(dot,3.8,TEAL)
 	var arrow:=PackedVector2Array([Vector2(0,-12),Vector2(-8,8),Vector2(0,4),Vector2(8,8)])
 	for i in arrow.size(): arrow[i]=o+arrow[i].rotated(-game.focus_heading())
 	draw_colored_polygon(arrow,Color("#f1c95d"))
@@ -226,7 +221,9 @@ func settings_panel(w:float,h:float)->void:
 		var by:=ry+rh-10-btn
 		small_button("setting:%s:-1"%e[0],Rect2(rx+12,by,btn+10,btn),"−",false,19)
 		small_button("setting:%s:1"%e[0],Rect2(rx+colw-btn-32,by,btn+10,btn),"+",false,19)
-		centered(Vector2(rx+colw*.5-6,by+btn*.5),game.settings.text_for(e[0]),18,TEAL)
+		var value:String=game.settings.text_for(e[0])
+		if e[0]=="texture" and game.street_hd.max_dimension<4096 and game.cfg("texture")>1:value="Max 1.5K (test)"
+		centered(Vector2(rx+colw*.5-6,by+btn*.5),value,18,TEAL)
 	small_button("defaults",Rect2(x+18,h-65,218,36),"Standaardwaarden")
 	centered(Vector2(x+width*.65,h-47),"Instellingen worden lokaal bewaard",15,Color("#a9bbb8"))
 
@@ -261,7 +258,7 @@ func _draw() -> void:
 	var w := sz.x
 	var h := sz.y
 	button_regions.clear()
-	center=Vector2(117,h-118)
+	center=Vector2(maxf(117,joy_radius()+16),h-maxf(118,joy_radius()+17))
 	if paused or map_open:
 		draw_rect(Rect2(Vector2.ZERO,sz),Color(0.025,0.055,0.07,0.72))
 		if map_open:
@@ -282,7 +279,7 @@ func _draw() -> void:
 			var x:=(w-width)/2
 			var y:=maxf(20,(h-530)/2)
 			panel(Rect2(x,y,width,minf(532,h-40)),Color("#14242e"),17)
-			centered(Vector2(w/2,y+26),"AALST DISTRICT  |  V8",30)
+			centered(Vector2(w/2,y+26),"AALST DISTRICT  |  V9"+(" COMPACT" if game.street_hd.variant=="compact" else ""),30)
 			var bw:=(width-58)/2
 			var r0:=y+65
 			menu_button("pause",Rect2(x+20,r0,width-40,48),"Verder spelen",true)
@@ -297,7 +294,7 @@ func _draw() -> void:
 			menu_button("quality",Rect2(x+38+bw,r0+236,bw,44),"Preset: "+game.quality_label())
 			menu_button("save",Rect2(x+20,r0+289,bw,43),"Opslaan")
 			menu_button("reset",Rect2(x+38+bw,r0+289,bw,43),"Naar Grote Markt")
-			centered(Vector2(w/2,r0+353),"%d straten  •  %.2f GB detaildata  •  %d gebouwen bezocht"%[game.city.public_anchors.size(),game.street_hd.data_bytes/1e9,game.interiors.visited.size()],16,TEAL)
+			centered(Vector2(w/2,r0+353),"%d straten  •  %.2f GB detaildata  •  Vrij verkennen"%[game.city.public_anchors.size(),game.street_hd.data_bytes/1e9],16,TEAL)
 
 		return
 	var map_size:float=[0.,65.,83.,102.][game.cfg("minimap")]
@@ -307,28 +304,19 @@ func _draw() -> void:
 	var area: String = game.area_name()
 	if game.cfg("streetnames")==1:label(Vector2(240,40),area,19,Color("#f6efe0"))
 	label(Vector2(240,62),game.atmosphere.time_label()+"  |  "+str(game.atmosphere.weather_names[game.atmosphere.weather]),15,TEAL)
-	if game.current_car==null:
-		panel(Rect2(198,78,156,32),Color(0.06,0.10,0.13,.68),7)
-		draw_rect(Rect2(206,99,140,4),Color("#465158"))
-		draw_rect(Rect2(206,99,140*game.player.stamina/100,4),Color("#a3d09d"))
-		label(Vector2(206,95),"ENERGIE",12,INK)
-		if is_instance_valid(game.interiors) and game.interiors.active_index>=0:label(Vector2(200,132),"BINNEN",15,TEAL)
 	if game.cfg("fpsdisplay")==1:label(Vector2(w-280,71),"%d FPS  •  %dp HD"%[Engine.get_frames_per_second(),game.street_hd.loaded_dimension],14,TEAL)
 	action_button("pause",Vector2(w-40,42),24,"II")
 	action_button("camera",Vector2(w-106,42),24,"CAM")
 	# Current local play state / vehicle speed.
 	if game.current_car!=null:
 		var car=game.current_car
-		panel(Rect2(w-265,82,247,120),Color(0.04,0.07,0.10,.81),13)
+		panel(Rect2(w-265,82,247,93),Color(0.04,0.07,0.10,.81),13)
 		label(Vector2(w-249,105),car.car_name,15,TEAL)
 		label(Vector2(w-249,137),"%03d km/u"%roundi(absf(car.speed)*3.6),28)
 		label(Vector2(w-90,137),("R" if car.gear<0 else ("N" if car.gear==0 else str(car.gear))),26,TEAL)
 		label(Vector2(w-249,161),"Staat",12)
 		draw_rect(Rect2(w-197,151,154,7),Color("#45515b"))
 		draw_rect(Rect2(w-197,151,154*car.health/100,7),Color("#83b98b") if car.health>45 else Color("#dc8457"))
-		label(Vector2(w-249,184),"Tank" if car.vehicle_kind!=5 else "Fiets",12)
-		draw_rect(Rect2(w-197,175,154,7),Color("#45515b"))
-		draw_rect(Rect2(w-197,175,154*car.fuel/100,7),TEAL)
 	# Left virtual analog joystick.
 	var jr:=joy_radius()
 	draw_circle(center,jr,Color(0.16,0.16,0.17,[.20,.34,.57][game.cfg("opacity")]))
@@ -351,9 +339,7 @@ func _draw() -> void:
 	else:
 		action_button("sprint",Vector2(w-73,h-83),54,"RUN","RENNEN",true)
 		action_button("jump",Vector2(w-198,h-83),45,"↑","SPRING")
-		action_button("interact",Vector2(w-90,h-211),43,"ACTIE","INTERACTIE",hint!="")
-	if game.interiors.transition>0:
-		draw_rect(Rect2(Vector2.ZERO,sz),Color(0.03,.04,.05,clampf(game.interiors.transition/.42,0,1)*.86))
+		action_button("interact",Vector2(w-90,h-211),43,"IN","INSTAPPEN",hint!="")
 	if hint!="" or message_time>0:
 		var s := message if message_time>0 else hint
 		var ww := minf(550,font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+42)

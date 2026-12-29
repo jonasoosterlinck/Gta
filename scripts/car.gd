@@ -22,7 +22,6 @@ var vehicle_kind := 0
 var max_speed := 24.0
 var mass_factor := 1.0
 var health := 100.0
-var fuel := 100.0
 var gear := 1
 var rpm := 950.0
 var handbrake := false
@@ -45,6 +44,8 @@ var parked := true
 var density_on:=true
 var engine_volume_offset:=0.0
 var vehicle_length:=4.0
+var home_position:=Vector3.ZERO
+var home_yaw:=0.0
 
 func setup(color: Color, traffic: bool = false, profile: int = 0) -> void:
 	floor_snap_length = 0.6
@@ -68,7 +69,7 @@ func setup(color: Color, traffic: bool = false, profile: int = 0) -> void:
 	collision_mask = 1 | 4 | 8 | 2
 	var collider := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
-	sh.size = Vector3(1.82,1.25,4.0)
+	sh.size = Vector3(1.82,1.25,4.45 if profile%3==1 else 4.0)
 	collider.shape = sh
 	collider.position.y = 0.71
 	add_child(collider)
@@ -316,14 +317,27 @@ func horn()->void:
 
 func set_control(on: bool) -> void:
 	controlled=on
-	throttle=0
-	brake=0
-	steer=0
-	handbrake=false
+	clear_controls()
+	if not on:stop_motion()
+	model.visible=true
+	detail_timer=0
 	if vehicle_kind==5 and model.has_node("Rider"):model.get_node("Rider").visible=on or not parked
 	if on and vehicle_kind!=5 and not engine.playing and DisplayServer.get_name()!="headless":engine.play()
 	elif not on:engine.stop()
 	for light in headlights:light.visible=on and lights_on
+
+func clear_controls()->void:
+	throttle=0
+	brake=0
+	steer=0
+	handbrake=false
+
+func stop_motion()->void:
+	speed=0
+	lateral=Vector3.ZERO
+	velocity=Vector3.ZERO
+	last_steer=0
+	clear_controls()
 
 func set_lights(on:bool)->void:
 	lights_on=on
@@ -332,13 +346,17 @@ func set_lights(on:bool)->void:
 
 func set_density(on:bool)->void:
 	if parked or controlled:return
+	if density_on==on:return
 	density_on=on
 	visible=on
 	collision_layer=4 if on else 0
 	collision_mask=1|4|8|2 if on else 0
 	if not on:
-		speed=0
+		stop_motion()
 		if engine:engine.stop()
+	else:
+		detail_timer=0
+		model.visible=true
 
 func _physics_process(delta:float)->void:
 	if not density_on and not controlled:return
@@ -365,7 +383,7 @@ func _physics_process(delta:float)->void:
 	var old_speed:=speed
 	last_steer=move_toward(last_steer,steer,delta*3.0)
 	if controlled:
-		if throttle>.05 and fuel>0:
+		if throttle>.05:
 			accel=(6.3/mass_factor)*throttle*(.82+.18*grip)
 			if speed<0:accel*=1.6
 			speed=move_toward(speed,max_speed*(.48+.52*health/100),delta*accel)
@@ -375,7 +393,6 @@ func _physics_process(delta:float)->void:
 		if handbrake:speed=move_toward(speed,0,delta*16*grip)
 		var turn:=clampf(absf(speed)/2.0,0,1.0)
 		rotation.y-=last_steer*turn*signf(speed)*delta*(1.78 if vehicle_kind!=5 else 2.4)/(1+absf(speed)*.045)*grip
-		if vehicle_kind!=5:fuel=maxf(0,fuel-delta*(.004+throttle*.024))
 	elif not route.is_empty():
 		var target:Vector3=route[route_index]
 		var d:=target-position

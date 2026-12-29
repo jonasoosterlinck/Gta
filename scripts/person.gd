@@ -22,8 +22,6 @@ var stuck := 0.0
 var distance_check := 0.0
 var nearby := true
 var phase_offset := 0.0
-var stamina := 100.0
-var exhausted:=false
 var step_timer:=0.0
 var step_audio:AudioStreamPlayer3D
 var activity := "Walk"
@@ -41,7 +39,9 @@ func setup(is_player: bool, shirt: Color, trousers: Color, skin: Color) -> void:
 	collision_mask=1|4|8 if controlled else 1|4|2
 	floor_snap_length=0.36
 	floor_max_angle=deg_to_rad(49)
-	safe_margin=0.025
+	safe_margin=0.004
+	floor_constant_speed=true
+	max_slides=8
 	var cs:=CollisionShape3D.new()
 	var shape:=CapsuleShape3D.new()
 	shape.radius=0.27
@@ -101,6 +101,9 @@ func play_clip(clip:String,rate:float)->void:
 
 func set_active(on: bool) -> void:
 	active=on
+	move_input=Vector2.ZERO
+	sprint=false
+	jump_requested=false
 	visible=on
 	collision_layer=(2 if controlled else 8) if on else 0
 	collision_mask=(1|4|8 if controlled else 1|4|2) if on else 0
@@ -122,6 +125,8 @@ func _physics_process(delta:float)->void:
 			if now_near!=nearby:
 				nearby=now_near
 				model.visible=nearby
+				collision_layer=8 if nearby and not seated else 0
+				collision_mask=1|4|2 if nearby and not seated else 0
 				if nearby: animation_state=""
 				elif animation_player: animation_player.pause()
 		if not nearby: return
@@ -143,11 +148,8 @@ func _physics_process(delta:float)->void:
 		var forward:=-Vector3(sin(camera_yaw),0,cos(camera_yaw))
 		var right:=Vector3(cos(camera_yaw),0,-sin(camera_yaw))
 		target=right*move_input.x+forward*(-move_input.y)
-		if stamina<2.5:exhausted=true
-		if stamina>24:exhausted=false
-		var running:=sprint and not exhausted and move_input.length()>.15
+		var running:=sprint and move_input.length()>.15
 		speed=4.15*run_multiplier if running else 1.42*pace_multiplier
-		stamina=clampf(stamina+(-11.0 if running else 6.5)*delta,0,100)
 		if jump_requested and is_on_floor(): velocity.y=4.8
 		jump_requested=false
 	elif not route.is_empty() and activity_time<=0:
@@ -178,7 +180,11 @@ func _physics_process(delta:float)->void:
 	elif velocity.y<0: velocity.y=0
 	if target.length()>0.05: model.rotation.y=lerp_angle(model.rotation.y,atan2(-target.x,-target.z),minf(delta*5.2,1.0))
 	var before:=position
+	var grounded:=is_on_floor()
+	var intended:=Vector3(velocity.x,0,velocity.z)*delta
 	move_and_slide()
+	if grounded and intended.length()>.008 and Vector2(position.x-before.x,position.z-before.z).length()<intended.length()*.54:
+		try_step(intended)
 	var planar:=Vector2(position.x-before.x,position.z-before.z).length()/maxf(delta,0.001)
 	if not controlled:
 		stuck=stuck+delta if planar<0.15 and target.length()>0.2 else maxf(0,stuck-delta*2)
@@ -199,13 +205,39 @@ func _physics_process(delta:float)->void:
 	elif planar>2.50: play_clip("Run",clampf(planar/3.1,0.7,1.5))
 	else: play_clip("Walk",clampf(planar/1.10,0.35,1.65))
 
+## A swept 17 cm step handles modelled curbs; never skips through solid walls.
+func try_step(motion:Vector3)->void:
+	if get_slide_collision_count()==0:return
+	# A floor contact with zero travel can also be a triangulation seam.
+	if not is_on_floor():return
+	var start:=global_transform
+	var rise:=Vector3.UP*.17
+	if test_move(start,rise):return
+	var raised:=start
+	raised.origin+=rise
+	if test_move(raised,motion):return
+	raised.origin+=motion
+	var landing:=KinematicCollision3D.new()
+	if not test_move(raised,Vector3.DOWN*.34,landing):return
+	if landing.get_normal().y<.72:return
+	var dst:=raised.origin+landing.get_travel()
+	if dst.y<start.origin.y-.055 or dst.y>start.origin.y+.175:return
+	global_position=dst
+	velocity.y=0
+
 func set_density(on:bool)->void:
 	if controlled:return
+	if density_on==on:return
 	density_on=on
 	visible=on
-	collision_layer=8 if on and not seated else 0
-	collision_mask=1|4|2 if on and not seated else 0
-	if not on:velocity=Vector3.ZERO
+	collision_layer=8 if on and nearby and not seated else 0
+	collision_mask=1|4|2 if on and nearby and not seated else 0
+	if not on:
+		velocity=Vector3.ZERO
+		if animation_player:animation_player.pause()
+	else:
+		distance_check=0
+		animation_state=""
 
 func change_outfit(index:int)->void:
 	var color:Color=variant_palette[posmod(index,variant_palette.size())]

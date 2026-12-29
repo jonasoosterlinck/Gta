@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     env:
       GODOT_VERSION: "4.4.1"
       GODOT_RELEASE: "4.4.1-stable"
@@ -91,6 +91,17 @@ jobs:
           timeout 240 godot --headless --path . -- --smoke-test 2>&1 | tee /tmp/aalst-smoke.log
           grep -q 'SMOKE PASS' /tmp/aalst-smoke.log
           if grep -E 'SCRIPT ERROR:|ERROR:' /tmp/aalst-smoke.log | grep -vF 'ERROR: Parameter "material" is null.'; then exit 1; fi
+      - name: V9 regression and 1000 walkthroughs on Android engine version
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/aalst-regression"
+          timeout 150 godot --headless --fixed-fps 60 --path . --script res://tests/v9_regression.gd 2>&1 | tee /tmp/aalst-regression.log
+          grep -q 'V9 REGRESSION PASS' /tmp/aalst-regression.log
+          timeout 900 godot --headless --fixed-fps 60 --path . --script res://tests/walkthrough.gd -- --count=1000 --version=V9 --output=/tmp/aalst-walkthrough-v9.json 2>&1 | tee /tmp/aalst-walkthrough-v9.log
+          grep -q 'WALKTHROUGH DONE 1000' /tmp/aalst-walkthrough-v9.log
+          python -c 'import json; d=json.load(open("/tmp/aalst-walkthrough-v9.json")); assert d["cases"]==1000 and d["unique_streets"]==73 and d["failed_cases"]==0, d["issues"]'
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:' /tmp/aalst-regression.log /tmp/aalst-walkthrough-v9.log; then exit 1; fi
       - name: Export signed APK
         id: export
         env:
@@ -102,7 +113,7 @@ jobs:
           set -euo pipefail
           mkdir -p build
           sed -i "s/^version\/code=.*/version\/code=$BUILD_NUMBER/" export_presets.cfg
-          sed -i "s/^version\/name=.*/version\/name=\"8.0.$BUILD_NUMBER\"/" export_presets.cfg
+          sed -i "s/^version\/name=.*/version\/name=\"9.0.$BUILD_NUMBER\"/" export_presets.cfg
           if [[ -n "$KEYSTORE_B64" || -n "$KEYSTORE_ALIAS" || -n "$KEYSTORE_PASSWORD" ]]; then
             if [[ -z "$KEYSTORE_B64" || -z "$KEYSTORE_ALIAS" || -z "$KEYSTORE_PASSWORD" ]]; then
               echo "::error::Set all three permanent Android signing secrets."
@@ -114,13 +125,13 @@ jobs:
             export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$KEYSTORE_ALIAS"
             export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KEYSTORE_PASSWORD"
             MODE=Release
-            APK="build/Aalst_District_V8_Build_${BUILD_NUMBER}_Release.apk"
+            APK="build/Aalst_District_V9_Build_${BUILD_NUMBER}_Release.apk"
             godot --headless --path . --export-release Android "$APK"
           else
             echo "::warning::Temporary test key and separate test package. Configure permanent signing secrets for update-compatible release APKs."
             sed -i 's/package\/unique_name="be.gravix.aalstdistrict"/package\/unique_name="be.gravix.aalstdistrict.test"/; s/package\/name="Aalst District"/package\/name="Aalst District Test"/' export_presets.cfg
             MODE=Test
-            APK="build/Aalst_District_V8_Build_${BUILD_NUMBER}_Test.apk"
+            APK="build/Aalst_District_V9_Build_${BUILD_NUMBER}_Test.apk"
             keytool -genkeypair -keystore "$RUNNER_TEMP/aalst-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Aalst District Debug,O=Local Test,C=BE" -noprompt
             export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$RUNNER_TEMP/aalst-debug.keystore"
             export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
@@ -135,91 +146,65 @@ jobs:
           with zipfile.ZipFile(sys.argv[1]) as z:
               members=[a for a in z.infolist() if a.filename.endswith((".color8",".normal8",".rough8"))]
               size=sum(a.file_size for a in members)
-              print("EXPORTED V8 street PBR",len(members),size)
+              print("EXPORTED V9 street PBR",len(members),size)
               assert len(members)==309 and size>=1000000000
               assert any(a.filename.endswith("world.json") for a in z.infolist())
           PYCODE
           (cd build && sha256sum "$(basename "$APK")" > SHA256.txt)
-          mkdir -p build/parts
-          split -b 250M -d -a 2 "$APK" build/parts/apk.part-
-          cp build/SHA256.txt build/parts/SHA256.txt
-          cp /tmp/aalst-smoke.log build/parts/SMOKE.txt
-          cp assets/world/street_audit.json build/parts/street_audit.json
-          ls -lh "$APK" build/parts
+          mkdir -p build/report
+          cp build/SHA256.txt build/report/SHA256.txt
+          cp /tmp/aalst-smoke.log build/report/SMOKE.txt
+          cp /tmp/aalst-regression.log build/report/REGRESSION.txt
+          cp /tmp/aalst-walkthrough-v9.json build/report/walkthrough_v9.json
+          cp assets/world/street_audit.json build/report/street_audit.json
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"
           echo "apk=$APK" >> "$GITHUB_OUTPUT"
           echo "### Android build $BUILD_NUMBER ($MODE)" >> "$GITHUB_STEP_SUMMARY"
-          echo "APK: $(basename "$APK")" >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload V8 manifest
+          echo "Full APK: $(basename "$APK")" >> "$GITHUB_STEP_SUMMARY"
+          # Also provide a small QA edition with identical gameplay, map and source geometry.
+          python tools/v9_compact_atlases.py
+          COMPACT="build/Aalst_District_V9_Build_${BUILD_NUMBER}_${MODE}_Compact.apk"
+          if [[ "$MODE" == Release ]]; then
+            godot --headless --path . --export-release Android "$COMPACT"
+          else
+            godot --headless --path . --export-debug Android "$COMPACT"
+          fi
+          test -s "$COMPACT"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$COMPACT"
+          python - "$COMPACT" <<'PYCODE'
+          import os,zipfile,sys,json
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              members=[a for a in z.infolist() if a.filename.endswith((".color8",".normal8",".rough8"))]
+              size=sum(a.file_size for a in members)
+              print("COMPACT V9 street PBR",len(members),size,os.path.getsize(sys.argv[1]))
+              assert len(members)==309 and size<200000000
+              cat=json.loads(z.read("assets/assets/streets/catalog.json"))
+              assert cat["variant"]=="compact" and max(x["dimension"] for x in cat["sets"])<=1536
+          PYCODE
+          (cd build && sha256sum "$(basename "$COMPACT")" > SHA256_Compact.txt)
+          cp build/SHA256_Compact.txt build/report/
+          echo "compact=$COMPACT" >> "$GITHUB_OUTPUT"
+          ls -lh "$APK" "$COMPACT"
+      - name: Upload full APK in one ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Aalst_District_V8_Build_${{ github.run_number }}_${{ steps.export.outputs.mode }}_Manifest
-          path: |
-            build/parts/SHA256.txt
-            build/parts/SMOKE.txt
-            build/parts/street_audit.json
-          compression-level: 1
-          retention-days: 30
-      - name: Upload APK part 00
-        if: ${{ hashFiles('build/parts/apk.part-00') != '' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: Aalst_District_V8_Build_${{ github.run_number }}_${{ steps.export.outputs.mode }}_Part_00
-          path: build/parts/apk.part-00
+          name: Aalst_District_V9_Build_${{ github.run_number }}_${{ steps.export.outputs.mode }}_FULL
+          path: ${{ steps.export.outputs.apk }}
           compression-level: 0
           if-no-files-found: error
           retention-days: 30
-      - name: Upload APK part 01
-        if: ${{ hashFiles('build/parts/apk.part-01') != '' }}
+      - name: Upload compact test APK
         uses: actions/upload-artifact@v4
         with:
-          name: Aalst_District_V8_Build_${{ github.run_number }}_${{ steps.export.outputs.mode }}_Part_01
-          path: build/parts/apk.part-01
+          name: Aalst_District_V9_Build_${{ github.run_number }}_${{ steps.export.outputs.mode }}_COMPACT
+          path: ${{ steps.export.outputs.compact }}
           compression-level: 0
           if-no-files-found: error
           retention-days: 30
-      - name: Upload APK part 02
-        if: ${{ hashFiles('build/parts/apk.part-02') != '' }}
+      - name: Upload V9 diagnostic report
         uses: actions/upload-artifact@v4
         with:
-          name: Aalst_District_V8_Build_${{ github.run_number }}_${{ steps.export.outputs.mode }}_Part_02
-          path: build/parts/apk.part-02
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 30
-      - name: Upload APK part 03
-        if: ${{ hashFiles('build/parts/apk.part-03') != '' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: Aalst_District_V8_Build_${{ github.run_number }}_${{ steps.export.outputs.mode }}_Part_03
-          path: build/parts/apk.part-03
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 30
-      - name: Upload APK part 04
-        if: ${{ hashFiles('build/parts/apk.part-04') != '' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: Aalst_District_V8_Build_${{ github.run_number }}_${{ steps.export.outputs.mode }}_Part_04
-          path: build/parts/apk.part-04
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 30
-      - name: Upload APK part 05
-        if: ${{ hashFiles('build/parts/apk.part-05') != '' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: Aalst_District_V8_Build_${{ github.run_number }}_${{ steps.export.outputs.mode }}_Part_05
-          path: build/parts/apk.part-05
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 30
-      - name: Upload APK part 06
-        if: ${{ hashFiles('build/parts/apk.part-06') != '' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: Aalst_District_V8_Build_${{ github.run_number }}_${{ steps.export.outputs.mode }}_Part_06
-          path: build/parts/apk.part-06
-          compression-level: 0
-          if-no-files-found: error
+          name: Aalst_District_V9_Build_${{ github.run_number }}_${{ steps.export.outputs.mode }}_Report
+          path: build/report/
+          compression-level: 5
           retention-days: 30

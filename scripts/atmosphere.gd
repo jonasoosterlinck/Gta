@@ -12,8 +12,6 @@ var light_timer := 0.0
 var weather_timer := 0.0
 var light_points: Array = []
 var audio_rain: AudioStreamPlayer
-var interior := false
-var local_light: OmniLight3D
 
 func setup(g:Node)->void:
 	game=g
@@ -63,12 +61,6 @@ func setup(g:Node)->void:
 	audio_rain.stream=wav
 	audio_rain.volume_db=-27
 	add_child(audio_rain)
-	local_light=OmniLight3D.new()
-	local_light.light_color=Color("#ffe3c3")
-	local_light.light_energy=0.45
-	local_light.omni_range=7
-	add_child(local_light)
-	local_light.visible=false
 	apply()
 
 func time_label()->String:
@@ -84,10 +76,6 @@ func cycle_weather()->void:
 
 func advance_time(hours:float)->void:
 	clock=fposmod(clock+hours,24.0)
-	apply()
-
-func set_indoor(on:bool)->void:
-	interior=on
 	apply()
 
 func apply()->void:
@@ -108,15 +96,10 @@ func apply()->void:
 	game.city.set_night(1.0-daylight)
 	game.environment.fog_density=.0010+cloud*.004
 	game.environment.fog_light_color=Color("#33425b").lerp(Color("#b4c4cb"),daylight)
-	game.environment.fog_enabled=not interior and game.cfg("fog")==1
+	game.environment.fog_enabled=game.cfg("fog")==1
 	game.environment.tonemap_exposure=1.08 if daylight>.35 else 1.20
 	game.environment.tonemap_exposure*=[.85,1.,1.15,1.30][game.cfg("brightness")]
-	if interior:
-		game.environment.ambient_light_color=Color("#ded5c7")
-		game.environment.ambient_light_energy=.68
-		game.sun.light_energy=0.0
-		game.environment.tonemap_exposure=1.0
-	rain.visible=weather==2 and not interior
+	rain.visible=weather==2
 	rain.multimesh.visible_instance_count=[100,240,420][game.cfg("rain")]
 	audio_rain.volume_db=-27+[-70.,-10.,0.,5.][game.cfg("weatheraudio")]
 	if rain.visible and not audio_rain.playing and DisplayServer.get_name()!="headless":audio_rain.play()
@@ -140,10 +123,8 @@ func _process(delta:float)->void:
 		sorted.sort_custom(func(a,b):return a.distance_squared_to(focus)<b.distance_squared_to(focus))
 		for i in light_pool.size():
 			var l:=light_pool[i]
-			l.visible=game.cfg("lights")==1 and is_dark() and not interior and i<[2,5,8][game.quality] and i<sorted.size() and sorted[i].distance_to(focus)<75
+			l.visible=game.cfg("lights")==1 and is_dark() and i<[2,5,8][game.quality] and i<sorted.size() and sorted[i].distance_to(focus)<75
 			if l.visible:l.global_position=sorted[i]
-		local_light.visible=interior
-		if interior:local_light.global_position=game.player.position+Vector3.UP*2.7
 	if rain.visible:
 		rain.global_position=game.focus_position()+Vector3.UP*1.2
 		for i in rain.multimesh.visible_instance_count:

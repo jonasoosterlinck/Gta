@@ -35,6 +35,8 @@ var worker:Thread
 var materials:Array[ShaderMaterial]=[]
 var catalog:Dictionary={}
 var data_bytes:=0
+var max_dimension:=4096
+var variant:="full"
 var loaded_count:=0
 var loaded_dimension:=0
 var magnitudes:=[0,1536,2560,4096]
@@ -46,7 +48,11 @@ func setup(g:Node)->void:
 	var data=JSON.parse_string(FileAccess.get_file_as_string("res://assets/streets/catalog.json"))
 	if data is Dictionary:
 		data_bytes=int(data.get("bytes",0))
-		for p in data.get("sets",[]):catalog[int(p.id)]=p
+		variant=str(data.get("variant","full"))
+		max_dimension=0
+		for p in data.get("sets",[]):
+			catalog[int(p.id)]=p
+			max_dimension=maxi(max_dimension,int(p.dimension))
 
 func load_set(id:int,limit:int)->Dictionary:
 	var images:Array[Image]=[]
@@ -94,7 +100,9 @@ func apply_set(result:Dictionary)->void:
 			mat.set_shader_parameter("tint",Vector3(base.albedo_color.r,base.albedo_color.g,base.albedo_color.b))
 			mat.set_shader_parameter("slot",Vector2(int(e.slot)%4,floori(float(e.slot)/4.0)))
 			mat.set_shader_parameter("bump",.6 if int(e.slot) in [0,1,2,3,7,8,9,10,11,13,14] else .34)
-			mat.set_shader_parameter("wetness",game.atmosphere.wetness if int(e.slot) in [11,12,13,14] else 0.0)
+			var ground:bool=int(e.slot) in [11,12,13,14]
+			mat.set_meta("wet_ground",ground)
+			mat.set_shader_parameter("wetness",game.atmosphere.wetness if ground else 0.0)
 			shared[key]=mat
 			materials.append(mat)
 		e.node.set_surface_override_material(e.surface,shared[key])
@@ -105,9 +113,9 @@ func _process(delta:float)->void:
 	if worker!=null and not worker.is_alive():
 		var result:Dictionary=worker.wait_to_finish()
 		worker=null
-		if not result.is_empty():apply_set(result)
+		if not result.is_empty() and level>0 and int(result.limit)==magnitudes[level] and int(result.id)==game.city.street_id(game.focus_position()):apply_set(result)
 	if DisplayServer.get_name()=="headless":return
-	if level==0 or game.interiors.active_index>=0:
+	if level==0:
 		if active_id>0:clear_active()
 		return
 	timer-=delta
@@ -121,7 +129,8 @@ func _process(delta:float)->void:
 			worker=Thread.new()
 			worker.start(load_set.bind(id,magnitudes[level]))
 	if active_id>0:
-		for mat in materials:mat.set_shader_parameter("wetness",game.atmosphere.wetness*.5)
+		for mat in materials:
+			if mat.get_meta("wet_ground",false):mat.set_shader_parameter("wetness",game.atmosphere.wetness*.5)
 
 func _exit_tree()->void:
 	if worker!=null:worker.wait_to_finish()

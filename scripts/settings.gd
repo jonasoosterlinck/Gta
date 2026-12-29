@@ -75,7 +75,13 @@ func load_settings()->void:
 	if not data is Dictionary:return
 	for key in values:
 		var row:=row_for(key)
-		values[key]=clampi(int(data.get(key,values[key])),0,row[2].size()-1)
+		var v=data.get(key,values[key])
+		if (v is float or v is int) and is_finite(float(v)):values[key]=clampi(int(v),0,row[2].size()-1)
 func save()->void:
-	var f:=FileAccess.open(FILE,FileAccess.WRITE)
-	if f:f.store_string(JSON.stringify(values))
+	var f:=FileAccess.open(FILE+".tmp",FileAccess.WRITE)
+	if not f:return
+	f.store_string(JSON.stringify(values))
+	f.flush()
+	var ok:=f.get_error()==OK
+	f.close()
+	if ok:DirAccess.rename_absolute(FILE+".tmp",FILE)
