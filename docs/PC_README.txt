@@ -10,7 +10,7 @@ WASD: lopen of rijden / Muis: camera / Shift: rennen / Spatie: springen of handr
 E: in- en uitstappen / C: camera / M: kaart / Escape: pauze en instellingen
 T: weer / H: claxon / L: lichten / R: terug naar Grote Markt / F11: volledig scherm
 
-V10: 2 × 2 km (4 km²), 400 kaarttegels, zes MakeHuman-personagevarianten,
+V10: 2 × 2 km (4 km²), 400 kaarttegels, zes MakeHuman-personagevarianten met CC0-huidtexturen, passende kleding, schoenen en kapsels,
 Forward+ grafische renderer, 2K basis-PBR en originele straatatlassen tot 4K.
 De binnenstad behoudt de oorspronkelijke GRB/LiDAR-geometrie.
 De uitbreiding gebruikt openbare GRB gebouwcontouren, wegvlakken en straatnamen.

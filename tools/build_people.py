@@ -64,6 +64,50 @@ for name,rows in weights.items():
  for v,w in rows:
   if v<len(V):W[v,i]+=w
 W[W.sum(1)<1e-8,1]=1
+# Genuine CC0 MakeHuman fitted garment proxy mappings + transfer of skeletal weights.
+proxy_dir=S/'pc_proxies'
+outfit=(['male_casualsuit01','male_casualsuit02','male_casualsuit03'] if sex=='male' else ['female_casualsuit01','female_casualsuit02','female_sportsuit01'])[variant%3]
+shoe=['shoes01','shoes02','shoes03'][variant%3]
+hair_proxy=(['short01','short02','afro01'] if sex=='male' else ['bob02','ponytail01','afro01'])[variant%3]
+proxy_on=(proxy_dir/(outfit+'.mhclo')).exists()
+hidden=set()
+def proxy_load(name):
+ mapping=[];scales=[1.,1.,1.];state=''
+ for line in (proxy_dir/(name+'.mhclo')).read_text().splitlines():
+  a=line.split()
+  if not a or a[0].startswith('#'):continue
+  if a[0] in ('x_scale','y_scale','z_scale'):
+   axis='xyz'.index(a[0][0]);scales[axis]=abs(vs[int(a[1]),axis]-vs[int(a[2]),axis])/float(a[3])
+  elif a[0]=='verts':state='verts'
+  elif a[0]=='delete_verts':state='delete'
+  elif state=='verts' and a[0].lstrip('-').isdigit():
+   if len(a)==1:mapping.append(([int(a[0])]*3,[1.,0.,0.],[0.,0.,0.]))
+   elif len(a)==9:mapping.append(([int(i) for i in a[:3]],[float(i) for i in a[3:6]],[float(i) for i in a[6:9]]))
+  elif state=='delete':
+   i=0
+   while i<len(a):
+    if i+2<len(a) and a[i+1]=='-':hidden.update(range(int(a[i]),int(a[i+2])+1));i+=3
+    else:hidden.add(int(a[i]));i+=1
+ verts=[];uv=[];faces=[]
+ for line in (proxy_dir/(name+'.obj')).read_text().splitlines():
+  a=line.split()
+  if not a:continue
+  if a[0]=='v':verts.append([float(c) for c in a[1:4]])
+  elif a[0]=='vt':uv.append([float(c) for c in a[1:3]])
+  elif a[0]=='f':faces.append([(int(c.split('/')[0])-1,int(c.split('/')[1])-1) for c in a[1:]])
+ if len(mapping)!=len(verts):raise ValueError((name,len(mapping),len(verts)))
+ pos=[];weights=[]
+ for inds,w,off in mapping:
+  q=np.dot(w,vs[inds])+np.array(off)*np.array(scales)
+  pos.append(q*[-scale,scale,-scale]-np.array([0,base*scale,0]))
+  ww=np.maximum(np.dot(w,W[inds]),0);weights.append(ww/max(ww.sum(),1e-8))
+ return np.array(pos),np.array(uv),faces,np.array(weights)
+proxies={}
+if proxy_on:
+ for name in (outfit,shoe):proxies[name]=proxy_load(name)
+ if (proxy_dir/(hair_proxy+'.mhclo')).exists():
+  preserved=hidden.copy();proxies[hair_proxy]=proxy_load(hair_proxy);hidden.clear();hidden.update(preserved)
+
 # Classical surface normals on original anatomical mesh.
 tri=[]
 for f in fs['body']:
@@ -112,7 +156,10 @@ def addface(group,f):
  pts=np.array([V[i] for i,t in f]);ww=np.mean([W[i] for i,t in f],axis=0);p=pts.mean(0)
  if group=='body':
   mat=cat(p,ww)
-  if mat in ('Shoes','Sole'):return
+  if proxy_on:
+   if any(i in hidden for i,t in f):return
+   mat='Skin' if hair_proxy in proxies else ('Hair' if mat=='Hair' else 'Skin')
+  elif mat in ('Shoes','Sole'):return
  else:
   # Sclera and iris share the real eye sphere geometry.
   cen=jpos(group);q=p-cen
@@ -122,7 +169,7 @@ def addface(group,f):
  for i,t in f:
   key=(i,t)
   if key not in batch['idx']:
-   nn=len(batch['v']);batch['idx'][key]=nn;batch['v'].append(vs2[i] if group=='body' else V[i]);n=N[i] if group=='body' else V[i]-jpos(group);n=n/max(np.linalg.norm(n),1e-8);batch['n'].append(n)
+   nn=len(batch['v']);batch['idx'][key]=nn;batch['v'].append((V[i] if proxy_on and mat=='Skin' else vs2[i]) if group=='body' else V[i]);n=N[i] if group=='body' else V[i]-jpos(group);n=n/max(np.linalg.norm(n),1e-8);batch['n'].append(n)
    u=vt[t] if t<len(vt) else [0,0]
    # varied fabric weave uses repeated UV, not a generic skin color over naked body.
    batch['uv'].append([u[0]*12,1-u[1]*12] if mat in ('Jacket','Trousers','Shoes','Hair','Collar') else [u[0],1-u[1]])
@@ -133,6 +180,27 @@ def addface(group,f):
  for i in range(1,len(ii)-1):batch['f'].append([ii[0],ii[i],ii[i+1]])
 for group in ('body','helper-l-eye','helper-r-eye'):
  for f in fs[group]:addface(group,f)
+if proxy_on:
+ for name,(pv,pu,pfaces,pw) in proxies.items():
+  faces=[]
+  for face in pfaces:
+   for j in range(1,len(face)-1):faces.append([face[0],face[j],face[j+1]])
+  fi=np.array([[a[0] for a in f] for f in faces]);pp=pv[fi]
+  nc=np.cross(pp[:,1]-pp[:,0],pp[:,2]-pp[:,0]);nn=np.zeros_like(pv)
+  for j in range(3):np.add.at(nn,fi[:,j],nc)
+  nn/=np.maximum(np.linalg.norm(nn,axis=1)[:,None],1e-9)
+  batch={'v':[],'n':[],'uv':[],'joint':[],'w':[],'f':[],'idx':{}}
+  for face in faces:
+   ff=[]
+   for ix,it in face:
+    key=(ix,it)
+    if key not in batch['idx']:
+     batch['idx'][key]=len(batch['v']);batch['v'].append(pv[ix]);batch['n'].append(nn[ix]);u=pu[it];batch['uv'].append([u[0],1-u[1]])
+     ww=pw[ix];top=np.argsort(ww)[-4:][::-1];val=ww[top];val=val/max(val.sum(),1e-8);batch['joint'].append(top);batch['w'].append(val)
+    ff.append(batch['idx'][key])
+   batch['f'].append(ff)
+  batches['Proxy_'+name]=batch
+
 # Stitched panel strips hug the actual clothed body surface, use interpolated skin weights.
 # This produces a visible placket, hem, pockets and cuffs without fixed-world accessories.
 frontids=np.array([i for i in bodyids if V[i,2]<-.035 and abs(V[i,0])<.24 and .88<V[i,1]<1.50 and cat(V[i],W[i]) in ('Jacket','Collar')])
@@ -173,15 +241,16 @@ def sneaker(side):
   for end in (0,len(sections)-1):
    q=start+end*segments
    for k in range(1,segments-1):b['f'].append([q,q+k,q+k+1])
-for side in ('L','R'):sneaker(side)
-panel('Collar',-.020,.020,.94,1.475,.006,24,3)
-panel('Zip',-.004,.004,.96,1.465,.010,24,2)
-for sign in [-1,1]:
- x=sign*.101
- panel('Pocket',x-.041,x+.041,1.015,1.115,.005,7,5)
- panel('Collar',x-.043,x+.043,1.105,1.116,.010,2,7)
-panel('Collar',-.153,.153,.934,.957,.007,3,14)
-
+if not proxy_on:
+ for side in ('L','R'):sneaker(side)
+ panel('Collar',-.020,.020,.94,1.475,.006,24,3)
+ panel('Zip',-.004,.004,.96,1.465,.010,24,2)
+ for sign in [-1,1]:
+  x=sign*.101
+  panel('Pocket',x-.041,x+.041,1.015,1.115,.005,7,5)
+  panel('Collar',x-.043,x+.043,1.105,1.116,.010,2,7)
+ panel('Collar',-.153,.153,.934,.957,.007,3,14)
+ 
 # glTF skin with identity rest orientations, anatomically placed joints, and original foot-plant IK gait.
 buf=bytearray();views=[];access=[]
 def acc(a,typ,component=5126,target=None,limits=False):
@@ -192,12 +261,25 @@ def acc(a,typ,component=5126,target=None,limits=False):
  access.append(a0);return len(access)-1
 def srgb(h):
  a=[int(h[i:i+2],16)/255 for i in [0,2,4]];return [x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in a]+[1.]
-colors={'Jacket':'293644','Trousers':'35404c','Shoes':'454644','Sole':'d2c8b7','Collar':'29323c','Zip':'9b9b93','Pocket':'384858','Hair':'443526','Skin':'c79b7e','EyeWhite':'e0dfd7','Iris':'394c48'}
+colors={'Jacket':'293644','Trousers':'35404c','Shoes':'454644','Sole':'d2c8b7','Collar':'29323c','Zip':'9b9b93','Pocket':'384858','Hair':'443526','Skin':'ffffff','EyeWhite':'e0dfd7','Iris':'394c48'}
 mats=[];prims=[];tris=0
+texture_names=['fabric','fabric_n','denim','denim_n',f'skin_{sex}_{variant}','hair','skin_n']
+proxy_tex={}
+for name in proxies:
+ for tag in ('_col','_nor','_ao'):
+  n=name+tag
+  if (ROOT/'assets/materials'/(n+'.jpg')).exists() or (ROOT/'assets/materials'/(n+'.png')).exists():
+   proxy_tex[n]=len(texture_names);texture_names.append(n)
 for name,b in batches.items():
  v=np.asarray(b['v'],dtype='<f4');n=np.asarray(b['n'],dtype='<f4');uv=np.asarray(b['uv'],dtype='<f4');ji=np.asarray(b['joint'],dtype='<u2');w=np.asarray(b['w'],dtype='<f4');f=np.asarray(b['f'],dtype='<u2').ravel()
- mat={'name':name,'pbrMetallicRoughness':{'baseColorFactor':srgb(colors[name]),'roughnessFactor':.64 if name=='Skin' else .83,'metallicFactor':0},'doubleSided':True}
- if name in ('Jacket','Collar','Pocket'):mat['pbrMetallicRoughness']['baseColorTexture']={'index':0};mat['normalTexture']={'index':1,'scale':.28}
+ mat={'name':name,'pbrMetallicRoughness':{'baseColorFactor':srgb(colors.get(name,'ffffff')),'roughnessFactor':.64 if name=='Skin' else .83,'metallicFactor':0},'doubleSided':True}
+ if name.startswith('Proxy_'):
+  stem=name.removeprefix('Proxy_')
+  mat['pbrMetallicRoughness']['baseColorTexture']={'index':proxy_tex[stem+'_col']}
+  if stem==hair_proxy:mat['alphaMode']='MASK';mat['alphaCutoff']=.36;mat['pbrMetallicRoughness']['roughnessFactor']=.70
+  if stem+'_nor' in proxy_tex:mat['normalTexture']={'index':proxy_tex[stem+'_nor'],'scale':.68}
+  if stem+'_ao' in proxy_tex:mat['occlusionTexture']={'index':proxy_tex[stem+'_ao'],'strength':.55}
+ elif name in ('Jacket','Collar','Pocket'):mat['pbrMetallicRoughness']['baseColorTexture']={'index':0};mat['normalTexture']={'index':1,'scale':.28}
  elif name=='Trousers':mat['pbrMetallicRoughness']['baseColorTexture']={'index':2};mat['normalTexture']={'index':3,'scale':.30}
  elif name=='Skin':mat['pbrMetallicRoughness']['baseColorTexture']={'index':4};mat['normalTexture']={'index':6,'scale':.20};mat['pbrMetallicRoughness']['roughnessFactor']=.61
  elif name=='Hair':mat['pbrMetallicRoughness']['baseColorTexture']={'index':5};mat['pbrMetallicRoughness']['roughnessFactor']=.72
@@ -285,7 +367,7 @@ for clip,length,step,stance,amp in [('Idle',2.4,.0,.63,0.),('Walk',1.08,.365,.63
   ar=np.asarray(local[n],dtype='<f4');ar[-1]=ar[0];o=acc(ar,'VEC4');sam=len(anim['samplers']);anim['samplers'].append({'input':ti,'output':o,'interpolation':'LINEAR'});anim['channels'].append({'sampler':sam,'target':{'node':k,'path':'rotation'}})
  hp=np.asarray(hips,dtype='<f4');hp[-1]=hp[0];o=acc(hp,'VEC3');sam=len(anim['samplers']);anim['samplers'].append({'input':ti,'output':o,'interpolation':'LINEAR'});anim['channels'].append({'sampler':sam,'target':{'node':1,'path':'translation'}})
  animations.append(anim)
-j={'asset':{'version':'2.0','generator':'Aalst District original garment and gait / MakeHuman CC0 mesh and weights'},'scene':0,'scenes':[{'nodes':[0,len(names)]}],'nodes':nodes,'meshes':[{'name':'DressedCharacter','primitives':prims}],'skins':[{'name':'HumanRig','inverseBindMatrices':ibacc,'skeleton':0,'joints':list(range(len(names)))}],'animations':animations,'materials':mats,'textures':[{'source':i,'sampler':0} for i in range(7)],'images':[{'uri':'../materials/'+n+'.jpg'} for n in ('fabric','fabric_n','denim','denim_n','skin','hair','skin_n')],'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':10497,'wrapT':10497}],'buffers':[{'byteLength':len(buf)}],'bufferViews':views,'accessors':access}
+j={'asset':{'version':'2.0','generator':'Aalst District original garment and gait / MakeHuman CC0 mesh and weights'},'scene':0,'scenes':[{'nodes':[0,len(names)]}],'nodes':nodes,'meshes':[{'name':'DressedCharacter','primitives':prims}],'skins':[{'name':'HumanRig','inverseBindMatrices':ibacc,'skeleton':0,'joints':list(range(len(names)))}],'animations':animations,'materials':mats,'textures':[{'source':i,'sampler':0} for i in range(len(texture_names))],'images':[{'uri':'../materials/'+n+('.png' if (ROOT/'assets/materials'/(n+'.png')).exists() else '.jpg')} for n in texture_names],'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':10497,'wrapT':10497}],'buffers':[{'byteLength':len(buf)}],'bufferViews':views,'accessors':access}
 jj=json.dumps(j,separators=(',',':')).encode();jj+=b' '*((-len(jj))%4);buf.extend(b'\0'*((-len(buf))%4))
 (OUT/((('citizen' if sex=='male' else 'citizen_female')+('_'+str(variant) if variant else ''))+'.glb')).write_bytes(struct.pack('<III',0x46546c67,2,12+8+len(jj)+8+len(buf))+struct.pack('<II',len(jj),0x4e4f534a)+jj+struct.pack('<II',len(buf),0x004e4942)+buf)
 print('CITIZEN',tris,'triangles',len(names),'bones',len(animations),'in-place animations')

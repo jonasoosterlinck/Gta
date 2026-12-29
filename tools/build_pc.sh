@@ -5,6 +5,7 @@ GODOT="${GODOT:-godot}"
 AALST_MATERIAL_SIZE=2048 python tools/make_materials.py
 python tools/make_facade_textures.py
 AALST_PEOPLE_TEXTURE=2048 python tools/v8_people_textures.py
+python tools/pc_skin_textures.py
 python tools/v8_geo.py
 python tools/v8_heritage.py
 python tools/build_world.py

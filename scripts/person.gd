@@ -87,7 +87,7 @@ func style_character(n:Node,shirt:Color,trousers:Color,skin:Color)->void:
 				outfit_surfaces.append({"mesh":n,"surface":i,"mat":copy})
 			elif "trouser" in label: copy.albedo_color=trousers
 			elif "skin" in label:
-				copy.albedo_color=skin
+				copy.albedo_color=Color.WHITE
 				copy.subsurf_scatter_enabled=true
 				copy.subsurf_scatter_strength=.11
 			elif "hair" in label and not controlled: copy.albedo_color=[Color("#352925"),Color("#63513b"),Color("#9a7a4e"),Color("#26282a")][randi()%4]

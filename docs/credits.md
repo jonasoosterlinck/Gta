@@ -19,3 +19,7 @@ WTZ (water), SBN (rail), Lambert 72 bbox 125940,180000,127940,182000.
 Public geographic data, https://www.vlaanderen.be/digitaal-vlaanderen.
 Outer building heights and façades, curb widths, terrain extrapolation are modeled, not surveyed.
 Original procedural materials and CC0 MakeHuman geometric characters; no assets from another game reused.
+
+PC facial / hand albedo: MakeHuman official system assets pack (CC0), https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip . The game uses six actual skin textures on the exposed clothed-character faces/hands.
+
+Fitted CC0 MakeHuman casual outfits, shoes and alpha-masked hair meshes from the same pack, transferred to the original rig via the proxy maps.
