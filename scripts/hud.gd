@@ -14,8 +14,8 @@ var paused := false
 var map_open := false
 var font: Font = ThemeDB.fallback_font
 const INK = Color("#ecf1ed")
-const TEAL = Color("#8bd5cf")
-const PANEL = Color(0.055,0.10,0.13,0.82)
+const TEAL = Color("#e8cb74")
+const PANEL = Color(0.075,0.08,0.09,0.66)
 var hint := ""
 var message := ""
 var message_time := 0.0
@@ -117,8 +117,8 @@ func panel(rect: Rect2,c: Color=PANEL,r: int=14) -> void:
 func action_button(key: String,p: Vector2,r: float,s: String,sub: String="",accent: bool=false) -> void:
 	button_regions[key]=Rect2(p-Vector2.ONE*r,Vector2.ONE*r*2)
 	var down := button_held(key)
-	draw_circle(p,r,Color(0.08,0.17,0.20,0.78) if not down else Color(0.24,0.55,0.54,0.94))
-	draw_arc(p,r-1,0,TAU,48,TEAL if accent or down else Color(1,1,1,0.49),2.0,true)
+	draw_circle(p,r,Color(0.16,0.17,0.19,0.49) if not down else Color(0.57,0.43,0.22,0.78))
+	draw_arc(p,r-1,0,TAU,48,TEAL if accent or down else Color(1,1,1,0.49),2.1,true)
 	centered(p-Vector2(0,4 if sub!="" else 0),s,20 if s.length()<5 else 16,INK)
 	if sub!="": centered(p+Vector2(0,18),sub,11,Color("#bcd0cc"))
 
@@ -161,6 +161,58 @@ func map_draw(rect: Rect2,large: bool) -> void:
 		label(o+Vector2(181,-115)*scale_,"Dender",14,Color("#d7f0f3"))
 	label(inner.position+Vector2(4,17),"N",14,INK)
 
+func circle_clip(poly:PackedVector2Array,o:Vector2,radius:float)->PackedVector2Array:
+	var out:=poly
+	# Clip to a 36-edge circle. Keeps every street and footprint within its bezel.
+	for i in range(36):
+		if out.is_empty(): break
+		var n:=Vector2.RIGHT.rotated(TAU*(i+0.5)/36)
+		var prev:=out[out.size()-1]
+		var prev_dist:float=(prev-o).dot(n)-radius*0.994
+		var new_poly:=PackedVector2Array()
+		for q in out:
+			var dist:float=(q-o).dot(n)-radius*0.994
+			if (dist<=0.0)!=(prev_dist<=0.0):
+				new_poly.append(prev.lerp(q,prev_dist/(prev_dist-dist)))
+			if dist<=0.0: new_poly.append(q)
+			prev=q
+			prev_dist=dist
+		out=new_poly
+	return out
+
+func map_patch(pos:Vector2,extent:Vector2,o:Vector2,r:float,c:Color)->void:
+	if Rect2(pos,extent).get_center().distance_to(o)>r+extent.length()*0.5: return
+	var poly:=PackedVector2Array([pos,pos+Vector2(extent.x,0),pos+extent,pos+Vector2(0,extent.y)])
+	var clipped:=circle_clip(poly,o,r)
+	if clipped.size()>=3 and Geometry2D.triangulate_polygon(clipped).size()>0: draw_colored_polygon(clipped,c)
+
+func mini_map(o:Vector2,r:float)->void:
+	draw_circle(o,r+3.0,Color(0.05,0.05,0.06,0.80))
+	draw_circle(o,r,Color("#626863"))
+	var pos:Vector3=game.focus_position()
+	var zoom:=r/74.0
+	var offset:=o-Vector2(pos.x,pos.z)*zoom
+	var rr:=r-1.6
+	map_patch(offset+Vector2(168,-205)*zoom,Vector2(26,410)*zoom,o,rr,Color("#547985"))
+	for road in game.city.ROADS:
+		map_patch(offset+Vector2(road-6,-173)*zoom,Vector2(12,346)*zoom,o,rr,Color("#c1c2bc"))
+		map_patch(offset+Vector2(-173,road-6)*zoom,Vector2(346,12)*zoom,o,rr,Color("#c1c2bc"))
+	for z in [-72,72]:
+		map_patch(offset+Vector2(145,z-6)*zoom,Vector2(58,12)*zoom,o,rr,Color("#c1c2bc"))
+	map_patch(offset+Vector2(-62,-62)*zoom,Vector2(124,124)*zoom,o,rr,Color("#b7ad9c"))
+	for block in game.city.map_blocks:
+		map_patch(offset+block.position*zoom,block.size*zoom,o,rr,Color("#737773"))
+	for car in game.cars:
+		var p2:=offset+Vector2(car.position.x,car.position.z)*zoom
+		if car.available and p2.distance_to(o)<rr-5.0:
+			draw_circle(p2,2.4,Color("#f5e1b5"))
+	var dir:float=game.focus_heading()
+	var arrow:=PackedVector2Array([Vector2(0,-12),Vector2(-8,8),Vector2(0,4),Vector2(8,8)])
+	for i in arrow.size(): arrow[i]=o+arrow[i].rotated(-dir)
+	draw_colored_polygon(arrow,Color("#f1c95d"))
+	draw_arc(o,r,0,TAU,90,Color(0.96,0.96,0.94,0.88),2.4,true)
+	label(o+Vector2(-5,-r+15),"N",12,Color("#f2f0e5"))
+
 func _draw() -> void:
 	if not is_instance_valid(game) or not is_instance_valid(game.city): return
 	var sz := get_viewport_rect().size
@@ -188,31 +240,27 @@ func _draw() -> void:
 			menu_button("reset",Rect2(x,y+318,350,48),"Terug naar Grote Markt")
 			centered(Vector2(w/2,y+389),"Voortgang lokaal opgeslagen",13,Color("#9eb6b4"))
 		return
-	map_draw(Rect2(18,18,156,156),false)
-	button_regions["map"]=Rect2(18,18,156,156)
+	mini_map(Vector2(102,102),83.0)
+	button_regions["map"]=Rect2(16,16,172,172)
 	var area: String = game.area_name()
-	panel(Rect2(184,20,245,65))
-	label(Vector2(198,45),"AALST DISTRICT",16,TEAL)
-	label(Vector2(198,70),area,21)
+	label(Vector2(200,40),area,19,Color("#f6efe0"))
+	label(Vector2(200,61),"AALST DISTRICT",12,TEAL)
 	action_button("pause",Vector2(w-40,42),24,"II")
 	action_button("camera",Vector2(w-106,42),24,"CAM")
 	# Current local play state / vehicle speed.
-	panel(Rect2(w-237,82,219,65))
 	if game.current_car!=null:
+		panel(Rect2(w-237,82,219,65))
 		label(Vector2(w-224,106),game.current_car.car_name,15,TEAL)
 		label(Vector2(w-224,136),"%03d km/u" % roundi(absf(game.current_car.speed)*3.6),28)
-	else:
-		label(Vector2(w-224,106),"VRIJ VERKENNEN",15,TEAL)
-		label(Vector2(w-224,134),"Te voet",23)
 	# Left virtual analog joystick.
-	draw_circle(center,83,Color(0.05,0.12,0.15,0.54))
+	draw_circle(center,83,Color(0.16,0.16,0.17,0.34))
 	draw_arc(center,82,0,TAU,64,Color(1,1,1,0.38),2,true)
 	for a in [0.0,PI/2,PI,PI*1.5]:
 		var d := Vector2.RIGHT.rotated(a)
 		draw_line(center+d*68,center+d*78,Color(1,1,1,0.44),2,true)
 	joy_pos=center+movement*56
-	draw_circle(joy_pos,32,Color(0.40,0.61,0.62,0.40))
-	draw_arc(joy_pos,31,0,TAU,48,Color(0.8,0.96,0.94,0.7),2,true)
+	draw_circle(joy_pos,32,Color(0.68,0.68,0.68,0.42))
+	draw_arc(joy_pos,31,0,TAU,48,Color(0.94,0.94,0.94,0.80),2,true)
 	centered(center+Vector2(0,103),"STUREN" if game.current_car!=null else "BEWEGEN",13,Color(1,1,1,0.65))
 	if game.current_car!=null:
 		action_button("accelerate",Vector2(w-75,h-80),55,"▲","GAS",true)

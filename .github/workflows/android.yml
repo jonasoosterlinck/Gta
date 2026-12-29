@@ -63,6 +63,15 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
           SETTINGS
+      - name: Prepare procedural HD materials
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate original PBR assets
+        run: |
+          python -m pip install --disable-pip-version-check "numpy==2.2.6" "Pillow==11.2.1"
+          python tools/make_materials.py
+          test "$(find assets/materials -name '*.jpg' | wc -l)" -eq 23
       - name: Import and run smoke test
         shell: bash
         run: |
@@ -84,7 +93,7 @@ jobs:
           set -euo pipefail
           mkdir -p build
           sed -i "s/^version\/code=.*/version\/code=$BUILD_NUMBER/" export_presets.cfg
-          sed -i "s/^version\/name=.*/version\/name=\"1.0.$BUILD_NUMBER\"/" export_presets.cfg
+          sed -i "s/^version\/name=.*/version\/name=\"2.0.$BUILD_NUMBER\"/" export_presets.cfg
           if [[ -n "$KEYSTORE_B64" || -n "$KEYSTORE_ALIAS" || -n "$KEYSTORE_PASSWORD" ]]; then
             if [[ -z "$KEYSTORE_B64" || -z "$KEYSTORE_ALIAS" || -z "$KEYSTORE_PASSWORD" ]]; then
               echo "::error::Set all three permanent Android signing secrets."
@@ -96,13 +105,13 @@ jobs:
             export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$KEYSTORE_ALIAS"
             export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KEYSTORE_PASSWORD"
             MODE=Release
-            APK="build/Aalst_District_V1_Build_${BUILD_NUMBER}_Release.apk"
+            APK="build/Aalst_District_V2_Build_${BUILD_NUMBER}_Release.apk"
             godot --headless --path . --export-release Android "$APK"
           else
             echo "::warning::Temporary test key and separate test package. Configure permanent signing secrets for update-compatible release APKs."
             sed -i 's/package\/unique_name="be.gravix.aalstdistrict"/package\/unique_name="be.gravix.aalstdistrict.test"/; s/package\/name="Aalst District"/package\/name="Aalst District Test"/' export_presets.cfg
             MODE=Test
-            APK="build/Aalst_District_V1_Build_${BUILD_NUMBER}_Test.apk"
+            APK="build/Aalst_District_V2_Build_${BUILD_NUMBER}_Test.apk"
             keytool -genkeypair -keystore "$RUNNER_TEMP/aalst-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Aalst District Debug,O=Local Test,C=BE" -noprompt
             export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$RUNNER_TEMP/aalst-debug.keystore"
             export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
@@ -120,7 +129,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Aalst_District_V1_Build_${{ github.run_number }}_${{ steps.export.outputs.mode }}
+          name: Aalst_District_V2_Build_${{ github.run_number }}_${{ steps.export.outputs.mode }}
           path: |
             ${{ steps.export.outputs.apk }}
             build/SHA256.txt

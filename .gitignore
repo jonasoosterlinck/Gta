@@ -8,3 +8,6 @@ build/
 export_credentials.cfg
 .DS_Store
 *.tmp
+
+# Generated from the deterministic source in tools/make_materials.py
+assets/materials/*.jpg

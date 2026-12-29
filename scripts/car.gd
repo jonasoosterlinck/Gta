@@ -1,5 +1,6 @@
 extends CharacterBody3D
 const G = preload("res://scripts/geometry.gd")
+const M = preload("res://scripts/materials.gd")
 var model: Node3D
 var wheels: Array[Node3D] = []
 var front_wheels: Array[Node3D] = []
@@ -33,22 +34,29 @@ func setup(color: Color, traffic: bool = false, profile: int = 0) -> void:
 	add_child(model)
 	var body_length := 4.0 if profile%3!=1 else 4.45
 	var upper_height := 0.74 if profile%3!=2 else 1.05
-	G.mesh_box(model,Vector3(0,0.51,0),Vector3(1.79,0.48,body_length),paint)
-	G.mesh_box(model,Vector3(0,0.82,-0.05),Vector3(1.70,0.24,body_length-0.18),paint.lightened(0.05))
+	G.mesh_rounded(model,Vector3(0,0.51,0),Vector3(1.79,0.58,body_length),paint,"paint")
+	G.mesh_rounded(model,Vector3(0,0.76,-0.05),Vector3(1.70,0.29,body_length-0.20),paint.lightened(0.03),"paint")
 	G.mesh_box(model,Vector3(0,0.29,0),Vector3(1.63,0.23,body_length-0.16),Color("#313639"))
 	var cabin := MeshInstance3D.new()
 	cabin.mesh = G.cabin_mesh()
 	cabin.scale = Vector3(1.56,upper_height,2.14)
 	cabin.position = Vector3(0,0.88+upper_height/2,0.30)
-	cabin.material_override = G.material(Color("#46616a"))
+	cabin.material_override = M.surface("glass",Color("#425660"),false)
 	model.add_child(cabin)
-	G.mesh_box(model,Vector3(0,0.92+upper_height,0.33),Vector3(1.36,0.085,1.45),paint)
+	G.mesh_rounded(model,Vector3(0,0.91+upper_height,0.33),Vector3(1.39,0.14,1.55),paint,"paint")
 	for sx in [-1,1]:
 		G.mesh_box(model,Vector3(sx*0.78,1.18,0.30),Vector3(0.055,0.48,0.11),paint)
-		G.mesh_box(model,Vector3(sx*0.98,1.0,-0.73),Vector3(0.25,0.16,0.29),Color("#343c40"))
+		G.mesh_rounded(model,Vector3(sx*0.97,1.0,-0.73),Vector3(0.27,0.15,0.30),paint,"paint")
+		G.mesh_rounded(model,Vector3(sx*0.97,1.0,-0.57),Vector3(0.21,0.12,0.025),Color("#a8b8bf"),"glass")
 		G.mesh_box(model,Vector3(sx*0.89,0.75,0.34),Vector3(0.038,0.05,0.19),Color("#2a3335"))
-		G.mesh_box(model,Vector3(sx*0.62,0.70,-body_length/2-0.01),Vector3(0.48,0.20,0.065),Color("#f3e8b8"))
-		G.mesh_box(model,Vector3(sx*0.69,0.69,body_length/2+0.01),Vector3(0.38,0.19,0.065),Color("#be3c35"))
+		G.mesh_rounded(model,Vector3(sx*0.62,0.70,-body_length/2-0.01),Vector3(0.47,0.20,0.09),Color("#e2e8dd"),"glass")
+		G.mesh_rounded(model,Vector3(sx*0.62,0.69,-body_length/2-0.057),Vector3(0.36,0.055,0.015),Color("#fff5d5"),"light")
+		G.mesh_rounded(model,Vector3(sx*0.66,0.69,body_length/2+0.01),Vector3(0.36,0.21,0.085),Color("#b53936"),"glass")
+		G.mesh_box(model,Vector3(sx*0.66,0.66,body_length/2+0.055),Vector3(0.30,0.05,0.018),Color("#e8c1ac"))
+		# Door shut lines, sill and handle.
+		for zz in [-0.73,0.25,1.11]:
+			G.mesh_box(model,Vector3(sx*0.899,0.60,zz),Vector3(0.008,0.38,0.015),paint.darkened(0.35))
+		G.mesh_box(model,Vector3(sx*0.902,0.42,0.0),Vector3(0.032,0.055,2.1),Color("#4c4a49"))
 		for z in [-1.25,1.25]:
 			var pivot := Node3D.new()
 			pivot.position = Vector3(sx*0.85,0.36,z)
@@ -57,9 +65,12 @@ func setup(color: Color, traffic: bool = false, profile: int = 0) -> void:
 			pivot.add_child(spin)
 			wheels.append(spin)
 			if z<0: front_wheels.append(pivot)
-			G.mesh_cylinder(spin,Vector3.ZERO,0.35,0.27,Color("#26282a"),Vector3(0,0,PI/2),12)
-			G.mesh_cylinder(spin,Vector3(sx*0.14,0,0),0.19,0.035,Color("#858a87"),Vector3(0,0,PI/2),10)
-			G.mesh_box(spin,Vector3(sx*0.16,0,0),Vector3(0.018,0.24,0.10),Color("#b8b8ac"))
+			G.mesh_cylinder(spin,Vector3.ZERO,0.35,0.27,Color("#26282a"),Vector3(0,0,PI/2),24)
+			G.mesh_cylinder(spin,Vector3(sx*0.14,0,0),0.19,0.035,Color("#858a87"),Vector3(0,0,PI/2),24)
+			for spoke in range(5):
+				var t:=TAU*spoke/5.0
+				G.mesh_rounded(spin,Vector3(sx*0.177,cos(t)*0.085,sin(t)*0.085),Vector3(0.028,0.19,0.047),Color("#b9bab3"),"metal",Vector3(t,0,0))
+			G.mesh_cylinder(spin,Vector3(sx*0.18,0,0),0.065,0.035,Color("#4b4d4c"),Vector3(0,0,PI/2),18)
 	for z in [-body_length/2,body_length/2]:
 		G.mesh_box(model,Vector3(0,0.37,z),Vector3(1.78,0.16,0.17),Color("#333a3c"))
 		G.mesh_box(model,Vector3(0,0.55,z*1.013),Vector3(0.42,0.14,0.025),Color("#d7d4be"))

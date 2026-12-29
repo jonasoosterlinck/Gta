@@ -20,12 +20,12 @@ var environment: Environment
 var sky_material: ProceduralSkyMaterial
 var sun: DirectionalLight3D
 var yaw := 0.0
-var pitch := 0.16
+var pitch := 0.10
 var camera_mode := 0
 var camera_ready := false
 var camera_offset_timer := 0.0
 var evening := false
-var quality := 1
+var quality := 2
 var paused := false
 var map_open := false
 var auto_save := 0.0
@@ -50,8 +50,8 @@ func _ready() -> void:
 	create_pedestrians()
 	camera=Camera3D.new()
 	camera.name="FollowCamera"
-	camera.fov=66
-	camera.near=0.16
+	camera.fov=63
+	camera.near=0.12
 	camera.far=460
 	camera.current=true
 	add_child(camera)
@@ -72,30 +72,38 @@ func create_lighting() -> void:
 	environment=Environment.new()
 	var sky := Sky.new()
 	sky_material=ProceduralSkyMaterial.new()
-	sky_material.sky_top_color=Color("#668da8")
-	sky_material.sky_horizon_color=Color("#d4d8c8")
+	sky_material.sky_top_color=Color("#5d87bf")
+	sky_material.sky_horizon_color=Color("#d9e3eb")
 	sky_material.ground_bottom_color=Color("#6b7164")
 	sky_material.ground_horizon_color=Color("#c0c5ad")
-	sky_material.sun_angle_max=12
+	sky_material.sun_angle_max=9
+	if ResourceLoader.exists("res://assets/materials/clouds.jpg"):
+		sky_material.sky_cover=load("res://assets/materials/clouds.jpg")
+		sky_material.sky_cover_modulate=Color(1.0,1.0,1.0,0.65)
 	sky.sky_material=sky_material
 	environment.background_mode=Environment.BG_SKY
 	environment.sky=sky
-	environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_source=Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_sky_contribution=0.62
+	environment.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_exposure=1.04
+	environment.tonemap_white=4.0
 	environment.ambient_light_color=Color("#b7c8cf")
-	environment.ambient_light_energy=0.78
+	environment.ambient_light_energy=0.66
 	environment.fog_enabled=true
 	environment.fog_light_color=Color("#b8c5c6")
-	environment.fog_density=0.0025
+	environment.fog_density=0.0014
 	world.environment=environment
 	add_child(world)
 	sun=DirectionalLight3D.new()
-	sun.rotation_degrees=Vector3(-53,-33,0)
+	sun.rotation_degrees=Vector3(-36,-47,0)
 	sun.light_color=Color("#fff0d4")
-	sun.light_energy=1.2
+	sun.light_energy=1.42
 	sun.shadow_enabled=true
 	sun.directional_shadow_max_distance=82
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.shadow_bias=0.08
+	sun.shadow_bias=0.045
+	sun.shadow_normal_bias=0.65
 	add_child(sun)
 
 func create_vehicles() -> void:
@@ -157,11 +165,15 @@ func area_name() -> String:
 	return "Centrum-Oost" if p.x>0 else "Centrum-West"
 
 func quality_label() -> String:
-	return ["Batterij","Standaard","Hoog"][quality]
+	return ["Batterij","Gebalanceerd","Ultra"][quality]
 
 func apply_graphics() -> void:
+	if is_instance_valid(city): city.set_quality(quality)
 	sun.shadow_enabled=quality>0
-	sun.directional_shadow_max_distance=50 if quality==1 else 105
+	sun.directional_shadow_max_distance=65 if quality==1 else 140
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality==2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	get_viewport().scaling_3d_scale=[0.60,0.80,1.0][quality]
+	Engine.max_fps=60 if quality>0 else 30
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if quality==0 else Viewport.MSAA_2X if quality==1 else Viewport.MSAA_4X
 	# Evening is intentionally still bright enough to explore without per-lamp costly lights.
 	if evening:
@@ -173,15 +185,17 @@ func apply_graphics() -> void:
 		environment.fog_light_color=Color("#8c879c")
 		sky_material.sky_top_color=Color("#48536f")
 		sky_material.sky_horizon_color=Color("#d19d81")
+		sky_material.sky_cover_modulate=Color(0.9,0.55,0.37,0.40)
 	else:
-		sun.rotation_degrees=Vector3(-53,-33,0)
+		sun.rotation_degrees=Vector3(-36,-47,0)
 		sun.light_color=Color("#fff0d4")
-		sun.light_energy=1.2
+		sun.light_energy=1.42
 		environment.ambient_light_color=Color("#b7c8cf")
-		environment.ambient_light_energy=0.78
+		environment.ambient_light_energy=0.66
 		environment.fog_light_color=Color("#b8c5c6")
-		sky_material.sky_top_color=Color("#668da8")
-		sky_material.sky_horizon_color=Color("#d4d8c8")
+		sky_material.sky_top_color=Color("#5d87bf")
+		sky_material.sky_horizon_color=Color("#d9e3eb")
+		sky_material.sky_cover_modulate=Color(1,1,1,0.65)
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(hud): return
@@ -227,8 +241,8 @@ func _physics_process(_delta: float) -> void:
 
 func update_camera(delta: float) -> void:
 	var in_car := current_car!=null
-	var distance := (7.4 if in_car else 4.7) if camera_mode==0 else (11.7 if in_car else 7.7)
-	var height := (1.2 if in_car else 1.38)
+	var distance := (7.4 if in_car else 3.9) if camera_mode==0 else (11.7 if in_car else 7.7)
+	var height := (1.2 if in_car else 1.28)
 	var focus := focus_position()+Vector3.UP*height
 	var arm := Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*distance
 	var intended := focus+arm
@@ -241,7 +255,7 @@ func update_camera(delta: float) -> void:
 		camera.position=intended
 		camera_ready=true
 	else: camera.position=camera.position.lerp(intended,minf(delta*10,1.0))
-	camera.look_at(focus+Vector3.UP*0.33,Vector3.UP)
+	camera.look_at(focus+Vector3.UP*0.48,Vector3.UP)
 
 func nearest_car():
 	if current_car!=null or not is_instance_valid(player): return null
@@ -354,7 +368,7 @@ func reset_spawn() -> void:
 	player.set_active(true)
 	player.model.rotation.y=0
 	yaw=0
-	pitch=0.16
+	pitch=0.10
 	camera_ready=false
 	if not smoke_test: save_progress()
 
@@ -386,7 +400,7 @@ func load_progress() -> void:
 	if not pos is Array or pos.size()!=3: return
 	var p := Vector3(float(pos[0]),float(pos[1]),float(pos[2]))
 	if not p.is_finite() or absf(p.x)>202 or absf(p.z)>202 or p.y < -1 or p.y>20: return
-	quality=clampi(int(data.get("quality",1)),0,2)
+	quality=clampi(int(data.get("quality",2)),0,2)
 	evening=bool(data.get("evening",false))
 	yaw=float(data.get("yaw",0))
 	var index := int(data.get("vehicle",-1))
@@ -409,7 +423,9 @@ func _notification(what: int) -> void:
 func run_smoke_test() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	assert(city.instance_count>1000)
+	assert(city.instance_count>65000,"V2 detailed city must be present")
+	assert(ResourceLoader.exists("res://assets/materials/cobble.jpg"),"V2 PBR materials must be generated")
+	assert(ResourceLoader.exists("res://assets/materials/cobble_n.jpg"),"V2 normal map must be generated")
 	assert(city.ROADS.size()==5)
 	assert(cars.size()>10)
 	assert(pedestrians.size()>5)

@@ -1,6 +1,7 @@
 extends Node3D
 ## Deterministic handcrafted/procedural city; no external map or asset dependencies.
 const G = preload("res://scripts/geometry.gd")
+const M = preload("res://scripts/materials.gd")
 const ROADS = [-144.0,-72.0,0.0,72.0,144.0]
 const ROAD_HALF = 6.0
 const EDGE = 205.0
@@ -9,8 +10,8 @@ const STONE = Color("#c8b698")
 const DARK = Color("#293d42")
 const ROOF = Color("#744538")
 const GLASS = Color("#42616b")
-const ROAD = Color("#55575b")
-const WALK = Color("#b8aca0")
+const ROAD = Color("#55545a")
+const WALK = Color("#c7b9aa")
 const MAP_GROUND = Color("#838c77")
 var rng := RandomNumberGenerator.new()
 var batches: Dictionary = {}
@@ -38,43 +39,55 @@ func build() -> void:
 	cylinder.top_radius = 0.5
 	cylinder.bottom_radius = 0.5
 	cylinder.height = 1.0
-	cylinder.radial_segments = 10
+	cylinder.radial_segments = 20
 	primitives["cylinder"] = cylinder
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.0
 	cone.bottom_radius = 0.5
 	cone.height = 1.0
-	cone.radial_segments = 6
+	cone.radial_segments = 12
 	primitives["cone"] = cone
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.5
 	sphere.height = 1.0
-	sphere.radial_segments = 7
-	sphere.rings = 4
+	sphere.radial_segments = 14
+	sphere.rings = 8
 	primitives["tree"] = sphere
 	primitives["roof"] = G.roof_mesh()
+	var disk := CylinderMesh.new()
+	disk.top_radius=0.5
+	disk.bottom_radius=0.5
+	disk.height=1.0
+	disk.radial_segments=40
+	primitives["disk"]=disk
 	make_ground()
 	make_streets()
 	make_blocks()
 	make_square()
 	make_river()
 	make_boundaries()
+	make_streetscape()
 	make_routes()
 	flush()
 	print("CITY: %d scenery instances, %d map footprints, %d parked cars" % [instance_count,map_blocks.size(),car_spawns.size()])
 
-func piece(kind: String, p: Vector3, s: Vector3, color: Color, yaw: float = 0.0) -> void:
-	var cell := Vector2i(floori(p.x / 96.0), floori(p.z / 96.0))
-	var key := "%s:%d:%d" % [kind,cell.x,cell.y]
+func piece(kind: String, p: Vector3, s: Vector3, color: Color, yaw: float = 0.0, surface_: String = "") -> void:
+	piece_basis(kind,p,s,color,Basis(Vector3.UP,yaw),surface_)
+
+func piece_basis(kind: String,p: Vector3,s: Vector3,color: Color,rotation_: Basis,surface_: String = "") -> void:
+	var surface := surface_ if surface_!="" else ("slate" if kind=="roof" else "plain")
+	var cell := Vector2i(floori(p.x / 64.0), floori(p.z / 64.0))
+	var lod := 2 if maxf(s.x,maxf(s.y,s.z))<0.85 else (1 if maxf(s.x,maxf(s.y,s.z))<3.6 else 0)
+	var key := "%s:%s:%d:%d:%d" % [kind,surface,cell.x,cell.y,lod]
 	if not batches.has(key):
-		batches[key] = {"kind":kind,"transforms":[],"colors":[]}
+		batches[key] = {"kind":kind,"surface":surface,"origin":Vector3((cell.x+0.5)*64,0,(cell.y+0.5)*64),"lod":lod,"transforms":[],"colors":[]}
 	var b: Dictionary = batches[key]
-	b.transforms.append(Transform3D(Basis(Vector3.UP,yaw) * Basis.from_scale(s),p))
+	b.transforms.append(Transform3D(rotation_ * Basis.from_scale(s),p))
 	b.colors.append(color)
 	instance_count += 1
 
-func box(p: Vector3, s: Vector3, c: Color, yaw: float = 0.0) -> void:
-	piece("box",p,s,c,yaw)
+func box(p: Vector3, s: Vector3, c: Color, yaw: float = 0.0, surface_: String = "") -> void:
+	piece("box",p,s,c,yaw,surface_)
 
 func solid(p: Vector3,s: Vector3,yaw: float = 0.0) -> void:
 	var b := StaticBody3D.new()
@@ -90,9 +103,6 @@ func solid(p: Vector3,s: Vector3,yaw: float = 0.0) -> void:
 	b.rotation.y = yaw
 
 func flush() -> void:
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.95
 	for key in batches:
 		var b: Dictionary = batches[key]
 		var mm := MultiMesh.new()
@@ -101,42 +111,56 @@ func flush() -> void:
 		mm.mesh = primitives[b.kind]
 		mm.instance_count = b.transforms.size()
 		for i in mm.instance_count:
-			mm.set_instance_transform(i,b.transforms[i])
+			var local: Transform3D = b.transforms[i]
+			local.origin-=Vector3(b.origin)
+			mm.set_instance_transform(i,local)
 			mm.set_instance_color(i,b.colors[i])
 		var node := MultiMeshInstance3D.new()
 		node.name = key.replace(":","_")
 		node.multimesh = mm
-		node.material_override = mat
+		node.material_override = M.surface(b.surface)
+		node.position=b.origin
+		node.set_meta("lod_level",b.lod)
+		node.visibility_range_end=120.0 if b.lod==2 else (170.0 if b.lod==1 else 0.0)
+		if b.lod==2:
+			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visibility_range_end_margin=12.0 if b.lod>0 else 0.0
 		# Large ground planes should never cast shadows onto the city.
-		if b.transforms.size() == 1 and b.transforms[0].basis.get_scale().length() > 200.0:
+		if b.surface in ["cobble","flagstone","ground","water","asphalt"] or (b.transforms.size() == 1 and b.transforms[0].basis.get_scale().length() > 200.0):
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		batch_root.add_child(node)
 	if not "--preview-data" in OS.get_cmdline_user_args(): batches.clear()
 
+func set_quality(level:int) -> void:
+	for node in batch_root.get_children():
+		var lod:=int(node.get_meta("lod_level",0))
+		if lod==2: node.visibility_range_end=[60.0,90.0,130.0][level]
+		elif lod==1: node.visibility_range_end=[100.0,135.0,190.0][level]
+
 func make_ground() -> void:
-	box(Vector3(0,-0.56,0),Vector3(400,1,410),Color("#8b8b68"))
+	box(Vector3(0,-0.56,0),Vector3(400,1,410),Color("#7f8768"),0,"ground")
 	solid(Vector3(0,-0.55,0),Vector3(410,1,420))
 	# Flat world with seamless terrain; roads are slightly raised visually.
 	for x in ROADS:
 		for z in ROADS:
-			box(Vector3(x,-0.028,z),Vector3(14,0.04,14),ROAD)
+			box(Vector3(x,-0.028,z),Vector3(14,0.04,14),ROAD,0,"asphalt")
 
 func in_square(x: float,z: float) -> bool:
 	return absf(x)<34.0 and absf(z)<34.0
 
 func make_streets() -> void:
 	for x in ROADS:
-		box(Vector3(x,-0.035,0),Vector3(12,0.05,342),ROAD)
+		box(Vector3(x,-0.035,0),Vector3(12,0.05,342),ROAD,0,"asphalt")
 		for edge in [-1,1]:
-			box(Vector3(x+edge*6.9,0.045,0),Vector3(1.8,0.15,342),WALK)
+			box(Vector3(x+edge*6.9,0.045,0),Vector3(1.8,0.15,342),WALK,0,"flagstone")
 			box(Vector3(x+edge*6.02,0.045,0),Vector3(0.16,0.13,342),Color("#d4c5af"))
 		for i in range(-166,167,8):
 			if not in_square(x,float(i)) and not near_cross(float(i)):
 				box(Vector3(x,0.004,i),Vector3(0.13,0.012,3.8),Color("#d9d4b8"))
 	for z in ROADS:
-		box(Vector3(0,-0.033,z),Vector3(342,0.05,12),ROAD)
+		box(Vector3(0,-0.033,z),Vector3(342,0.05,12),ROAD,0,"asphalt")
 		for edge in [-1,1]:
-			box(Vector3(0,0.043,z+edge*6.9),Vector3(342,0.15,1.8),WALK)
+			box(Vector3(0,0.043,z+edge*6.9),Vector3(342,0.15,1.8),WALK,0,"flagstone")
 			box(Vector3(0,0.045,z+edge*6.02),Vector3(342,0.13,0.16),Color("#d4c5af"))
 		for i in range(-166,167,8):
 			if not in_square(float(i),z) and not near_cross(float(i)):
@@ -145,7 +169,7 @@ func make_streets() -> void:
 	for x in ROADS:
 		for z in ROADS:
 			# Restore asphalt at intersections above sidewalks.
-			box(Vector3(x,0.125,z),Vector3(15.6,0.03,15.6),ROAD)
+			box(Vector3(x,0.125,z),Vector3(15.6,0.03,15.6),ROAD,0,"asphalt")
 			if not in_square(x,z):
 				for d in [-1,1]:
 					for k in range(-4,5):
@@ -159,7 +183,7 @@ func near_cross(v: float) -> bool:
 	return false
 
 func make_blocks() -> void:
-	var palette := [Color("#ac7157"),Color("#bd986f"),Color("#d7c9a8"),Color("#a56d56"),Color("#ceb6a1"),Color("#aeb6af"),Color("#d9bb8f")]
+	var palette := [Color("#b87a5e"),Color("#cb9c74"),Color("#e2d4b8"),Color("#aa624b"),Color("#ccb8a5"),Color("#b9c3be"),Color("#d8b584")]
 	for xi in range(4):
 		for zi in range(4):
 			var x: float = ROADS[xi]+36.0
@@ -167,8 +191,8 @@ func make_blocks() -> void:
 			var central := absf(x)<40.0 and absf(z)<40.0
 			if central:
 				continue
-			box(Vector3(x,0.045,z),Vector3(56,0.17,56),Color("#a99d8b"))
-			box(Vector3(x,0.14,z),Vector3(27,0.035,27),Color("#758769"))
+			box(Vector3(x,0.045,z),Vector3(56,0.17,56),Color("#b2a292"),0,"flagstone")
+			box(Vector3(x,0.14,z),Vector3(27,0.035,27),Color("#8a966b"),0,"ground")
 			# Four perimeter rows of attached Belgian townhouses; leave corner gaps.
 			for side in range(4):
 				var angle := side*PI/2.0
@@ -200,13 +224,14 @@ func house(p: Vector3,w: float,d: float,h: float,yaw: float,c: Color,shop: bool)
 	var f := Vector3(0,0,-1).rotated(Vector3.UP,yaw)
 	var r := Vector3(1,0,0).rotated(Vector3.UP,yaw)
 	var origin := p + Vector3.UP*0.13
-	box(origin+Vector3.UP*h/2,Vector3(w,h,d),c,yaw)
+	box(origin+Vector3.UP*h/2,Vector3(w,h,d),c,yaw,"brick" if c.r>c.g*1.12 else "limestone")
+	box(origin+Vector3.UP*0.52,Vector3(w+0.07,1.04,d+0.09),c.darkened(0.13),yaw,"limestone")
 	solid(origin+Vector3.UP*h/2,Vector3(w,h,d),yaw)
 	map_blocks.append(Rect2(Vector2(p.x- (w if absf(r.x)>0.5 else d)/2,p.z- (d if absf(r.x)>0.5 else w)/2),Vector2(w,d) if absf(r.x)>0.5 else Vector2(d,w)))
 	var roof_c: Color = [ROOF,Color("#5a5352"),Color("#8c5744")][rng.randi_range(0,2)]
 	piece("roof",origin+Vector3.UP*(h+1.35),Vector3(w+0.3,2.7,d+0.4),roof_c,yaw)
 	box(origin+Vector3.UP*(h-0.15),Vector3(w+0.35,0.21,d+0.35),c.lightened(0.2),yaw)
-	box(origin+Vector3.UP*(h+2.25)+r*w*0.23,Vector3(0.72,1.8,0.76),BRICK,yaw)
+	box(origin+Vector3.UP*(h+2.25)+r*w*0.23,Vector3(0.72,1.8,0.76),BRICK,yaw,"brick")
 	box(origin+Vector3.UP*(h+3.1)+r*w*0.23,Vector3(0.91,0.19,0.92),DARK,yaw)
 	var face := origin+f*(d/2+0.025)
 	var floors := maxi(2,floori(h/2.55))
@@ -214,14 +239,15 @@ func house(p: Vector3,w: float,d: float,h: float,yaw: float,c: Color,shop: bool)
 	for floor_ in range(1,floors):
 		var yy := 1.35+floor_*2.2
 		if yy+0.8>h-0.45: break
-		box(face+Vector3.UP*(yy-1.11),Vector3(w,0.12,0.21),c.lightened(0.18),yaw)
+		box(face+Vector3.UP*(yy-1.11),Vector3(w,0.17,0.24),c.lightened(0.25),yaw,"limestone")
 		for j in rows:
 			var offset := -w/2 + (j+0.5)*w/rows
 			window(face+r*offset+Vector3.UP*yy,yaw,1.18,1.55)
 	# Distinct stepped gables on selected facades.
 	if rng.randf()<0.44:
 		for i in range(4):
-			box(face+Vector3.UP*(h+0.24+i*0.45),Vector3(w*(1.0-i*0.21),0.50,0.48),c,yaw)
+			box(face+Vector3.UP*(h+0.24+i*0.45),Vector3(w*(1.0-i*0.21),0.50,0.48),c,yaw,"brick")
+			box(face+Vector3.UP*(h+0.48+i*0.45),Vector3(w*(1.0-i*0.21)+0.13,0.10,0.64),c.lightened(0.25),yaw,"limestone")
 		window(face+Vector3.UP*(h+0.8),yaw,0.57,0.74)
 	if shop:
 		box(face+Vector3.UP*1.50,Vector3(w-0.60,2.55,0.24),c.darkened(0.4),yaw)
@@ -230,38 +256,93 @@ func house(p: Vector3,w: float,d: float,h: float,yaw: float,c: Color,shop: bool)
 		box(face+Vector3.UP*2.83,Vector3(w-0.48,0.58,0.3),Color("#303c3c"),yaw)
 		var awning_color: Color = [Color("#854c45"),Color("#416f69"),Color("#cfad73")][rng.randi_range(0,2)]
 		for j in range(10):
-			box(face+f*0.66+r*(-w*0.45+j*w*0.10)+Vector3.UP*2.52,Vector3(w*0.10,0.18,1.4),awning_color if j%2==0 else Color("#e6d7bd"),yaw)
+			box(face+f*0.66+r*(-w*0.45+j*w*0.10)+Vector3.UP*2.52,Vector3(w*0.10,0.18,1.4),awning_color if j%2==0 else Color("#e6d7bd"),yaw,"fabric")
 	else:
 		box(face+Vector3.UP*1.13,Vector3(1.18,2.26,0.20),DARK,yaw)
-		box(face+f*0.13+Vector3.UP*0.83,Vector3(0.94,1.48,0.10),c.darkened(0.40),yaw)
+		box(face+f*0.13+Vector3.UP*0.83,Vector3(0.94,1.48,0.10),c.darkened(0.40),yaw,"wood")
 		for s in [-1,1]:
 			window(face+r*s*w*0.31+Vector3.UP*1.6,yaw,1.18,1.42)
 
+	# Layered stone borders, vertical masonry and gutters.
+	for side in [-1,1]:
+		box(face+r*(side*(w/2-0.18))+Vector3.UP*h/2,Vector3(0.20,h,0.21),c.lightened(0.32),yaw,"limestone")
+		for y in range(1,int(h),2):
+			box(face+r*(side*(w/2-0.24))+f*0.06+Vector3.UP*y,Vector3(0.42,0.28,0.25),c.lightened(0.22),yaw,"limestone")
+		box(face+r*(side*(w/2-0.37))+f*0.20+Vector3.UP*h/2,Vector3(0.08,h,0.08),Color("#4c4a43"),yaw,"metal")
+	box(face+f*0.19+Vector3.UP*(h-0.05),Vector3(w+0.25,0.16,0.36),Color("#6b6458"),yaw,"metal")
+	if w>7.5:
+		for j in range(2):
+			var rear := origin-f*(d/2+0.04)+r*((j-0.5)*w*0.54)
+			for floor_ in range(1,floors):
+				var y := 1.35+floor_*2.2
+				if y<h-0.95: window(rear+Vector3.UP*y,yaw+PI,1.13,1.48)
+	if shop and absf(p.x)<65 and absf(p.z)<65:
+		var names := ["KOFFIEHUIS","DE MARKT","BAKKERIJ","BIJ DE BUREN","BRASSERIE","ATELIER","BOEKEN"]
+		sign3d(names[posmod(roundi(p.x+p.z),names.size())],face+f*0.25+Vector3.UP*2.85,yaw+PI,25)
+
 func window(p: Vector3,yaw: float,w: float,h: float) -> void:
 	var f := Vector3(0,0,-1).rotated(Vector3.UP,yaw)
-	box(p,Vector3(w+0.20,h+0.19,0.14),Color("#cabda7"),yaw)
-	box(p+f*0.085,Vector3(w,h,0.09),GLASS,yaw)
-	box(p+f*0.15,Vector3(0.065,h,0.065),Color("#c1b6a4"),yaw)
-	box(p+f*0.15+Vector3.UP*0.15,Vector3(w,0.065,0.065),Color("#c1b6a4"),yaw)
-	box(p+f*0.14-Vector3.UP*h/2,Vector3(w+0.32,0.15,0.27),STONE,yaw)
+	var r := Vector3(1,0,0).rotated(Vector3.UP,yaw)
+	box(p,Vector3(w+0.26,h+0.27,0.19),Color("#b8a991"),yaw,"limestone")
+	box(p+f*0.11,Vector3(w,h,0.09),Color("#29343b"),yaw,"glass")
+	for x in [-0.5,0.0,0.5]:
+		box(p+f*0.17+r*w*x,Vector3(0.065,h+0.02,0.08),Color("#9c8061"),yaw,"wood")
+	for y in [-0.5,0.05,0.5]:
+		box(p+f*0.17+Vector3.UP*h*y,Vector3(w+0.06,0.065,0.085),Color("#9b8166"),yaw,"wood")
+	box(p+f*0.18-Vector3.UP*h/2,Vector3(w+0.38,0.15,0.34),Color("#d0c0ab"),yaw,"limestone")
+	box(p+f*0.18+Vector3.UP*h/2,Vector3(w+0.26,0.16,0.27),Color("#d4c3a9"),yaw,"limestone")
+
+func arch_window(p: Vector3,yaw: float,w: float,h: float) -> void:
+	var f := Vector3(0,0,-1).rotated(Vector3.UP,yaw)
+	var r := Vector3(1,0,0).rotated(Vector3.UP,yaw)
+	var bottom := p-Vector3.UP*h/2
+	var straight := h-w/2
+	box(bottom+Vector3.UP*straight/2,Vector3(w,straight,0.18),Color("#303c40"),yaw,"glass")
+	piece_basis("disk",bottom+Vector3.UP*straight,Vector3(w,0.16,w),Color("#303c40"),Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,PI/2),"glass")
+	for side in [-1,1]:
+		box(bottom+r*(side*(w/2+0.13))+Vector3.UP*straight/2,Vector3(0.23,straight,0.30),STONE,yaw,"limestone")
+	for j in range(12):
+		var t := PI*j/12.0+PI/24.0
+		var point := bottom+Vector3.UP*straight+r*cos(t)*(w/2+0.12)+Vector3.UP*sin(t)*(w/2+0.12)+f*0.07
+		piece_basis("box",point,Vector3(0.25,0.30,0.35),STONE,Basis(Vector3.UP,yaw)*Basis(Vector3.FORWARD,t-PI/2),"limestone")
+	box(bottom+Vector3.UP*straight/2+f*0.16,Vector3(0.095,straight,0.12),Color("#b29e82"),yaw,"metal")
+	box(bottom+Vector3.UP*(straight*0.55)+f*0.15,Vector3(w,0.10,0.12),Color("#b29e82"),yaw,"metal")
+	box(bottom+f*0.14,Vector3(w+0.36,0.20,0.38),STONE,yaw,"limestone")
 
 func tree(p: Vector3,h: float) -> void:
-	piece("cylinder",p+Vector3.UP*h*0.32,Vector3(0.3,h*0.64,0.3),Color("#6b5140"))
-	piece("tree",p+Vector3.UP*h*0.74,Vector3(h*0.76,h*0.73,h*0.76),Color("#627f53"))
-	piece("tree",p+Vector3(0.55,h*0.83,-0.2),Vector3(h*0.55,h*0.58,h*0.55),Color("#7e965b"))
+	piece("cylinder",p+Vector3.UP*h*0.31,Vector3(0.32,h*0.62,0.32),Color("#6c5744"),0,"bark")
+	for i in range(5):
+		var angle := TAU*i/5.0
+		var end := Vector3(cos(angle)*h*0.22,h*0.63,sin(angle)*h*0.22)
+		var start := Vector3(0,h*0.35,0)
+		var axis := end-start
+		piece_basis("cylinder",p+(start+end)*0.5,Vector3(0.12,axis.length(),0.12),Color("#66543b"),Basis(Quaternion(Vector3.UP,axis.normalized())),"bark")
+	# Layered crown with small irregular lobes instead of a pair of solid spheres.
+	for i in range(13):
+		var angle := TAU*i/13.0
+		var ring := 0.19 if i<9 else 0.11
+		var off := Vector3(cos(angle)*h*ring,h*(0.70 if i<9 else 0.87),sin(angle)*h*ring)
+		var leaf: Color = [Color("#607e38"),Color("#809b46"),Color("#648344"),Color("#496f35")][i%4]
+		piece("tree",p+off,Vector3(h*0.34,h*0.38,h*0.34),leaf,i*0.6,"foliage")
 	solid(p+Vector3.UP*0.95,Vector3(0.45,1.9,0.45))
 
 func streetlamp(p: Vector3) -> void:
-	piece("cylinder",p+Vector3.UP*1.9,Vector3(0.13,3.8,0.13),Color("#303b3c"))
-	box(p+Vector3.UP*0.17,Vector3(0.36,0.34,0.36),DARK)
-	box(p+Vector3(0,3.77,-0.32),Vector3(0.11,0.12,0.72),DARK)
-	box(p+Vector3(0,3.68,-0.66),Vector3(0.35,0.18,0.47),Color("#ded4ae"))
-	box(p+Vector3(0,3.81,-0.66),Vector3(0.43,0.12,0.55),DARK)
+	var iron := Color("#343d39")
+	piece("cylinder",p+Vector3.UP*1.83,Vector3(0.115,3.55,0.115),iron,0,"metal")
+	for y in [0.12,0.30,0.51,2.7,3.40]:
+		piece("cylinder",p+Vector3.UP*y,Vector3(0.25 if y<0.7 else 0.19,0.13,0.25 if y<0.7 else 0.19),iron,0,"metal")
+	piece("cylinder",p+Vector3.UP*0.37,Vector3(0.21,0.60,0.21),iron,0,"metal")
+	piece("cone",p+Vector3.UP*3.92,Vector3(0.57,0.36,0.57),iron,0,"metal")
+	box(p+Vector3.UP*3.60,Vector3(0.35,0.47,0.35),Color("#ffe7c0"),0,"light")
+	for x in [-1,1]:
+		for z in [-1,1]:
+			box(p+Vector3(x*0.19,3.60,z*0.19),Vector3(0.035,0.53,0.035),iron,0,"metal")
+	box(p+Vector3.UP*3.34,Vector3(0.43,0.10,0.43),iron,0,"metal")
 
 func bench(p: Vector3,yaw: float) -> void:
-	box(p+Vector3.UP*0.48,Vector3(2.25,0.12,0.55),Color("#806243"),yaw)
+	box(p+Vector3.UP*0.48,Vector3(2.25,0.12,0.55),Color("#806243"),yaw,"wood")
 	var z := Vector3(0,0,0.25).rotated(Vector3.UP,yaw)
-	box(p+z+Vector3.UP*0.86,Vector3(2.25,0.34,0.12),Color("#806243"),yaw)
+	box(p+z+Vector3.UP*0.86,Vector3(2.25,0.34,0.12),Color("#806243"),yaw,"wood")
 	for s in [-1,1]:
 		box(p+Vector3(s*0.81,0.25,0).rotated(Vector3.UP,yaw),Vector3(0.11,0.5,0.47),DARK,yaw)
 
@@ -280,16 +361,10 @@ func sign3d(text: String,p: Vector3,yaw: float, size_: int = 36) -> void:
 
 func make_square() -> void:
 	# Original compressed interpretation of Grote Markt and surrounding landmarks.
-	box(Vector3(0,0.17,0),Vector3(124,0.12,124),Color("#b9ab98"))
+	box(Vector3(0,0.17,0),Vector3(124,0.12,124),Color("#b5aa9a"),0,"cobble")
 	solid(Vector3(0,0.08,0),Vector3(124,0.30,124))
-	for i in range(-60,61,3):
-		box(Vector3(i,0.237,0),Vector3(0.035,0.01,123),Color("#978d80"))
-		box(Vector3(0,0.238,i),Vector3(123,0.01,0.035),Color("#978d80"))
-	# Market paving inset, orientation markings, benches and planters.
-	box(Vector3(0,0.243,10),Vector3(43,0.025,43),Color("#c8bba3"))
-	for i in range(-20,21,2):
-		box(Vector3(i,0.263,10),Vector3(0.055,0.012,42.6),Color("#a69d8e"))
-		box(Vector3(0,0.264,10+i),Vector3(42.6,0.012,0.055),Color("#a69d8e"))
+	# Seamlessly tiled cobblestones and a contrasting historic square inset.
+	box(Vector3(0,0.243,10),Vector3(43,0.025,43),Color("#bfb5a5"),0,"cobble")
 	for j in [-1,1]:
 		box(Vector3(j*21.5,0.26,10),Vector3(0.35,0.025,43),Color("#847e73"))
 		box(Vector3(0,0.26,10+j*21.5),Vector3(43,0.025,0.35),Color("#847e73"))
@@ -314,7 +389,7 @@ func make_square() -> void:
 			piece("cylinder",p+Vector3(i*1.35,0.44,0),Vector3(0.20,0.88,0.20),DARK)
 	# South and west/east rows of cafes with space to pass through.
 	for i in range(5):
-		house(Vector3(-43+i*9,0.23,55),8.65,9,10.4+rng.randf_range(-1,2),0,Color("#c2a787"),true)
+		house(Vector3(-43+i*9,0.23,55),8.65,9,10.4+rng.randf_range(-1,2),0,Color("#c7af8e"),true)
 		house(Vector3(57,0.23,2+i*9),8.65,8,11+rng.randf_range(-2,2),PI/2,Color("#a97759"),true)
 		house(Vector3(-57,0.23,2+i*9),8.65,8,10+rng.randf_range(-1,2),-PI/2,Color("#d0bfa5"),true)
 	for i in range(4):
@@ -343,17 +418,17 @@ func belfry(p: Vector3) -> void:
 	var facade := Color("#b7a487")
 	map_blocks.append(Rect2(Vector2(p.x-11,p.z-6),Vector2(22,12)))
 	var trim := Color("#dfcdb0")
-	box(p+Vector3.UP*5.0,Vector3(22,10,12),facade)
+	box(p+Vector3.UP*5.0,Vector3(22,10,12),facade,0,"limestone")
 	solid(p+Vector3.UP*5.0,Vector3(22,10,12))
 	piece("roof",p+Vector3.UP*12,Vector3(22.6,4,12.5),Color("#645250"),PI/2)
 	for x in [-8.0,-4.0,4.0,8.0]:
 		for y in [2.4,6.6]:
-			window(p+Vector3(x,y,6.06),PI,1.65,2.35)
+			arch_window(p+Vector3(x,y,6.12),PI,1.65,2.5)
 	for i in range(5):
 		box(p+Vector3(-8.8+i*4.4,9.78,6.04),Vector3(0.72,1.9,0.55),trim)
 	# Belfry tower with recessed clock, pilasters, crenellated parapet and spire.
 	var t := p+Vector3(0,0,0.6)
-	box(t+Vector3.UP*13.8,Vector3(6.6,27.6,6.6),trim)
+	box(t+Vector3.UP*13.8,Vector3(6.6,27.6,6.6),trim,0,"limestone")
 	solid(t+Vector3.UP*14,Vector3(6.6,28,6.6))
 	for sx in [-1,1]:
 		for sz in [-1,1]:
@@ -364,15 +439,17 @@ func belfry(p: Vector3) -> void:
 		var angle := side*PI/2
 		var forward := Vector3(0,0,-1).rotated(Vector3.UP,angle)
 		for y in [13.5,19.5]:
-			window(t+forward*3.34+Vector3.UP*y,angle,1.2,2.8)
+			arch_window(t+forward*3.34+Vector3.UP*y,angle,1.2,2.8)
 		var disk_center := t+forward*3.55+Vector3.UP*24.8
-		# Clock represented by inset circular polygon and twelve hour studs.
+		# Deep clock face, gold bezel, bold hands and hour studs.
+		piece_basis("disk",disk_center,Vector3(2.65,0.16,2.65),Color("#b29139"),Basis(Vector3.UP,angle)*Basis(Vector3.RIGHT,PI/2),"metal")
+		piece_basis("disk",disk_center+forward*0.11,Vector3(2.36,0.12,2.36),Color("#252825"),Basis(Vector3.UP,angle)*Basis(Vector3.RIGHT,PI/2),"metal")
 		for k in range(12):
 			var r := Vector3(1,0,0).rotated(Vector3.UP,angle)
 			var theta := k*TAU/12
-			box(disk_center+r*sin(theta)*1.12+Vector3.UP*cos(theta)*1.12,Vector3(0.11,0.15,0.2),DARK,angle)
-		box(disk_center+Vector3.UP*0.37,Vector3(0.13,0.75,0.17),DARK,angle)
-		box(disk_center+Vector3(0.36,0,0).rotated(Vector3.UP,angle),Vector3(0.72,0.13,0.17),DARK,angle)
+			box(disk_center+forward*0.19+r*sin(theta)*1.01+Vector3.UP*cos(theta)*1.01,Vector3(0.085,0.17,0.08),Color("#d5b966"),angle,"metal")
+		box(disk_center+forward*0.22+Vector3.UP*0.37,Vector3(0.085,0.75,0.10),Color("#e1c66c"),angle,"metal")
+		box(disk_center+forward*0.22+Vector3(0.36,0,0).rotated(Vector3.UP,angle),Vector3(0.72,0.085,0.10),Color("#e1c66c"),angle,"metal")
 	for sx in [-1,1]:
 		for sz in [-1,1]:
 			box(t+Vector3(sx*2.7,29,sz*2.7),Vector3(1.0,2.4,1.0),trim)
@@ -390,16 +467,16 @@ func church(p: Vector3) -> void:
 	var stone := Color("#b9b2a1")
 	map_blocks.append(Rect2(Vector2(p.x-13.5,p.z-12),Vector2(27,24)))
 	var trim := Color("#d5cbb5")
-	box(p+Vector3.UP*8.0,Vector3(19,16,24),stone)
+	box(p+Vector3.UP*8.0,Vector3(19,16,24),stone,0,"limestone")
 	solid(p+Vector3.UP*8,Vector3(19,16,24))
 	piece("roof",p+Vector3.UP*20,Vector3(20,8,25),Color("#555c5c"))
 	# Side aisles, buttresses and high narrow Gothic windows.
 	for sx in [-1,1]:
-		box(p+Vector3(sx*11.2,5.1,0),Vector3(4.5,10.2,22),stone.darkened(0.08))
+		box(p+Vector3(sx*11.2,5.1,0),Vector3(4.5,10.2,22),stone.darkened(0.08),0,"limestone")
 		solid(p+Vector3(sx*11.2,5.1,0),Vector3(4.5,10.2,22))
 		for z in [-9.0,-3.0,3.0,9.0]:
 			box(p+Vector3(sx*13.1,6,z),Vector3(1.55,12,1.25),trim)
-			window(p+Vector3(sx*9.6,13,z), -sx*PI/2,1.45,3.9)
+			arch_window(p+Vector3(sx*9.6,13,z), -sx*PI/2,1.45,3.9)
 	# Broad gabled entrance visible from square; no invented tall spire.
 	for i in range(7):
 		box(p+Vector3(0,16.3+i*0.78,12.2),Vector3(19-i*2.4,0.88,0.45),stone)
@@ -407,7 +484,7 @@ func church(p: Vector3) -> void:
 		box(p+Vector3(sx*8.7,11,12.1),Vector3(1.35,22,1.4),trim)
 		piece("cone",p+Vector3(sx*8.7,23.1,12.1),Vector3(1.75,3,1.75),stone)
 	box(p+Vector3(0,3.2,12.3),Vector3(3.4,6.4,0.5),DARK)
-	window(p+Vector3(0,12.7,12.3),PI,3.1,5.2)
+	arch_window(p+Vector3(0,12.7,12.3),PI,3.1,5.2)
 	box(p+Vector3(0,12.7,12.55),Vector3(0.22,5.2,0.13),trim)
 	# Layered pointed entrance and ornamental facade strips.
 	for sx in [-1,1]:
@@ -415,7 +492,7 @@ func church(p: Vector3) -> void:
 		box(p+Vector3(sx*2.35,3.8,12.44),Vector3(0.26,7.6,0.63),stone.darkened(0.12))
 		for y in [4.1,8.4,14.7]:
 			box(p+Vector3(sx*6.2,y,12.45),Vector3(0.68,0.35,0.45),trim)
-		window(p+Vector3(sx*5.5,11.4,12.38),PI,1.45,3.8)
+		arch_window(p+Vector3(sx*5.5,11.4,12.38),PI,1.45,3.8)
 	for k in range(5):
 		box(p+Vector3(0,6.6+k*0.36,12.58),Vector3(4.0-k*0.68,0.40,0.55),trim)
 	for yy in [5.0,9.0,15.8]:
@@ -424,7 +501,7 @@ func church(p: Vector3) -> void:
 
 func make_river() -> void:
 	# Dender-inspired waterfront uses a blue canal inset on eastern edge.
-	box(Vector3(181,-0.02,0),Vector3(25,0.06,371),Color("#487e86"))
+	box(Vector3(181,-0.02,0),Vector3(25,0.06,371),Color("#416f78"),0,"water")
 	for i in range(-177,179,6):
 		box(Vector3(181+rng.randf_range(-8,8),0.017,i),Vector3(rng.randf_range(2,7),0.01,0.10),Color("#6c9b9e"))
 	for s in [-1,1]:
@@ -444,7 +521,7 @@ func make_river() -> void:
 		solid(Vector3(181,1.1,z),Vector3(24,2.2,length))
 	for end in [-201.0,201.0]: solid(Vector3(181,1.0,end),Vector3(24,2,8))
 	for z in [-72.0,72.0]:
-		box(Vector3(180,0.17,z),Vector3(53,0.31,12),ROAD)
+		box(Vector3(180,0.17,z),Vector3(53,0.31,12),ROAD,0,"asphalt")
 		solid(Vector3(180,0.01,z),Vector3(53,0.15,12))
 		for s in [-1,1]:
 			box(Vector3(180,0.76,z+s*6.1),Vector3(53,1.2,0.35),STONE)
@@ -461,6 +538,112 @@ func make_boundaries() -> void:
 		for i in range(-192,193,10):
 			tree(Vector3(i,0,s*192),rng.randf_range(4.8,7.3))
 			if s==-1: tree(Vector3(-191,0,i),rng.randf_range(4.8,7.3))
+
+func flower_box(p: Vector3,w: float,yaw: float) -> void:
+	var r := Vector3.RIGHT.rotated(Vector3.UP,yaw)
+	box(p,Vector3(w,0.28,0.44),Color("#8b634c"),yaw,"wood")
+	box(p+Vector3.UP*0.14,Vector3(w-0.09,0.09,0.35),Color("#423d28"),yaw)
+	for k in range(7):
+		var q := p+r*((float(k)/6.0-0.5)*(w-0.14))+Vector3.UP*0.28
+		piece("tree",q,Vector3(0.27,0.28,0.31),Color("#527636"),0,"foliage")
+		piece("tree",q+Vector3(0,0.14,0),Vector3(0.16,0.16,0.17),[Color("#d04e4e"),Color("#e6bc94"),Color("#f2d5cf")][k%3])
+
+func terrace_chair(p: Vector3,yaw: float) -> void:
+	var dark := Color("#4c3b2c")
+	var wicker := Color("#b38a59")
+	for x in [-1,1]:
+		for z in [-1,1]:
+			box(p+Vector3(x*0.20,0.22,z*0.20).rotated(Vector3.UP,yaw),Vector3(0.045,0.45,0.045),dark,yaw,"wood")
+	box(p+Vector3.UP*0.47,Vector3(0.48,0.06,0.47),wicker,yaw,"wood")
+	for i in range(5):
+		box(p+Vector3(-0.19+i*0.095,0.69,0.21).rotated(Vector3.UP,yaw),Vector3(0.047,0.43,0.07),wicker,yaw,"wood")
+	box(p+Vector3(0,0.91,0.21).rotated(Vector3.UP,yaw),Vector3(0.49,0.055,0.08),dark,yaw,"wood")
+
+func terrace_table(p: Vector3,variant: int) -> void:
+	var iron := Color("#45423c")
+	piece("cylinder",p+Vector3.UP*0.38,Vector3(0.14,0.76,0.14),iron,0,"metal")
+	piece("cylinder",p+Vector3.UP*0.05,Vector3(0.57,0.09,0.57),iron,0,"metal")
+	piece("cylinder",p+Vector3.UP*0.77,Vector3(1.02,0.09,1.02),Color("#b18d68"),0,"wood")
+	for side in range(4):
+		var yaw_ := side*PI/2.0
+		terrace_chair(p+Vector3(0,0,0.84).rotated(Vector3.UP,yaw_),yaw_)
+	# Cups and a little menu on the table.
+	for off in [-0.26,0.26]:
+		piece("cylinder",p+Vector3(off,0.87,0.13),Vector3(0.12,0.13,0.12),Color("#e4d7bd"))
+	box(p+Vector3(0.11,0.88,-0.23),Vector3(0.19,0.13,0.025),Color("#3b3e39"),0,"wood")
+	if variant%2==0:
+		piece("cylinder",p+Vector3.UP*1.65,Vector3(0.07,3.3,0.07),iron,0,"metal")
+		piece("cone",p+Vector3.UP*2.83,Vector3(3.35,0.59,3.35),Color("#e2d5ba") if variant%4==0 else Color("#a65c44"),0,"fabric")
+		piece("cylinder",p+Vector3.UP*2.55,Vector3(3.18,0.11,3.18),Color("#d9c6a9") if variant%4==0 else Color("#914d36"),0,"fabric")
+	solid(p+Vector3.UP*0.43,Vector3(0.84,0.86,0.84))
+
+func bollard(p: Vector3) -> void:
+	piece("cylinder",p+Vector3.UP*0.44,Vector3(0.16,0.86,0.16),Color("#333b3d"),0,"metal")
+	piece("tree",p+Vector3.UP*0.88,Vector3(0.18,0.17,0.18),Color("#535b57"),0,"metal")
+	piece("cylinder",p+Vector3.UP*0.71,Vector3(0.18,0.037,0.18),Color("#cbccbf"),0,"metal")
+
+func bollard_row(p: Vector3,count:int,spacing:float,yaw:float) -> void:
+	for i in range(count):
+		bollard(p+Vector3(i*spacing,0,0).rotated(Vector3.UP,yaw))
+
+func street_sign(p: Vector3,yaw: float,caption: String) -> void:
+	piece("cylinder",p+Vector3.UP*1.2,Vector3(0.07,2.4,0.07),Color("#6b7474"),0,"metal")
+	box(p+Vector3.UP*2.26,Vector3(0.76,0.34,0.045),Color("#305a85"),yaw,"metal")
+	sign3d(caption,p+Vector3.UP*2.26+Vector3(0,0,0.034).rotated(Vector3.UP,yaw),yaw,13)
+
+func flag(p:Vector3,yaw: float,colors:Array[Color]) -> void:
+	var r:=Vector3.RIGHT.rotated(Vector3.UP,yaw)
+	piece("cylinder",p+Vector3.UP*0.82,Vector3(0.06,1.64,0.06),Color("#6a6153"),0,"metal")
+	for j in range(3):
+		box(p+r*(0.28+j*0.48)+Vector3.UP*0.60,Vector3(0.48,1.0,0.045),colors[j],yaw,"fabric")
+
+func make_streetscape() -> void:
+	# Hand-built pedestrian-scale landmark details and outdoor commercial frontage.
+	for side in [-1,1]:
+		for z in [4.0,12.0,20.0,28.0,36.0,44.0]:
+			terrace_table(Vector3(side*39.0,0.25,z),(int(z)+side)%5)
+			if side==-1:
+				flower_box(Vector3(-43.0,0.62,z),1.25,PI/2)
+		for z in [0.0,18.0,40.0]:
+			flower_box(Vector3(side*25.0,0.75,z),1.2,PI/2)
+		bollard_row(Vector3(side*23,0.25,49.5),6,1.55,PI/2)
+		# Narrow central walking routes stay unobstructed.
+		for x in [-13.0,-6.0,7.0,15.0]:
+			var q := Vector3(x,0.26,side*52.5)
+			bollard(q)
+	for z in [-64.0,64.0]:
+		street_sign(Vector3(-7.3,0.12,z),0,"CENTRUM")
+		street_sign(Vector3(7.3,0.12,z),PI,"GROTE MARKT")
+	for x in [-144.0,-72.0,72.0,144.0]:
+		for z in [-144.0,-72.0,72.0,144.0]:
+			var p := Vector3(x+7.0,0.13,z+11.0)
+			street_sign(p,0,"ZONE 30")
+			# Storm drain grilles at side of road (flat, non-obstructive).
+			box(Vector3(x+5.73,0.016,z+12),Vector3(0.34,0.025,0.50),Color("#343635"),0,"metal")
+			for k in range(6):
+				box(Vector3(x+5.73,0.032,z+11.8+k*0.08),Vector3(0.28,0.016,0.025),Color("#676a64"),0,"metal")
+	# Flagpoles and carved stone finials at the Belfort.
+	var t:=Vector3(-19,0.23,-42)
+	for side in [-1,1]:
+		for x in [4.7,8.7]:
+			box(t+Vector3(side*x,10.4,6.1),Vector3(0.64,1.3,0.64),STONE,0,"limestone")
+			piece("cone",t+Vector3(side*x,11.45,6.1),Vector3(0.95,1.6,0.95),STONE,0,"limestone")
+			piece("tree",t+Vector3(side*x,12.29,6.1),Vector3(0.19,0.23,0.19),Color("#b99e73"),0,"metal")
+	flag(t+Vector3(-5.4,4.2,6.55),0,[Color("#202223"),Color("#ebc237"),Color("#b93933")])
+	flag(t+Vector3(4.0,4.2,6.55),0,[Color("#deb332"),Color("#363234"),Color("#deb332")])
+	for x in [-6.0,6.0]:
+		flower_box(t+Vector3(x,5.25,6.63),2.75,0)
+	# Additional decorative pilasters, reliefs and stone arches on the church front.
+	var church_p:=Vector3(31,0.23,-38)
+	for x in [-7.3,7.3]:
+		for y in [4.8,9.3,14.4,18.8]:
+			box(church_p+Vector3(x,y,12.48),Vector3(0.68,0.34,0.62),STONE,0,"limestone")
+		for off in [-0.28,0.28]:
+			box(church_p+Vector3(x+off,8.5,12.65),Vector3(0.14,16.9,0.31),STONE,0,"limestone")
+	for x in [-4.6,4.6]:
+		piece("cone",church_p+Vector3(x,20.2,12.48),Vector3(0.80,2.3,0.80),STONE,0,"limestone")
+	# Church central door, actual semicircular masonry arch.
+	arch_window(church_p+Vector3(0,3.55,12.91),PI,2.55,5.62)
 
 func make_routes() -> void:
 	# Loops on outer road grid; clockwise one-way demo traffic.

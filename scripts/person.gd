@@ -3,6 +3,8 @@ const G = preload("res://scripts/geometry.gd")
 var model: Node3D
 var legs: Array[Node3D] = []
 var arms: Array[Node3D] = []
+var knees: Array[Node3D] = []
+var elbows: Array[Node3D] = []
 var phase: float = 0.0
 var move_input := Vector2.ZERO
 var camera_yaw := 0.0
@@ -34,34 +36,56 @@ func setup(is_player: bool, shirt: Color, trousers: Color, skin_: Color) -> void
 	model = Node3D.new()
 	add_child(model)
 	# Original faceted character: torso, articulated limbs, shoes, hair.
-	G.mesh_profile(model,Vector3(0,1.22,0),Vector3(0.60,0.59,0.37),top_color,1.08)
-	G.mesh_profile(model,Vector3(0,0.91,0),Vector3(0.48,0.27,0.33),pants_color,0.96)
+	G.mesh_profile(model,Vector3(0,1.23,0),Vector3(0.55,0.68,0.35),top_color,1.08)
+	G.mesh_profile(model,Vector3(0,0.92,0),Vector3(0.44,0.28,0.31),pants_color,0.96)
 	G.mesh_cylinder(model,Vector3(0,1.58,0),0.105,0.15,skin,Vector3.ZERO,8)
-	var head := G.mesh_faceted_sphere(model,Vector3(0,1.76,-0.01),Vector3(0.31,0.37,0.30),skin)
+	var head := G.mesh_faceted_sphere(model,Vector3(0,1.72,-0.01),Vector3(0.29,0.33,0.28),skin)
 	head.rotation.z = 0.035
-	G.mesh_faceted_sphere(model,Vector3(0,1.89,0.045),Vector3(0.33,0.23,0.33),Color("#352a26"))
-	G.mesh_faceted_sphere(model,Vector3(0,1.80,0.10),Vector3(0.30,0.23,0.17),Color("#352a26"))
+	G.mesh_faceted_sphere(model,Vector3(0,1.83,0.039),Vector3(0.30,0.20,0.30),Color("#352a26"))
+	G.mesh_faceted_sphere(model,Vector3(0,1.75,0.094),Vector3(0.27,0.23,0.15),Color("#352a26"))
 	for s in [-1,1]:
-		G.mesh_box(model,Vector3(s*0.075,1.79,-0.146),Vector3(0.035,0.025,0.014),Color("#292421"))
+		G.mesh_faceted_sphere(model,Vector3(s*0.143,1.72,0.006),Vector3(0.052,0.085,0.053),skin)
+		G.mesh_faceted_sphere(model,Vector3(s*0.063,1.75,-0.139),Vector3(0.035,0.022,0.018),Color("#d4cabc"))
+		G.mesh_faceted_sphere(model,Vector3(s*0.063,1.75,-0.148),Vector3(0.016,0.017,0.011),Color("#2b2826"))
 		var leg := Node3D.new()
 		leg.position = Vector3(s*0.13,0.90,0)
 		model.add_child(leg)
 		legs.append(leg)
-		G.mesh_profile(leg,Vector3(0,-0.20,0),Vector3(0.24,0.44,0.27),pants_color,1.1)
-		G.mesh_profile(leg,Vector3(0,-0.57,0),Vector3(0.19,0.40,0.22),pants_color.lightened(0.05),1.10)
-		G.mesh_box(leg,Vector3(0,-0.83,-0.06),Vector3(0.22,0.14,0.36),Color("#333437"))
+		G.mesh_profile(leg,Vector3(0,-0.20,0),Vector3(0.23,0.46,0.25),pants_color,1.1)
+		var knee:=Node3D.new()
+		knee.position=Vector3(0,-0.40,0)
+		leg.add_child(knee)
+		knees.append(knee)
+		G.mesh_profile(knee,Vector3(0,-0.20,0),Vector3(0.19,0.42,0.21),pants_color.lightened(0.04),1.09)
+		G.mesh_rounded(knee,Vector3(0,-0.43,-0.066),Vector3(0.22,0.14,0.34),Color("#3a3632"))
+		G.mesh_rounded(knee,Vector3(0,-0.486,-0.066),Vector3(0.22,0.035,0.34),Color("#b9ac96"))
+		G.mesh_box(knee,Vector3(0,-0.40,-0.145),Vector3(0.14,0.026,0.11),Color("#b5aaa0"))
 		var arm := Node3D.new()
 		arm.position = Vector3(s*0.35,1.44,0)
 		arm.rotation.z = s*0.07
 		model.add_child(arm)
 		arms.append(arm)
-		G.mesh_profile(arm,Vector3(0,-0.13,0),Vector3(0.22,0.28,0.24),top_color.darkened(0.06),1.16)
-		G.mesh_profile(arm,Vector3(0,-0.37,0),Vector3(0.16,0.27,0.16),skin,1.22)
-		G.mesh_faceted_sphere(arm,Vector3(0,-0.55,0),Vector3(0.15,0.18,0.16),skin)
+		G.mesh_profile(arm,Vector3(0,-0.12,0),Vector3(0.20,0.29,0.22),top_color.darkened(0.06),1.12)
+		var elbow:=Node3D.new()
+		elbow.position=Vector3(0,-0.25,0)
+		arm.add_child(elbow)
+		elbows.append(elbow)
+		G.mesh_profile(elbow,Vector3(0,-0.12,0),Vector3(0.16,0.28,0.17),top_color if controlled else skin,1.16)
+		G.mesh_faceted_sphere(elbow,Vector3(0,-0.27,0),Vector3(0.13,0.16,0.13),skin)
+		G.mesh_faceted_sphere(elbow,Vector3(-s*0.048,-0.23,-0.025),Vector3(0.043,0.086,0.05),skin)
 	# Distinct back detail on the player jacket.
+	G.mesh_faceted_sphere(model,Vector3(0,1.70,-0.151),Vector3(0.051,0.061,0.06),skin.lightened(0.04))
+	G.mesh_box(model,Vector3(0,1.646,-0.139),Vector3(0.062,0.012,0.013),skin.darkened(0.24))
 	if controlled:
-		G.mesh_box(model,Vector3(0,1.30,0.183),Vector3(0.26,0.10,0.025),Color("#b69e73"))
-		G.mesh_box(model,Vector3(0,1.13,0.18),Vector3(0.33,0.025,0.026),Color("#8d826b"))
+		# Denim pockets and seams, fitted jacket collar, ribbing and stitched panels.
+		G.mesh_profile(model,Vector3(0,1.53,0),Vector3(0.24,0.11,0.26),top_color.darkened(0.24),1.05)
+		G.mesh_rounded(model,Vector3(0,1.02,0),Vector3(0.50,0.10,0.35),top_color.darkened(0.20),"fabric")
+		G.mesh_box(model,Vector3(0,1.26,-0.173),Vector3(0.028,0.46,0.023),Color("#747b85"))
+		G.mesh_box(model,Vector3(0,1.30,0.179),Vector3(0.40,0.018,0.02),top_color.lightened(0.09))
+		for s in [-1,1]:
+			G.mesh_rounded(model,Vector3(s*0.119,0.91,0.157),Vector3(0.14,0.15,0.025),pants_color.lightened(0.08),"fabric")
+			G.mesh_box(model,Vector3(s*0.12,0.93,0.174),Vector3(0.13,0.013,0.013),Color("#928273"))
+			G.mesh_box(model,Vector3(s*0.16,1.16,-0.167),Vector3(0.12,0.035,0.02),top_color.darkened(0.15))
 
 func set_active(on: bool) -> void:
 	active = on
@@ -104,5 +128,7 @@ func _physics_process(delta: float) -> void:
 	for i in range(2):
 		var swing := sin(phase+i*PI)*amount
 		legs[i].rotation.x = lerpf(legs[i].rotation.x,swing,minf(delta*13,1.0))
+		knees[i].rotation.x=lerpf(knees[i].rotation.x,maxf(0.0,-swing)*0.95,minf(delta*14,1.0))
+		elbows[i].rotation.x=lerpf(elbows[i].rotation.x,-0.17-maxf(0.0,swing)*0.35,minf(delta*14,1.0))
 		arms[i].rotation.x = lerpf(arms[i].rotation.x,-swing*0.67,minf(delta*13,1.0))
 	model.position.y = absf(sin(phase))*0.038*minf(planar,1.0)

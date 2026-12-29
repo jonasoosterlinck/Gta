@@ -1,14 +1,51 @@
 extends RefCounted
 ## Shared original geometry primitives. World geometry is instanced by cell.
+const M = preload("res://scripts/materials.gd")
+static var smooth_meshes: Dictionary = {}
 static func material(color: Color, emissive: bool = false) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = 0.86
-	if emissive:
-		m.emission_enabled = true
-		m.emission = color
-		m.emission_energy_multiplier = 0.35
-	return m
+	return M.surface("light" if emissive else "plain",color,false)
+
+static func cloth(color:Color) -> StandardMaterial3D:
+	return M.surface("fabric",color,false)
+
+static func rounded_mesh() -> ArrayMesh:
+	if smooth_meshes.has("rounded"): return smooth_meshes["rounded"]
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps:=8
+	var inset:=0.39
+	var bevel:=0.11
+	# Smooth bevelled box, six consistently clockwise face grids.
+	var axes:Array[Vector3]=[Vector3.RIGHT,Vector3.LEFT,Vector3.UP,Vector3.DOWN,Vector3.BACK,Vector3.FORWARD]
+	for normal in axes:
+		var u:=Vector3.UP.cross(normal).normalized()
+		if u.length()<0.1: u=Vector3.RIGHT
+		var v:=normal.cross(u).normalized()
+		for i in range(steps):
+			for j in range(steps):
+				for index in [Vector2i(i,j),Vector2i(i+1,j+1),Vector2i(i+1,j),Vector2i(i,j),Vector2i(i,j+1),Vector2i(i+1,j+1)]:
+					var uu:=float(index.x)/steps-0.5
+					var vv:=float(index.y)/steps-0.5
+					var p:=normal*0.5+u*uu+v*vv
+					var center:=Vector3(clampf(p.x,-inset,inset),clampf(p.y,-inset,inset),clampf(p.z,-inset,inset))
+					var n:Vector3=(p-center).normalized()
+					st.set_normal(n)
+					st.set_uv(Vector2(uu+0.5,vv+0.5))
+					st.add_vertex(center+n*bevel)
+	var result:=st.commit()
+	smooth_meshes["rounded"]=result
+	return result
+
+static func mesh_rounded(parent:Node3D,p:Vector3,s:Vector3,c:Color,kind:String="plain",rot:Vector3=Vector3.ZERO)->MeshInstance3D:
+	var n:=MeshInstance3D.new()
+	n.mesh=rounded_mesh()
+	n.scale=s
+	n.position=p
+	n.rotation=rot
+	n.material_override=M.surface(kind,c,false)
+	n.visibility_range_end=130.0
+	parent.add_child(n)
+	return n
 
 static func mesh_box(parent: Node3D, position_: Vector3, size_: Vector3, color: Color, rotation_: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var n := MeshInstance3D.new()
@@ -64,17 +101,32 @@ static func cabin_mesh() -> ArrayMesh:
 	st.generate_normals()
 	return st.commit()
 
+static func profile_mesh(taper:float) -> ArrayMesh:
+	var key:="profile_"+str(taper)
+	if smooth_meshes.has(key): return smooth_meshes[key]
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps:=20
+	var ring_y:Array[float]=[-0.50,-0.43,-0.22,0.12,0.36,0.47,0.50]
+	var ring_r:Array[float]=[0.24,0.43,0.49,0.49*taper,0.46*taper,0.37*taper,0.21*taper]
+	for i in range(ring_y.size()-1):
+		for j in range(steps):
+			var indices: Array[Vector2i]=[Vector2i(i,j),Vector2i(i+1,j+1),Vector2i(i+1,j),Vector2i(i,j),Vector2i(i,j+1),Vector2i(i+1,j+1)]
+			for q in indices:
+				var t:=TAU*q.y/steps
+				st.set_uv(Vector2(float(q.y)/steps,float(q.x)/(ring_y.size()-1)))
+				st.add_vertex(Vector3(cos(t)*ring_r[q.x],ring_y[q.x],sin(t)*ring_r[q.x]))
+	st.index()
+	st.generate_normals()
+	var result:=st.commit()
+	smooth_meshes[key]=result
+	return result
+
 static func mesh_profile(parent: Node3D, position_: Vector3, size_: Vector3, color: Color, taper: float = 0.88, rotation_: Vector3 = Vector3.ZERO) -> MeshInstance3D:
-	# Octagonal, chamfered silhouette gives character limbs rounded low-poly edges.
-	var n := MeshInstance3D.new()
-	var m := CylinderMesh.new()
-	m.top_radius = 0.5*taper
-	m.bottom_radius = 0.5
-	m.height = 1.0
-	m.radial_segments = 8
-	n.mesh=m
+	var n:=MeshInstance3D.new()
+	n.mesh=profile_mesh(taper)
 	n.scale=size_
-	n.material_override=material(color)
+	n.material_override=cloth(color)
 	n.position=position_
 	n.rotation=rotation_
 	n.visibility_range_end=100.0
@@ -86,8 +138,8 @@ static func mesh_faceted_sphere(parent: Node3D,position_:Vector3,size_:Vector3,c
 	var m:=SphereMesh.new()
 	m.radius=0.5
 	m.height=1.0
-	m.radial_segments=10
-	m.rings=5
+	m.radial_segments=24
+	m.rings=14
 	n.mesh=m
 	n.scale=size_
 	n.material_override=material(color)

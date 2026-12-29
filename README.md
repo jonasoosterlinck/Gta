@@ -1,10 +1,10 @@
-# Aalst District — V1.0
+# Aalst District — V2.0: Ultra
 
-Een **origineel, volledig offline 3D free-roam-spel voor Android**, in een retro low-poly stadsstijl. De fictief gecomprimeerde stad is geïnspireerd op Aalst: Grote Markt, Belfort, Sint-Martinus, omliggende stadsstraten en de Dender. De kaart is handmatig/procedureel ontworpen en is **geen** geodata- of 1:1-reconstructie van Aalst.
+Een **origineel, volledig offline 3D free-roam-spel voor Android**, in een gedetailleerde, stilistisch realistische stadsstijl. De fictief gecomprimeerde stad is geïnspireerd op Aalst: Grote Markt, Belfort, Sint-Martinus, omliggende stadsstraten en de Dender. De kaart is handmatig/procedureel ontworpen en is **geen** geodata- of 1:1-reconstructie van Aalst.
 
 ## Spelen
 
-De game start meteen op de Grote Markt. Je kan vrij wandelen, rennen, springen, instappen in geparkeerde auto's en rijden. De auto's hebben arcadebesturing en botsingen. Het verkeer en de voetgangers volgen demonstratieroutes. Er zijn geen missies, interieurs of echte navigatie in deze eerste versie.
+De game start meteen op de Grote Markt. Je kan vrij wandelen, rennen, springen, instappen in geparkeerde auto's en rijden. De auto's hebben arcadebesturing en botsingen. Het verkeer en de voetgangers volgen demonstratieroutes. Er zijn geen missies, interieurs of echte navigatie in deze versie.
 
 | Bediening | Android (landscape) | Desktop |
 |---|---|---|
@@ -27,10 +27,10 @@ Rijd langzaam of stop voor je uitstapt. Loop dicht bij een stilstaande geparkeer
 1. Maak een **nieuwe GitHub-repository** (bij voorkeur privé).
 2. Pak de ZIP uit en zet de **inhoud** ervan in de hoofdmap van de repository: `project.godot`, `scripts/`, `scenes/`, `assets/`, `export_presets.cfg` en vooral de verborgen map `.github/workflows/`.
 3. Commit/push naar `main` of `master`, of open **Actions → Build Aalst District APK → Run workflow**.
-4. Wanneer de job groen is: open de run, klik op het artifact **Aalst_District_V1_Build_…**, pak het uit en installeer de APK.
+4. Wanneer de job groen is: open de run, klik op het artifact **Aalst_District_V2_Build_…**, pak het uit en installeer de APK.
 5. Android kan vragen om toestemming om APK's buiten Play Store te installeren.
 
-De workflow installeert Godot **4.4.1-stable**, de bijpassende exporttemplates, Java 17 en Android SDK 34. De eerste build downloadt veel data. Het resultaat is voor ARM64-Android-toestellen. Er worden geen internetmachtigingen gevraagd door het spel.
+De workflow genereert 22 1024px kleur- en normalmaps plus een 2048px panorama voor wolken, en installeert Godot **4.4.1-stable**, de bijpassende exporttemplates, Java 17 en Android SDK 34. De eerste build downloadt veel data. Het resultaat is voor ARM64-Android-toestellen. Er worden geen internetmachtigingen gevraagd door het spel.
 
 ### Kies vóór de eerste permanente installatie een vaste signing key
 
@@ -62,7 +62,7 @@ Met alle drie de secrets exporteert de workflow een permanent ondertekende relea
 
 ## Lokaal ontwikkelen
 
-Installeer Godot 4.4.1 (of een geschikte latere 4.x-versie), open `project.godot`, druk F6/F5. De stad wordt runtime gegenereerd: de hoofdscene heeft daarom geen vooraf geplaatste gebouwen in de editor. F5 toont het spel. Geen extra plug-ins of externe assets nodig.
+Installeer Godot 4.4.1 (of een geschikte latere 4.x-versie). Genereer vóór de eerste import de PBR-texturen met `python -m pip install numpy Pillow && python tools/make_materials.py`, open `project.godot`, druk F6/F5. De stad wordt runtime gegenereerd: de hoofdscene heeft daarom geen vooraf geplaatste gebouwen in de editor. F5 toont het spel. Geen extra plug-ins of externe assets nodig.
 
 Testen (Linux):
 
@@ -78,11 +78,11 @@ De positie, kijkrichting, geselecteerde auto, dag/avond en kwaliteitsinstelling 
 
 ## Status / bekende beperkingen
 
-- Eigen stylized 3D-geometry, niet de exacte conceptillustratie, geen bestaande game-assets.
-- Godot 4.8 headless gameplaytest is succesvol uitgevoerd; Godot 4.4.1 wordt in de workflow opnieuw geïmporteerd en getest.
+- V2 bevat 70.755 scenery-instanties, 302 gebouw-footprints, nieuwe gevels, bogen, klokdetails, planten, terrassen, afgeronde auto’s en gearticuleerde personages. Eigen gestileerd-realistische 3D-geometrie; geen 1:1 fotorealistische scan of bestaande game-assets.
+- Godot 4.8 headless V2 gameplaytest geslaagd; Godot 4.4.1 wordt in de workflow opnieuw geïmporteerd en getest. Op fysiek Android-toestel nog niet getest.
 - De workflow en exportpreset zitten in het pakket; de daadwerkelijke Android APK-export en installatie moeten nog via GitHub worden getest. Er is hier geen Android SDK/emulator of fysiek toestel voor het testen van GPU-beeld, multitouch, geluid en FPS.
 - 3D-voorbeelden zijn offline renders van de gegenereerde spelgeometrie (Blender-belichting), geen echte Android-screenshots.
 - Botsingen en verkeerslogica zijn bewust arcade/eenvoudig. Geen pathfinding door de gehele stad, missies, schade, politie, wapens, interieurs, multiplayer of realistische rijfysica.
-- Grafische standen: batterij (schaduw uit), standaard en hoog (hogere MSAA en schaduwafstand). Werkelijke FPS hangt af van toestel en resolutie.
+- Grafische standen: Batterij (60% 3D-resolutie, 30 fps limiet, schaduw uit), Gebalanceerd (80%, 60 fps limiet, 2x MSAA), Ultra (100%, 60 fps limiet, 4x MSAA en 4K-schaduwkaart). Vulkan Mobile renderer, wereldgetextureerde PBR-materialen en celgebonden MultiMesh-detailafstanden. Werkelijke FPS hangt af van toestel, temperatuur en resolutie.
 
 Zie `docs/ARCHITECTUUR.md` voor uitbreidingspunten.
