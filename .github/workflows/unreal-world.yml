@@ -20,12 +20,15 @@ jobs:
       - run: python unreal/Tools/compile_world.py
       - run: python unreal/Tools/make_car.py
       - run: python unreal/Tools/validate.py
+      - run: python unreal/Tools/audit_expansion.py
+      - run: python unreal/Tools/preview_world.py
       - uses: actions/upload-artifact@v4
         with:
           name: Aalst-UE5-world-data
           path: |
             unreal/Content/WorldData/
             unreal/Data/raw/provenance.json
+            unreal/Reports/map-2026-12-29.jpg
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:

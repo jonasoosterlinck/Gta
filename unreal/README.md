@@ -12,6 +12,8 @@ python unreal/Tools/fetch_geo.py
 python unreal/Tools/compile_world.py
 python unreal/Tools/make_car.py
 python unreal/Tools/validate.py
+python unreal/Tools/audit_expansion.py
+python unreal/Tools/preview_world.py
 ```
 
 Source download: GRB WFS (GBG, WBN, Wegsegment, WTZ, SBN, WPI) and DHMV II DTM WCS (real 1 m pixels, 2013–2015). 16 WCS tiles mosaicked at native resolution. Source files aren't duplicated in Git; the world-data CI job regenerates them and publishes source and generated data artifacts. Download both artifacts if making a reproducible snapshot. Never silently substitute missing LiDAR data. Original V11 park interpretation and market style/address references are read from `assets/pc_source`.

@@ -4,6 +4,7 @@
   "terrain_sample_error_m": 1.9073486328125e-06,
   "mesh_index_and_finite_checks": "PASS",
   "seams": "PASS",
+  "seam_pairs": 2812,
   "car_mesh": "PASS",
   "route_topology": {
     "probes": 1000,

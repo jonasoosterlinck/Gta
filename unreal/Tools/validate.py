@@ -46,7 +46,7 @@ def graph_probe(routes):
     return dict(probes=len(d),passed=len(d),largest_component_nodes=len(largest),components=len(groups),median_route_m=round(float(np.median(d)),1),scope='undirected topology of largest component; not driving or NPC simulation')
 def main():
     p=argparse.ArgumentParser();p.add_argument('--world',type=pathlib.Path,default=pathlib.Path('unreal/Content/WorldData'));p.add_argument('--raw',type=pathlib.Path,default=pathlib.Path('unreal/Data/raw'));a=p.parse_args()
-    terrain=Terrain(a.raw/'dtm.tif');count=0;worst=0.;tri=0
+    terrain=Terrain(a.raw/'dtm.tif');count=0;worst=0.;tri=0;edges={}
     for i in range(SIDE):
         for j in range(SIDE):
             sections,n=inspect(a.world/f'{i:02}_{j:02}.adw');tri+=n
@@ -54,16 +54,23 @@ def main():
             v=sections[0];x,y,X,Y=bounds(i,j)
             for u,w,h in v[::9]:
                 err=abs(h/100-terrain.z(x+u/100,y-w/100));worst=max(worst,err)
+            # Compare serialized mesh boundaries, not only the mathematical source sampler.
+            edge=lambda axis,value,other:sorted(set((round(float(q[other]),3),round(float(q[2]),3)) for q in v[np.abs(v[:,axis]-value)<.001]))
+            edges[i,j]=(edge(0,0,1),edge(0,10000,1),edge(1,0,0),edge(1,-10000,0))
             count+=1
     assert worst<.002,worst
-    # Compare both sides of each 100 m seam using global sample grid and source coordinates.
-    for i in range(1,SIDE):
+    comparisons=0
+    for i in range(SIDE):
         for j in range(SIDE):
-            axy=bounds(i,j);bxy=bounds(i-1,j)
-            for offset in range(0,TILE+1,5):assert terrain.z(axy[0],axy[1]+offset)==terrain.z(bxy[2],bxy[1]+offset)
+            if i:
+                assert edges[i,j][0]==edges[i-1,j][1],(i,j,'east/west')
+                comparisons+=1
+            if j:
+                assert edges[i,j][2]==edges[i,j-1][3],(i,j,'north/south')
+                comparisons+=1
     report=json.loads((a.world/'report.json').read_text());assert count==report['tiles'] and tri==report['counts']['triangles']
     inspect(a.world/'car.adw')
     routes=json.loads((a.world/'routes.json').read_text());g=graph_probe(routes)
-    result=dict(tiles=count,triangles=tri,terrain_sample_error_m=float(worst),mesh_index_and_finite_checks='PASS',seams='PASS',car_mesh='PASS',route_topology=g,unreal_compilation='NOT RUN',physics_playtests='NOT RUN')
+    result=dict(tiles=count,triangles=tri,terrain_sample_error_m=float(worst),mesh_index_and_finite_checks='PASS',seams='PASS',seam_pairs=comparisons,car_mesh='PASS',route_topology=g,unreal_compilation='NOT RUN',physics_playtests='NOT RUN')
     (a.world/'validation.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))
 if __name__=='__main__':main()
