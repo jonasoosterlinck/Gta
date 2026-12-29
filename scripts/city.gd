@@ -108,8 +108,11 @@ func build() -> void:
 			if points.size()>1:
 				if key=="traffic_routes": traffic_routes.append(points)
 				else: pedestrian_routes.append(points)
-	for x in range(-5,15):
-		for z in range(-5,15):
+	var min_x:=roundi((map_origin.x+400.0)/100.0)
+	var min_z:=roundi((450.0-map_origin.y-map_size)/100.0)
+	var tiles:=roundi(map_size/100.0)
+	for x in range(min_x,min_x+tiles):
+		for z in range(min_z,min_z+tiles):
 			var path:="res://assets/world/chunk_%02d_%02d.glb"%[x,z]
 			if not ResourceLoader.exists(path): continue
 			var tile:Node3D=load(path).instantiate()
@@ -118,6 +121,14 @@ func build() -> void:
 			add_child(tile)
 			chunk_count+=1
 			inspect_tile(tile)
+	for spec in [["res://assets/world/v11_park.glb","StadsparkV11"],["res://assets/world/v11_market.glb","GroteMarktV11"]]:
+		if ResourceLoader.exists(spec[0]):
+			var addition:Node3D=load(spec[0]).instantiate()
+			addition.name=spec[1]
+			add_child(addition)
+			inspect_tile(addition)
+	if data.has("v11_park"):
+		build_park(data)
 	for a in data.trees:
 		var pos:=v3(a)
 		if contains(pos): tree(pos,float(a[3]))
@@ -149,7 +160,59 @@ func build() -> void:
 		var mid:=(a+b)*0.5
 		solid(Vector3(mid.x,17,mid.y),Vector3(a.distance_to(b)+0.4,44,0.42),atan2(-(b-a).y,(b-a).x))
 	flush()
-	print("V3 GEO: %d tiles, %d collision bodies, %d building outlines, %d prop instances, %d m2"%[chunk_count,collision_count,building_count,instance_count,playable_area])
+	print("V11 GEO: %d tiles, %d collision bodies, %d building outlines, %d prop instances, %d m2"%[chunk_count,collision_count,building_count,instance_count,playable_area])
+
+func build_park(data:Dictionary)->void:
+	for a in data.get("park_trees",[]):
+		var pos:=v3(a)
+		tree(pos,float(a[3]))
+	for a in data.get("park_reeds",[]):
+		var pos:=v3(a)
+		for i in range(5):
+			var off:=Vector3(cos(i*1.3)*.22,0,sin(i*1.3)*.22)
+			piece("cone",pos+off+Vector3.UP*float(a[3])*.5,Vector3(.09,float(a[3]),.10),Color("#65733c"),i*1.3,"foliage")
+	for a in data.get("park_benches",[]):
+		bench(v3(a),float(a[3]))
+		solid(v3(a)+Vector3.UP*.43,Vector3(2.25,.84,.55),float(a[3]))
+	for a in data.get("park_lamps",[]):
+		var pos:=v3(a)
+		lamp_positions.append(pos)
+		streetlamp(pos)
+	# Prevent walking directly over deep water; physics follows the real shoreline.
+	for ring in data.get("park_water_boundaries",[]):
+		for i in range(ring.size()):
+			var a:=v3(ring[i])
+			var b:=v3(ring[(i+1)%ring.size()])
+			var d:=b-a
+			var length_:=Vector2(d.x,d.z).length()
+			if length_>.12:
+				solid((a+b)*.5+Vector3.UP*.50,Vector3(length_+.18,1.30,.16),atan2(-d.z,d.x))
+	var play:=v3(data.park_playground)
+	var steel:=Color("#758a8a")
+	var wood:=Color("#9a5c35")
+	# Original playground equipment: swing, climbing tower and slide.
+	for x in [-3.5,3.5]:
+		for z in [-1.25,1.25]:
+			var bottom:=play+Vector3(x,0,z)
+			var top:=play+Vector3(x,3.10,0)
+			var d:=top-bottom
+			piece_basis("cylinder",(bottom+top)*.5,Vector3(.13,d.length(),.13),steel,Basis(Quaternion(Vector3.UP,d.normalized())),"metal")
+	box(play+Vector3.UP*3.1,Vector3(7.2,.15,.15),steel,0,"metal")
+	for x in [-1.5,1.5]:
+		for side in [-.28,.28]:
+			piece("cylinder",play+Vector3(x+side,1.90,0),Vector3(.035,2.38,.035),steel,0,"metal")
+		box(play+Vector3(x,.69,0),Vector3(.68,.11,.44),wood,0,"wood")
+	var tower:=play+Vector3(6,0,4)
+	for x in [-.85,.85]:
+		for z in [-.85,.85]:
+			box(tower+Vector3(x,1.55,z),Vector3(.15,3.1,.15),wood,0,"wood")
+	box(tower+Vector3.UP*1.5,Vector3(1.95,.18,1.95),wood,0,"wood")
+	piece("roof",tower+Vector3.UP*3.18,Vector3(2.2,.85,2.2),Color("#46745b"),0,"wood")
+	var slide_start:=tower+Vector3(0,1.49,.95)
+	var slide_end:=tower+Vector3(0,.15,3.8)
+	var axis:=slide_end-slide_start
+	piece_basis("box",(slide_start+slide_end)*.5,Vector3(.78,axis.length(),.12),Color("#b7c3ca"),Basis(Quaternion(Vector3.UP,axis.normalized())),"metal")
+	solid(tower+Vector3.UP*.8,Vector3(1.95,1.6,1.95))
 
 func inspect_tile(n:Node) -> void:
 	if n is StaticBody3D:

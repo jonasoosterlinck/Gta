@@ -23,3 +23,10 @@ Original procedural materials and CC0 MakeHuman geometric characters; no assets 
 PC facial / hand albedo: MakeHuman official system assets pack (CC0), https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip . The game uses six actual skin textures on the exposed clothed-character faces/hands.
 
 Fitted CC0 MakeHuman casual outfits, shoes and alpha-masked hair meshes from the same pack, transferred to the original rig via the proxy maps.
+
+## PC V11: park, connected outer roads and Grote Markt
+Digitaal Vlaanderen GRB WFS (GBG, WBN, WTZ, SBN, Wegsegment, address layer): 
+https://geo.api.vlaanderen.be/GRB/wfs — Lambert 72 bbox 125540,179600,128340,182400.
+Summer 2024 and winter 2026 aerial photography from Digitaal Vlaanderen used for interpreting the park outline, paths and canopy only; no orthophotos included in the game.
+Park reference: https://aalst.be/vrije-tijd/stadspark . Architectural reference: https://inventaris.onroerenderfgoed.be/ and Google Maps Street View, 2019 visual reference only; no Google photos or imagery copied into game.
+Facade meshes, park meshes, sports markings, foliage and props are original modeled interpretations; exact measured contemporary façade geometry is not claimed.

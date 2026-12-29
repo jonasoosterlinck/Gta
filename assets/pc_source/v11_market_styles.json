@@ -1,0 +1,32 @@
+{
+  "reference_date":"Google Street View mei 2019; gebouwcontouren en adressen GRB 2026; historische gevelbeschrijvingen Inventaris Onroerend Erfgoed; niet de geplande heraanleg of een actuele fotoscan",
+  "references":{"street_view":"https://www.google.com/maps/place/Grote+Markt,+9300+Aalst/","heritage":"https://inventaris.onroerenderfgoed.be/","addresses":"https://geo.api.vlaanderen.be/GRB/wfs"},
+  "profiles":{
+    "1":{"name":"Graaf van Egmont","style":"stone","bays":5,"floors":3,"color":"b9af91","trim":"dbccb0","ground":"stone","source":"https://inventaris.onroerenderfgoed.be/erfgoedobjecten/45","confidence":"heritage + street view"},
+    "2,2A":{"name":"Handelspand 2–2A","style":"classic_shop","bays":3,"floors":3,"color":"c3b9a2","trim":"b0a38b","ground":"stone","source":"Street View 2019","confidence":"visually interpreted"},
+    "3":{"name":"Stadhuis","style":"cityhall","bays":7,"floors":3,"color":"d0c9b9","trim":"a7a5a0","ground":"stone","source":"https://inventaris.onroerenderfgoed.be/erfgoedobjecten/46","confidence":"heritage + street view"},
+    "4":{"name":"Burgerhuis","style":"ornate","bays":3,"floors":3,"color":"d8d0b9","trim":"e6ddc9","ground":"dark","source":"https://inventaris.onroerenderfgoed.be/erfgoedobjecten/47","confidence":"heritage + street view area"},
+    "5":{"name":"Burgerhuis 5","style":"mansard","bays":4,"floors":3,"color":"bdad97","trim":"e0d0b4","ground":"dark","source":"https://inventaris.onroerenderfgoed.be/erfgoedobjecten/48","confidence":"heritage; colors interpreted"},
+    "6":{"name":"Stadswoning 6","style":"ornate","bays":2,"floors":3,"color":"c3a78a","trim":"d2bda5","ground":"dark","source":"https://inventaris.onroerenderfgoed.be/erfgoedobjecten/49","confidence":"heritage; colors interpreted"},
+    "6A":{"name":"Hoekpand 6A","style":"white_shop","bays":5,"floors":3,"color":"e4e0d6","trim":"b8bbb5","ground":"dark","source":"Street View 2019","confidence":"visually interpreted"},
+    "7":{"name":"Hoekpand 7","style":"brick_shop","bays":3,"floors":3,"color":"a35339","trim":"b49076","ground":"dark","source":"Street View 2019 area","confidence":"estimated exact assignment"},
+    "8":{"name":"Hoekpand 8","style":"white_shop","bays":3,"floors":3,"color":"e1ded1","trim":"c2bdad","ground":"dark","source":"Street View 2019 area","confidence":"estimated exact assignment"},
+    "9":{"name":"Huis Roose","style":"white_shop","bays":3,"floors":3,"color":"dfdfd6","trim":"b4b1a7","ground":"dark","source":"https://inventaris.onroerenderfgoed.be/erfgoedobjecten/50","confidence":"heritage + street view"},
+    "10":{"name":"Handelspand 10","style":"modern_brick","bays":3,"floors":3,"color":"9d7567","trim":"b2a49b","ground":"dark","source":"Street View 2019","confidence":"visually interpreted"},
+    "11":{"name":"Stadswoning 11","style":"green_trim","bays":2,"floors":3,"color":"d2d7c7","trim":"335b49","ground":"dark","source":"https://inventaris.onroerenderfgoed.be/erfgoedobjecten/51","confidence":"heritage + street view"},
+    "12":{"name":"Markt 12","style":"brick_shop","bays":2,"floors":3,"color":"925541","trim":"b8a58d","ground":"dark","source":"Street View 2019","confidence":"visually interpreted"},
+    "13":{"name":"Burgerhuis 13","style":"ornate","bays":4,"floors":3,"color":"bfbab1","trim":"dbd3bc","ground":"dark","source":"https://inventaris.onroerenderfgoed.be/erfgoedobjecten/52","confidence":"heritage; current facade not independently verified"},
+    "14,15":{"name":"Handelspand 14–15","style":"modern_mansard","bays":4,"floors":3,"color":"c4c0af","trim":"3f5558","ground":"dark","source":"Street View 2019 area; 15 heritage former facade not preserved","confidence":"interpreted current/merged footprint"},
+    "16,17":{"name":"Handelspand 16–17","style":"modern_mansard","bays":4,"floors":3,"color":"c8c0aa","trim":"525c59","ground":"dark","source":"Street View 2019 area","confidence":"interpreted shared footprint"},
+    "18,19":{"name":"Handelspand 18–19","style":"modern_mansard","bays":5,"floors":3,"color":"c8c0ae","trim":"4a5554","ground":"dark","source":"https://inventaris.onroerenderfgoed.be/erfgoedobjecten/55","confidence":"current appearance interpreted; historical details differ"},
+    "20,21":{"name":"Stadswoningen 20–21","style":"pediment","bays":5,"floors":3,"color":"e1dbcc","trim":"c8bfa9","ground":"dark","source":"https://inventaris.onroerenderfgoed.be/erfgoedobjecten/56 ; https://inventaris.onroerenderfgoed.be/erfgoedobjecten/57","confidence":"heritage + street view area"},
+    "22,22A":{"name":"Burgerhuis 22–22A","style":"ornate","bays":3,"floors":3,"color":"e3dece","trim":"cfc5b2","ground":"dark","source":"https://inventaris.onroerenderfgoed.be/erfgoedobjecten/58","confidence":"heritage + street view area"},
+    "23":{"name":"Burgerhuis 23","style":"ornate","bays":3,"floors":3,"color":"dfd7c9","trim":"e8dcc5","ground":"ochre","source":"https://inventaris.onroerenderfgoed.be/erfgoedobjecten/59","confidence":"heritage + street view area"},
+    "25":{"name":"Burgerhuis 25","style":"ornate","bays":3,"floors":3,"color":"d9d4c8","trim":"c7bca9","ground":"dark","source":"https://inventaris.onroerenderfgoed.be/erfgoedobjecten/59","confidence":"heritage + street view area"},
+    "26":{"name":"Beurs van Amsterdam","style":"beurs","bays":11,"floors":2,"color":"a8654d","trim":"c7b290","ground":"stone","source":"https://inventaris.onroerenderfgoed.be/erfgoedobjecten/60","confidence":"heritage + street view"},
+    "27":{"name":"Pleinwand 27","style":"ornate","bays":2,"floors":3,"color":"c8b9a5","trim":"e0d3bd","ground":"dark","source":"GRB contour and aerial roof; no address-specific clear street view","confidence":"estimated"},
+    "28":{"name":"Pleinwand 28","style":"ornate","bays":3,"floors":3,"color":"ded4c0","trim":"b9ad9c","ground":"dark","source":"GRB contour and aerial roof; no address-specific clear street view","confidence":"estimated"},
+    "29":{"name":"Pleinwand 29","style":"classic_shop","bays":3,"floors":3,"color":"c3b4a1","trim":"decbb4","ground":"dark","source":"GRB contour and aerial roof; no address-specific clear street view","confidence":"estimated"},
+    "30":{"name":"Schepenhuis, Belfort en Gebiedshuisje","style":"belfort","bays":5,"floors":3,"color":"cabda3","trim":"d4c5ab","ground":"stone","source":"https://inventaris.onroerenderfgoed.be/erfgoedobjecten/44","confidence":"heritage + street view, measured existing landmark retained"}
+  }
+}

@@ -2,13 +2,13 @@ name: Build Aalst District PC
 on:
   workflow_dispatch:
   push:
-    branches: [pc-v10]
+    branches: [pc-v11]
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,6 +26,10 @@ jobs:
           python tools/build_world.py
           python tools/pc_expand.py
           python tools/pc_decor.py
+          python tools/v11_roads.py
+          python tools/v11_expand.py
+          python tools/v11_park.py
+          python tools/v11_market.py
           for s in male female; do for i in 0 1 2; do python tools/build_people.py "$s" "$i"; done; done
           ATLAS_WORKERS=4 python tools/v8_atlases.py
       - name: Download Godot 4.4.1 and Windows x64 template
@@ -48,9 +52,9 @@ jobs:
           set -euo pipefail
           godot --headless --editor --path . --import --quit 2>&1 | tee import.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' import.log; then exit 1; fi
-          timeout 300 godot --headless --path . -- --smoke-test 2>&1 | tee smoke.log
+          timeout 500 godot --headless --path . -- --smoke-test 2>&1 | tee smoke.log
           grep -q 'SMOKE PASS' smoke.log
-          timeout 300 godot --headless --path . --script res://tests/pc_world.gd 2>&1 | tee pc-test.log
+          timeout 500 godot --headless --path . --script res://tests/pc_world.gd 2>&1 | tee pc-test.log
           grep -q 'PC WORLD TEST:' pc-test.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Assertion failed' smoke.log pc-test.log; then exit 1; fi
       - name: Export Windows x64
@@ -60,11 +64,11 @@ jobs:
           test -s build/Aalst_District_PC.exe
           test -s build/Aalst_District_PC.pck
           cp docs/PC_README.txt docs/credits.md build/
-          cp assets/world/pc_report.json smoke.log pc-test.log build/
+          cp assets/world/pc_report.json assets/world/v11_*report.json assets/world/v11_edge_audit.json smoke.log pc-test.log build/
           (cd build && sha256sum Aalst_District_PC.exe Aalst_District_PC.pck > SHA256.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: Aalst_District_PC_V10_Windows_x64
+          name: Aalst_District_PC_V11_Windows_x64
           path: build/
           compression-level: 0
           if-no-files-found: error

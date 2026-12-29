@@ -12,11 +12,12 @@ func run()->void:
 		frames+=1
 	assert(game.ready_to_play,"Game initialized")
 	var city=game.city
-	assert(city.chunk_count==400 and city.playable_area==4000000)
+	assert(city.chunk_count==784 and city.playable_area==7840000)
 	assert(city.building_count>=10000)
-	assert(city.map_size==2000)
+	assert(city.map_size==2800)
 	assert(city.contains(Vector3(-899,0,-1049)))
-	assert(not city.contains(Vector3(-901,0,-1051)))
+	assert(city.contains(Vector3(-901,0,-1051))
+	assert(not city.contains(Vector3(-1301,0,-1451))))
 	var outer:=0
 	var tested:=0
 	var failures:=0
@@ -40,4 +41,29 @@ func run()->void:
 	assert(outer>=50 and tested>=30 and failures==0)
 	assert(game.player.animation_player.has_animation("Walk"))
 	assert(game.player.animation_player.has_animation("Run"))
+	assert(city.has_node("StadsparkV11") and city.has_node("GroteMarktV11"))
+	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/world.json"))
+	assert(data.park_trees.size()==818 and data.v11_market.facade_buildings==26)
+	var park_good:=0
+	var park_total:=0
+	for route in data.park_routes:
+		for idx in range(0,route.size(),maxi(1,int(route.size()/4))):
+			park_total+=1
+			if not city.safe_walk_position(city.v3(route[idx]),[],[game.player.get_rid()]).is_empty():park_good+=1
+	print("V11 PARK ROUTE PROBES: ",park_good,"/",park_total)
+	assert(park_good>=park_total*.8)
+	var audit:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/v11_edge_audit.json"))
+	var edge_good:=0
+	var edge_total:=0
+	for row in audit.rows:
+		if row["return"]==null:continue
+		for pt in [row.exit,row["return"]]:
+			var p:=Vector3(float(pt[0])-126840.0,6.0,180950.0-float(pt[1]))
+			var ground:=city.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*30,p-Vector3.UP*25,1))
+			edge_total+=1
+			if not ground.is_empty() and ground.normal.y>.65:
+				p.y=ground.position.y+.09
+				if not city.safe_walk_position(p,[],[game.player.get_rid()]).is_empty():edge_good+=1
+	print("V11 EDGE ROAD PROBES: ",edge_good,"/",edge_total)
+	assert(edge_good>=edge_total*.8)
 	quit(0)

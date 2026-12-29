@@ -11,6 +11,7 @@ func setup(g:Node)->void:
 	var data=JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/heritage_facades.json"))
 	if not data is Array:return
 	for e in data:
+		if str(e.name)=="Beurs van Amsterdam" and ResourceLoader.exists("res://assets/world/v11_market.glb"):continue
 		var p:=Vector3(float(e.wall[0]),float(e.wall[1]),float(e.wall[2]))
 		var n:=Vector3(float(e.normal[0]),0,float(e.normal[2])).normalized()
 		var hit:=get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p+n*1.5+Vector3.UP*1.2,p-n*.9+Vector3.UP*1.2,1))

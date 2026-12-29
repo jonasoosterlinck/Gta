@@ -102,7 +102,7 @@ func _ready() -> void:
 	ready_to_play=true
 	if not smoke_test and DisplayServer.get_name()!="headless":Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	if smoke_test:call_deferred("run_smoke_test")
-	else:hud.notify("Aalst District PC • 4 km² • WASD + muis")
+	else:hud.notify("Aalst District PC • 7,84 km² • WASD + muis")
 
 func create_lighting() -> void:
 	var world := WorldEnvironment.new()
@@ -688,9 +688,9 @@ func _notification(what: int) -> void:
 func run_smoke_test() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	assert(city.chunk_count>=390,"real geographic tiles")
-	assert(city.collision_count>=390,"geographic collisions")
-	assert(city.building_count>7000 and city.playable_area==4000000)
+	assert(city.chunk_count==784,"real geographic tiles")
+	assert(city.collision_count>=774,"geographic collisions")
+	assert(city.building_count>7000 and city.playable_area==7840000)
 	assert(city.map_texture!=null)
 	assert(city.public_anchors.size()>=70,"most geographic streets have a tested physical anchor")
 	assert(city.hd_surfaces.size()>70,"street-specific material bindings")
