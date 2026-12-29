@@ -31,7 +31,8 @@ $BootstrapMarker="$Root/Saved/aalst-bootstrap-success.json"
 $BootstrapLog="$Root/Saved/Logs/AalstBootstrap.log"
 New-Item -ItemType Directory -Path "$Root/Saved/Logs" -Force | Out-Null
 if (Test-Path $BootstrapMarker) { Remove-Item -LiteralPath $BootstrapMarker -Force }
-& $Editor $Project "-ExecutePythonScript=$Root/Content/Python/bootstrap.py" -unattended -nop4 -nosplash -nullrhi -log "-abslog=$BootstrapLog"
+# Material compilation and asset import need a real RHI; keep NullRHI only for headless tests.
+& $Editor $Project "-ExecutePythonScript=$Root/Content/Python/bootstrap.py" -unattended -nop4 -nosplash -log "-abslog=$BootstrapLog"
 if ($LASTEXITCODE -ne 0 -or !(Test-Path $BootstrapMarker) -or !(Test-Path "$Root/Content/Maps/Aalst.umap") -or !(Test-Path "$Root/Content/WorldData/people-catalog.json")) {
   if (Test-Path $BootstrapLog) { Select-String -Path $BootstrapLog -Pattern 'LogPython: Error|Traceback|RuntimeError|Fatal error' -Context 1,3 | Select-Object -Last 50 | Out-Host }
   throw "Editor bootstrap failed. See $BootstrapLog."
