@@ -1,0 +1,81 @@
+extends RefCounted
+const FILE="user://aalst_settings_v8.json"
+const SECTIONS=["Beeld","Besturing","Wereld","Geluid","Kaart"]
+# key, Dutch label, value choices, default index. All rows have concrete effects.
+const ITEMS=[
+	[
+		["resolution","3D-resolutie",["60%","75%","90%","100%"],3],
+		["fps","Max. FPS",["30","45","60","90","120"],2],
+		["shadow","Schaduwen",["Uit","65 m","140 m","200 m"],2],
+		["aa","Anti-aliasing",["Uit","2x MSAA","4x MSAA"],2],
+		["texture","Straattexturen",["Basis","1.5K","2.5K","Max 4K"],3],
+		["distance","Zichtafstand",["350 m","550 m","720 m","900 m"],2],
+		["detail","Gevel- en decor-LOD",["Laag","Middel","Hoog"],2],
+		["fog","Afstandsmist",["Uit","Aan"],1],
+		["brightness","Helderheid",["85%","100%","115%","130%"],1]
+	],
+	[
+		["sensitivity","Cameragevoeligheid",["Laag","Normaal","Hoog","Zeer hoog"],1],
+		["invert","Verticale camera",["Normaal","Omgekeerd"],0],
+		["camera","Camerahoek (FOV)",["55°","63°","72°","82°"],1],
+		["camdistance","Afstand camera",["Dicht","Normaal","Ver"],1],
+		["follow","Automatisch volgen in auto",["Uit","Aan"],1],
+		["walk","Wandelsnelheid",["Rustig","Normaal","Vlot"],1],
+		["sprint","Rensnelheid",["Rustig","Normaal","Snel"],1],
+		["joystick","Joystickgrootte",["Klein","Normaal","Groot"],1],
+		["opacity","Knoptransparantie",["Laag","Normaal","Hoog"],1]
+	],
+	[
+		["people","Voetgangers",["Uit","Rustig","Normaal","Druk"],2],
+		["traffic","Rijdend verkeer",["Uit","Rustig","Normaal","Druk"],2],
+		["clockrun","Dag/nacht-cyclus",["Stilzetten","Aan"],1],
+		["timespeed","Tijdsverloop",["Langzaam","Normaal","Snel"],1],
+		["autoweather","Automatisch weer",["Uit","Aan"],1],
+		["rain","Regendichtheid",["Laag","Normaal","Hoog"],2],
+		["autostore","Automatisch opslaan",["Uit","Aan"],1],
+		["lights","Straatlampen",["Uit","Aan"],1]
+	],
+	[
+		["master","Algemeen volume",["Uit","25%","50%","75%","100%"],4],
+		["engine","Motorgeluid",["Uit","Laag","Normaal","Hoog"],2],
+		["steps","Voetstappen",["Uit","Laag","Normaal","Hoog"],2],
+		["weatheraudio","Weergeluid",["Uit","Laag","Normaal","Hoog"],2]
+	],
+	[
+		["minimap","Minimap",["Uit","Klein","Normaal","Groot"],2],
+		["markers","Gebouwmarkeringen",["Uit","Aan"],1],
+		["maplabels","Straat- en pleinnamen",["Uit","Aan"],1],
+		["fpsdisplay","FPS en textuurinfo",["Uit","Aan"],0],
+		["streetnames","Straatnaam in HUD",["Uit","Aan"],1]
+	]
+]
+var values:Dictionary={}
+func _init()->void:
+	reset()
+func reset()->void:
+	values.clear()
+	for section in ITEMS:
+		for row in section:values[row[0]]=row[3]
+func getv(key:String)->int:
+	return int(values.get(key,0))
+func row_for(key:String)->Array:
+	for section in ITEMS:
+		for row in section:
+			if row[0]==key:return row
+	return []
+func change(key:String,delta:int)->void:
+	var row:=row_for(key)
+	if not row.is_empty():values[key]=clampi(getv(key)+delta,0,row[2].size()-1)
+func text_for(key:String)->String:
+	var row:=row_for(key)
+	return str(row[2][getv(key)]) if not row.is_empty() else ""
+func load_settings()->void:
+	if not FileAccess.file_exists(FILE):return
+	var data=JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	if not data is Dictionary:return
+	for key in values:
+		var row:=row_for(key)
+		values[key]=clampi(int(data.get(key,values[key])),0,row[2].size()-1)
+func save()->void:
+	var f:=FileAccess.open(FILE,FileAccess.WRITE)
+	if f:f.store_string(JSON.stringify(values))

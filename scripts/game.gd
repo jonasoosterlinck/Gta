@@ -10,7 +10,14 @@ const Hud = preload("res://scripts/hud.gd")
 const Atmosphere=preload("res://scripts/atmosphere.gd")
 const Traffic=preload("res://scripts/traffic.gd")
 const Interiors=preload("res://scripts/interiors.gd")
-const SAVE_PATH = "user://aalst_progress_v7.json"
+const SAVE_PATH = "user://aalst_progress_v8.json"
+const Settings=preload("res://scripts/settings.gd")
+const StreetHD=preload("res://scripts/street_hd.gd")
+const Heritage=preload("res://scripts/heritage.gd")
+var heritage_detail
+var settings:=Settings.new()
+var street_hd
+var selected_street:=-1
 const START_YAW = 1.30
 var city
 var player
@@ -53,7 +60,7 @@ func _ready() -> void:
 	player.name="Player"
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(player)
-	player.setup(true,Color("#384656"),Color("#39404b"),Color("#c9916d"))
+	player.setup(true,Color("#293846"),Color("#34404b"),Color("#c99e80"))
 	player.position=city.spawn
 	player.model.rotation.y=START_YAW
 	atmosphere=Atmosphere.new()
@@ -83,12 +90,21 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	traffic.setup(self)
 	interiors.setup(self)
+	city.validate_public_anchors()
+	heritage_detail=Heritage.new()
+	add_child(heritage_detail)
+	heritage_detail.setup(self)
+	create_street_pedestrians()
+	street_hd=StreetHD.new()
+	add_child(street_hd)
+	street_hd.setup(self)
+	if not smoke_test:settings.load_settings()
 	if not smoke_test: load_progress()
 	apply_graphics()
 	update_camera(1)
 	ready_to_play=true
 	if smoke_test:call_deferred("run_smoke_test")
-	else:hud.notify("Welkom in Aalst • ontdek de zes ingangen")
+	else:hud.notify("Aalst V8 • straten, pleinen en instellingen vernieuwd")
 
 func create_lighting() -> void:
 	var world := WorldEnvironment.new()
@@ -190,6 +206,75 @@ func create_pedestrians() -> void:
 			npc.collision_mask=0
 			pedestrians.append(npc)
 
+func create_street_pedestrians()->void:
+	var i:=0
+	var palette=[Color("#344959"),Color("#a9937c"),Color("#7a705b"),Color("#384d64"),Color("#697c70")]
+	for route in city.v8_routes:
+		var npc=Person.new()
+		npc.name="StreetWalker_%02d"%i
+		npc.process_mode=Node.PROCESS_MODE_PAUSABLE
+		add_child(npc)
+		npc.setup(false,palette[i%palette.size()],Color("#45484b"),Color("#c7a18d"))
+		npc.route=route.duplicate()
+		npc.route_index=1
+		npc.position=route[0]
+		npc.position.y=city.ground_at(npc.position)
+		npc.walking_speed=1.15+float(i%5)*.09
+		pedestrians.append(npc)
+		i+=1
+
+func cfg(key:String)->int:
+	return settings.getv(key)
+
+func apply_settings()->void:
+	if not is_instance_valid(city):return
+	var detail:=cfg("detail")
+	city.set_quality(detail)
+	sun.shadow_enabled=cfg("shadow")>0
+	sun.directional_shadow_max_distance=[0,65,140,200][cfg("shadow")]
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if cfg("shadow")>=2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	get_viewport().scaling_3d_scale=[.60,.75,.90,1.0][cfg("resolution")]
+	Engine.max_fps=[30,45,60,90,120][cfg("fps")]
+	get_viewport().msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][cfg("aa")]
+	camera.far=[350,550,720,900][cfg("distance")]
+	camera.fov=[55,63,72,82][cfg("camera")]
+	if is_instance_valid(street_hd):street_hd.level=cfg("texture")
+	player.pace_multiplier=[.82,1.,1.18][cfg("walk")]
+	player.run_multiplier=[.82,1.,1.18][cfg("sprint")]
+	var count: int=roundi(pedestrians.size()*[0.0,.38,.72,1.0][cfg("people")])
+	for i in pedestrians.size():pedestrians[i].set_density(i<count)
+	var j:=0
+	for car in cars:
+		if not car.parked:
+			car.set_density(j<roundi(16*[0.,.40,.75,1.0][cfg("traffic")]))
+			j+=1
+		car.engine_volume_offset=[-70.,-10.,0.,5.][cfg("engine")]
+	player.footstep_volume=[-70.,-10.,0.,5.][cfg("steps")]
+	AudioServer.set_bus_mute(0,cfg("master")==0)
+	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.001,float(cfg("master"))/4)))
+	if is_instance_valid(atmosphere):atmosphere.apply()
+	if not smoke_test:settings.save()
+
+func visit_street(index:int)->void:
+	if index<0 or index>=city.public_anchors.size():return
+	if interiors.active_index>=0:interiors.leave()
+	if current_car!=null:
+		current_car.speed=0
+		current_car.set_control(false)
+		current_car=null
+	var a:Dictionary=city.public_anchors[index]
+	player.position=a.p
+	player.set_active(true)
+	player.velocity=Vector3.ZERO
+	player.move_input=Vector2.ZERO
+	camera_ready=false
+	paused=false
+	map_open=false
+	hud.settings_open=false
+	hud.streets_open=false
+	refresh_pause()
+	hud.notify("Bezoek: "+str(a.name))
+	
 func focus_position() -> Vector3:
 	return current_car.position if is_instance_valid(current_car) else player.position
 
@@ -203,28 +288,34 @@ func quality_label() -> String:
 	return ["Batterij","Gebalanceerd","Ultra"][quality]
 
 func apply_graphics() -> void:
-	if is_instance_valid(city): city.set_quality(quality)
-	sun.shadow_enabled=quality>0
-	sun.directional_shadow_max_distance=65 if quality==1 else 140
-	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality==2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	get_viewport().scaling_3d_scale=[0.60,0.80,1.0][quality]
-	Engine.max_fps=60 if quality>0 else 30
-	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if quality==0 else Viewport.MSAA_2X if quality==1 else Viewport.MSAA_4X
-	if is_instance_valid(atmosphere):atmosphere.apply()
+	# User-defined options persist instead of being overwritten by automatic presets.
+	apply_settings()
+
+func apply_preset()->void:
+	var s:Dictionary=settings.values
+	s["resolution"]=[0,1,3][quality]
+	s["fps"]=[0,2,2][quality]
+	s["shadow"]=[0,1,2][quality]
+	s["aa"]=[0,1,2][quality]
+	s["texture"]=[0,1,3][quality]
+	s["detail"]=quality
+	s["distance"]=[0,1,2][quality]
+	apply_settings()
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(hud) or not ready_to_play:return
 	if paused or map_open: return
 	var look: Vector2 = hud.consume_look()
 	if look.length()>0.0:
-		yaw-=look.x*0.005
-		pitch=clampf(pitch+look.y*0.0035,-0.05,0.85)
+		var sens:float=[.65,1.0,1.45,1.9][cfg("sensitivity")]
+		yaw-=look.x*0.005*sens
+		pitch=clampf(pitch+look.y*0.0035*sens*(1 if cfg("invert")==0 else -1),-0.05,0.85)
 		camera_offset_timer=2.8
 	camera_offset_timer=maxf(0,camera_offset_timer-delta)
 	if Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_RIGHT):
 		if not is_instance_valid(current_car):
 			yaw+=delta*(1 if Input.is_physical_key_pressed(KEY_LEFT) else -1)*1.5
-	if is_instance_valid(current_car) and camera_offset_timer<=0.0:
+	if is_instance_valid(current_car) and camera_offset_timer<=0.0 and cfg("follow")==1:
 		yaw=lerp_angle(yaw,current_car.rotation.y,minf(delta*3.1,1.0))
 	update_camera(delta)
 	var near_car = nearest_car()
@@ -240,7 +331,7 @@ func _process(delta: float) -> void:
 			district_changed.emit(area)
 	if focus_position().y < -8.0: reset_spawn()
 	auto_save+=delta
-	if auto_save>12.0 and not smoke_test:
+	if auto_save>12.0 and not smoke_test and cfg("autostore")==1:
 		auto_save=0
 		save_progress()
 
@@ -263,7 +354,7 @@ func _physics_process(_delta: float) -> void:
 
 func update_camera(delta: float) -> void:
 	var in_car := current_car!=null
-	var distance := (6.7 if in_car else 3.9) if camera_mode==0 else (10.4 if in_car else 6.5)
+	var distance:float = ((6.7 if in_car else 3.3) if camera_mode==0 else (10.4 if in_car else 6.0))*[.82,1.,1.2][cfg("camdistance")]
 	if interiors!=null and interiors.active_index>=0:distance=minf(distance,2.4)
 	var height := (1.2 if in_car else 1.35)
 	if camera_mode==2:
@@ -352,12 +443,51 @@ func exit_vehicle() -> bool:
 	return true
 
 func action(key: String) -> void:
+	if key.begins_with("setting:"):
+		var bits:=key.split(":")
+		if bits.size()==3:
+			settings.change(bits[1],int(bits[2]))
+			apply_settings()
+		return
+	if key.begins_with("tab:"):
+		hud.settings_section=int(key.split(":")[1])
+		hud.settings_page=0
+		return
+	if key.begins_with("visit:"):
+		visit_street(int(key.split(":")[1]))
+		return
 	match key:
+		"settings":
+			hud.settings_open=true
+			hud.streets_open=false
+		"streets":
+			hud.streets_open=true
+			hud.settings_open=false
+		"backmenu":
+			hud.settings_open=false
+			hud.streets_open=false
+		"street_next":
+			hud.street_page=mini(hud.street_page+1,maxi(0,ceili(city.public_anchors.size()/10.0)-1))
+		"street_prev":
+			hud.street_page=maxi(0,hud.street_page-1)
+		"defaults":
+			settings.reset()
+			apply_settings()
+		"save":
+			save_progress()
+			hud.notify("Voortgang opgeslagen")
+		"time_next":
+			atmosphere.advance_time(1.0)
+		"time_prev":
+			atmosphere.advance_time(-1.0)
 		"pause":
 			if map_open:
 				map_open=false
 				paused=false
 			else: paused=not paused
+			if not paused:
+				hud.settings_open=false
+				hud.streets_open=false
 			refresh_pause()
 		"map":
 			map_open=not map_open
@@ -393,7 +523,7 @@ func action(key: String) -> void:
 			if current_car!=null:current_car.indicator=([-1,0,1].find(current_car.indicator)+1)%3-1
 		"quality":
 			quality=(quality+1)%3
-			apply_graphics()
+			apply_preset()
 			save_progress()
 		"reset":
 			reset_spawn()
@@ -439,7 +569,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 func save_progress() -> void:
 	if not is_instance_valid(player) or smoke_test or not ready_to_play:return
 	var p:Vector3=interiors.map_position() if is_instance_valid(interiors) else focus_position()
-	var data := {"version":7,"position":[p.x,p.y,p.z],"yaw":yaw,"heading":focus_heading(),"evening":evening,"quality":quality,"vehicle":cars.find(current_car) if current_car!=null else -1,"clock":atmosphere.clock,"weather":atmosphere.weather,"visited":interiors.visited,"outfit":interiors.outfit,"actions_done":interiors.actions_done,"stamina":player.stamina,"vehicle_stats":vehicle_stats()}
+	var data := {"version":8,"position":[p.x,p.y,p.z],"yaw":yaw,"heading":focus_heading(),"evening":evening,"quality":quality,"vehicle":cars.find(current_car) if current_car!=null else -1,"clock":atmosphere.clock,"weather":atmosphere.weather,"visited":interiors.visited,"outfit":interiors.outfit,"actions_done":interiors.actions_done,"stamina":player.stamina,"vehicle_stats":vehicle_stats()}
 	var f := FileAccess.open(SAVE_PATH+".tmp",FileAccess.WRITE)
 	if f==null: return
 	f.store_string(JSON.stringify(data))
@@ -449,7 +579,7 @@ func save_progress() -> void:
 func load_progress() -> void:
 	if not FileAccess.file_exists(SAVE_PATH): return
 	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	if not data is Dictionary or data.get("version",0)!=7: return
+	if not data is Dictionary or data.get("version",0)!=8: return
 	var pos = data.get("position",[])
 	if not pos is Array or pos.size()!=3: return
 	var p := Vector3(float(pos[0]),float(pos[1]),float(pos[2]))
@@ -498,6 +628,21 @@ func run_smoke_test() -> void:
 	assert(city.collision_count>=90,"geographic collisions")
 	assert(city.building_count==2554 and city.playable_area==711554)
 	assert(city.map_texture!=null)
+	assert(city.public_anchors.size()>=70,"most geographic streets have a tested physical anchor")
+	assert(city.hd_surfaces.size()>70,"street-specific material bindings")
+	assert(street_hd.data_bytes>=1000000000,"1 GB useful material data")
+	var set_id:int=city.street_id(city.spawn)
+	var texture_test:Dictionary=street_hd.load_set(set_id,512)
+	assert(not texture_test.is_empty(),"exportable streaming images")
+	street_hd.requested_id=set_id
+	street_hd.apply_set(texture_test)
+	assert(street_hd.active_id==set_id and street_hd.materials.size()>0)
+	street_hd.clear_active()
+	action("setting:fps:1")
+	assert(Engine.max_fps==90)
+	settings.reset()
+	apply_settings()
+	print("V8 PASS ",city.public_anchors.size()," street anchors; ",city.connected_area," connected m2; ",street_hd.data_bytes," bytes unique materials")
 	assert(cars.size()>40 and pedestrians.size()>50)
 	assert(interiors.locations.size()==6,"six facade-matched rooms")
 	assert(interiors.locations[0].outside.distance_to(city.spawn)<85,"accessible cafe close to marketplace")

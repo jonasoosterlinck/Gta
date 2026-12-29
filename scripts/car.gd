@@ -42,6 +42,8 @@ var rider_animation:AnimationPlayer
 var traffic_state := "Rijdt"
 var horn_player:AudioStreamPlayer3D
 var parked := true
+var density_on:=true
+var engine_volume_offset:=0.0
 var vehicle_length:=4.0
 
 func setup(color: Color, traffic: bool = false, profile: int = 0) -> void:
@@ -328,7 +330,18 @@ func set_lights(on:bool)->void:
 	for l in headlights:l.visible=on and controlled
 	for n in head_lamps:n.material_override=M.surface("light" if on else "glass",Color("#e9e9cf"),false)
 
+func set_density(on:bool)->void:
+	if parked or controlled:return
+	density_on=on
+	visible=on
+	collision_layer=4 if on else 0
+	collision_mask=1|4|8|2 if on else 0
+	if not on:
+		speed=0
+		if engine:engine.stop()
+
 func _physics_process(delta:float)->void:
+	if not density_on and not controlled:return
 	var game:=get_parent()
 	detail_timer-=delta
 	if detail_timer<=0.0:
@@ -342,7 +355,7 @@ func _physics_process(delta:float)->void:
 			if audible and DisplayServer.get_name()!="headless":
 				if not engine.playing:engine.play()
 				engine.pitch_scale=.75+absf(speed)*.085
-				engine.volume_db=-27
+				engine.volume_db=-27+engine_volume_offset
 			elif engine.playing:engine.stop()
 		if not near and not controlled and not route.is_empty():return
 	if not model.visible and not controlled:return
@@ -392,7 +405,9 @@ func _physics_process(delta:float)->void:
 	else:speed=move_toward(speed,0,delta*6)
 	gear=-1 if speed<-.3 else (0 if absf(speed)<.5 else clampi(ceili(speed/5.5),1,6))
 	rpm=lerpf(rpm,950.0+absf(speed)*160.0/maxf(1,absf(gear))+(800.0*throttle),minf(delta*5,1.0))
-	if controlled and engine:engine.pitch_scale=clampf(rpm/1500.0,.62,2.7)
+	if controlled and engine:
+		engine.pitch_scale=clampf(rpm/1500.0,.62,2.7)
+		engine.volume_db=-19+engine_volume_offset
 	var forward:=-global_transform.basis.z
 	var desired:=forward*speed
 	lateral=lateral.lerp(desired,minf(delta*(4.0 if handbrake else 12.0)*grip,1.0))

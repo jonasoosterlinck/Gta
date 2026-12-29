@@ -4,3 +4,9 @@ Digitaal Vlaanderen — Grootschalig Referentiebestand (GRB), Digitaal Hoogtemod
 OpenStreetMap contributors — street names / landmarks, ODbL: https://www.openstreetmap.org/copyright
 The source geometry and procedurally authored building detail are preserved from the approved V3 visual source. Approximate architectural details, not surveyed façade scans.
 MakeHuman Community — base.obj and default_weights.mhw are CC0 assets: https://github.com/makehumancommunity/makehuman ; original clothing/gait generation in tools/build_people.py.
+
+## V8 street-specific assets
+- Street ownership and public-space classification are authored approximations using the surveyed geometry; not official surveyed curb widths. City of Aalst car-free sector reference: https://aalst.be/sites/default/files/2023-08/aanvullend_blijvend_politiereglement_autovrij_gebied.pdf
+- Architectural descriptions: Agentschap Onroerend Erfgoed (Molenstraat, Nieuwstraat, Kattestraat, Keizersplein, Beurs van Amsterdam), https://inventaris.onroerenderfgoed.be. Utopia and Hotel van Langenhove coordinate references: OpenStreetMap contributors via Mapcarta; 't Gasthuys OSM way 114380861; Beurs object coordinates Wikimedia Commons, Johan Allard. No photos copied into the game.
+- MakeHuman CC0 adult male/female targets from makehumancommunity/makehuman, target file CC0 headers preserved, original jacket and denim textures and gait.
+- 103 distinct physically based street material sets, each containing color, normal and roughness/ambient occlusion maps. Textures are used at runtime via street-specific surface bindings and lazy loading.

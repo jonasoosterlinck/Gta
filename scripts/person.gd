@@ -1,6 +1,11 @@
 extends CharacterBody3D
 const CITIZEN = "res://assets/people/citizen.glb"
 var model: Node3D
+var gait_rate:=1.0
+var pace_multiplier:=1.0
+var run_multiplier:=1.0
+var footstep_volume:=0.0
+var density_on:=true
 var animation_player: AnimationPlayer
 var animation_state := ""
 var move_input := Vector2.ZERO
@@ -46,10 +51,12 @@ func setup(is_player: bool, shirt: Color, trousers: Color, skin: Color) -> void:
 	add_child(cs)
 	model=Node3D.new()
 	add_child(model)
-	var human:Node3D=load(CITIZEN).instantiate()
+	var female:=not controlled and (randi()%3==0)
+	var path:= "res://assets/people/citizen_female.glb" if female else CITIZEN
+	var human:Node3D=load(path).instantiate()
 	model.add_child(human)
 	if not controlled:
-		var scale_:=randf_range(0.94,1.06)
+		var scale_:=randf_range(0.91,1.04)*(0.94 if female else 1.0)
 		human.scale=Vector3(scale_*randf_range(0.92,1.06),scale_,scale_)
 	phase_offset=randf()
 	next_activity=4.0+phase_offset*18.0
@@ -87,9 +94,10 @@ func play_clip(clip:String,rate:float)->void:
 	if animation_state!=clip:
 		animation_state=clip
 		if is_instance_valid(phone):phone.visible=clip=="Phone"
-		animation_player.play(clip,0.18)
+		animation_player.play(clip,0.25)
 		if not controlled and clip=="Walk": animation_player.seek(phase_offset*animation_player.get_animation(clip).length)
-	animation_player.speed_scale=rate
+	gait_rate=lerpf(gait_rate,rate,.15)
+	animation_player.speed_scale=gait_rate
 
 func set_active(on: bool) -> void:
 	active=on
@@ -104,7 +112,7 @@ func set_active(on: bool) -> void:
 		else: animation_player.pause()
 
 func _physics_process(delta:float)->void:
-	if not active: return
+	if not active or not density_on: return
 	if not controlled:
 		distance_check-=delta
 		if distance_check<=0:
@@ -138,7 +146,7 @@ func _physics_process(delta:float)->void:
 		if stamina<2.5:exhausted=true
 		if stamina>24:exhausted=false
 		var running:=sprint and not exhausted and move_input.length()>.15
-		speed=4.3 if running else 1.75
+		speed=4.15*run_multiplier if running else 1.42*pace_multiplier
 		stamina=clampf(stamina+(-11.0 if running else 6.5)*delta,0,100)
 		if jump_requested and is_on_floor(): velocity.y=4.8
 		jump_requested=false
@@ -155,12 +163,20 @@ func _physics_process(delta:float)->void:
 		# Yield to passing vehicles rather than clipping through them.
 		var ray:=PhysicsRayQueryParameters3D.create(position+Vector3.UP*.75,position+Vector3.UP*.75+target*1.8,4)
 		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():target=Vector3.ZERO
+		# Gentle avoidance of other pedestrians, giving space instead of walking through bodies.
+		if target.length()>.1:
+			var side:=Vector3(-target.z,0,target.x)
+			var bodyray:=PhysicsRayQueryParameters3D.create(position+Vector3.UP*.8,position+Vector3.UP*.8+target*1.25,2|8,[get_rid()])
+			if not get_world_3d().direct_space_state.intersect_ray(bodyray).is_empty():
+				var avoid:=PhysicsRayQueryParameters3D.create(position+Vector3.UP*.8,position+Vector3.UP*.8+side*.8,1|4|8,[get_rid()])
+				if get_world_3d().direct_space_state.intersect_ray(avoid).is_empty():target=(target+side*.48).normalized()
+				else:target*=.25
 	target=target.limit_length()
-	velocity.x=move_toward(velocity.x,target.x*speed,delta*8.0)
-	velocity.z=move_toward(velocity.z,target.z*speed,delta*8.0)
+	velocity.x=move_toward(velocity.x,target.x*speed,delta*4.8)
+	velocity.z=move_toward(velocity.z,target.z*speed,delta*4.8)
 	if not is_on_floor(): velocity.y-=16.0*delta
 	elif velocity.y<0: velocity.y=0
-	if target.length()>0.05: model.rotation.y=lerp_angle(model.rotation.y,atan2(-target.x,-target.z),minf(delta*8.0,1.0))
+	if target.length()>0.05: model.rotation.y=lerp_angle(model.rotation.y,atan2(-target.x,-target.z),minf(delta*5.2,1.0))
 	var before:=position
 	move_and_slide()
 	var planar:=Vector2(position.x-before.x,position.z-before.z).length()/maxf(delta,0.001)
@@ -173,15 +189,23 @@ func _physics_process(delta:float)->void:
 	if controlled and is_instance_valid(step_audio):
 		step_timer-=delta
 		if planar>.24 and is_on_floor() and step_timer<=0:
-			step_timer=.40 if planar>2.65 else .61
+			step_timer=0.46/maxf(.55,gait_rate) if planar<2.6 else .35/maxf(.70,gait_rate)
 			step_audio.pitch_scale=randf_range(.86,1.08)
-			step_audio.volume_db=-17.0 if planar>2.65 else -22.0
+			step_audio.volume_db=(-17.0 if planar>2.65 else -22.0)+footstep_volume
 			if DisplayServer.get_name()!="headless":step_audio.play()
 	if controlled and not is_on_floor():play_clip("Jump",.9)
 	elif not controlled and activity_time>0:play_clip(activity,.94+phase_offset*.12)
 	elif planar<0.12: play_clip("Idle",0.9+phase_offset*0.18)
-	elif planar>2.65: play_clip("Run",clampf(planar/3.5,0.7,1.25))
-	else: play_clip("Walk",clampf(planar/1.30,0.45,1.5))
+	elif planar>2.50: play_clip("Run",clampf(planar/3.1,0.7,1.5))
+	else: play_clip("Walk",clampf(planar/1.10,0.35,1.65))
+
+func set_density(on:bool)->void:
+	if controlled:return
+	density_on=on
+	visible=on
+	collision_layer=8 if on and not seated else 0
+	collision_mask=1|4|2 if on and not seated else 0
+	if not on:velocity=Vector3.ZERO
 
 func change_outfit(index:int)->void:
 	var color:Color=variant_palette[posmod(index,variant_palette.size())]

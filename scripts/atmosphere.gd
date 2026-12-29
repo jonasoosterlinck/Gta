@@ -108,25 +108,27 @@ func apply()->void:
 	game.city.set_night(1.0-daylight)
 	game.environment.fog_density=.0010+cloud*.004
 	game.environment.fog_light_color=Color("#33425b").lerp(Color("#b4c4cb"),daylight)
-	game.environment.fog_enabled=not interior
+	game.environment.fog_enabled=not interior and game.cfg("fog")==1
 	game.environment.tonemap_exposure=1.08 if daylight>.35 else 1.20
+	game.environment.tonemap_exposure*=[.85,1.,1.15,1.30][game.cfg("brightness")]
 	if interior:
 		game.environment.ambient_light_color=Color("#ded5c7")
 		game.environment.ambient_light_energy=.68
 		game.sun.light_energy=0.0
 		game.environment.tonemap_exposure=1.0
 	rain.visible=weather==2 and not interior
-	rain.multimesh.visible_instance_count=[100,240,420][game.quality]
+	rain.multimesh.visible_instance_count=[100,240,420][game.cfg("rain")]
+	audio_rain.volume_db=-27+[-70.,-10.,0.,5.][game.cfg("weatheraudio")]
 	if rain.visible and not audio_rain.playing and DisplayServer.get_name()!="headless":audio_rain.play()
 	elif not rain.visible:audio_rain.stop()
 
 func _process(delta:float)->void:
 	if not is_instance_valid(game) or game.paused or game.map_open:return
-	clock=fposmod(clock+delta/105.0,24)
+	if game.cfg("clockrun")==1:clock=fposmod(clock+delta/[210.,105.,45.][game.cfg("timespeed")],24)
 	weather_timer+=delta
 	if weather_timer>105.0:
 		weather_timer=0
-		if randf()<.28: cycle_weather()
+		if game.cfg("autoweather")==1 and randf()<.28: cycle_weather()
 	wetness=move_toward(wetness,1.0 if weather==2 else 0.0,delta*.11)
 	light_timer-=delta
 	if light_timer<=0:
@@ -138,7 +140,7 @@ func _process(delta:float)->void:
 		sorted.sort_custom(func(a,b):return a.distance_squared_to(focus)<b.distance_squared_to(focus))
 		for i in light_pool.size():
 			var l:=light_pool[i]
-			l.visible=is_dark() and not interior and i<[2,5,8][game.quality] and i<sorted.size() and sorted[i].distance_to(focus)<75
+			l.visible=game.cfg("lights")==1 and is_dark() and not interior and i<[2,5,8][game.quality] and i<sorted.size() and sorted[i].distance_to(focus)<75
 			if l.visible:l.global_position=sorted[i]
 		local_light.visible=interior
 		if interior:local_light.global_position=game.player.position+Vector3.UP*2.7

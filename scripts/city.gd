@@ -24,6 +24,13 @@ var detail_nodes: Array[GeometryInstance3D] = []
 var lamp_positions: Array[Vector3] = []
 var wet_materials: Dictionary = {}
 var window_materials: Dictionary = {}
+var hd_surfaces:Dictionary={}
+var street_profiles:Array=[]
+var profile_by_name:Dictionary={}
+var public_anchors:Array=[]
+var v8_routes:Array=[]
+var heritage:Array=[]
+var connected_area:=0
 var last_night := -1.0
 var terrace_positions: Array[Vector3] = []
 var last_wetness := -1.0
@@ -70,6 +77,14 @@ func build() -> void:
 
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/world.json"))
 	spawn=v3(data.spawn)
+	street_profiles=data.get("v8_profiles",[])
+	heritage=data.get("v8_heritage",[])
+	connected_area=int(data.get("v8_connected_m2",0))
+	for e in street_profiles:profile_by_name[e.name]=int(e.id)
+	for e in data.get("v8_routes",[]):
+		var points:Array=[]
+		for q in e.points:points.append(v3(q))
+		if points.size()>3:v8_routes.append(points)
 	building_count=int(data.building_count)
 	playable_area=int(data.playable_area)
 	map_texture=load("res://assets/world/map.png")
@@ -130,9 +145,19 @@ func inspect_tile(n:Node) -> void:
 		if n.mesh!=null:
 			for i in n.mesh.get_surface_count():
 				var mat:Material=n.mesh.surface_get_material(i)
+				if mat is StandardMaterial3D:
+					var ident:=str(mat.resource_name)
+					if ident.begins_with("street_") and "__" in ident:
+						var parts:=ident.split("__")
+						var id:=int(parts[0].trim_prefix("street_"))
+						var key:=str(parts[1])
+						var slots:Dictionary=preload("res://scripts/street_hd.gd").SLOTS
+						if slots.has(key):
+							if not hd_surfaces.has(id):hd_surfaces[id]=[]
+							hd_surfaces[id].append({"node":n,"surface":i,"base":mat,"label":key,"slot":slots[key]})
 				if mat is StandardMaterial3D and ("window_dark" in str(mat.resource_name).to_lower() or "shop_glass" in str(mat.resource_name).to_lower()):
 					window_materials[mat]=true
-				if mat is StandardMaterial3D and (("cobble" in str(mat.resource_name).to_lower()) or ("asphalt" in str(mat.resource_name).to_lower()) or ("terrain" in str(mat.resource_name).to_lower())):
+				if mat is StandardMaterial3D and (("cobble" in str(mat.resource_name).to_lower()) or ("asphalt" in str(mat.resource_name).to_lower()) or ("terrain" in str(mat.resource_name).to_lower()) or ("sidewalk" in str(mat.resource_name).to_lower()) or ("plaza" in str(mat.resource_name).to_lower()) or ("shared" in str(mat.resource_name).to_lower())):
 					wet_materials[mat]=mat.roughness
 		if "ollision" in str(n.name):
 			n.create_trimesh_collision()
@@ -166,6 +191,34 @@ func street_name(p:Vector3)->String:
 				best=a.name
 	return best
 
+func street_id(p:Vector3)->int:
+	return int(profile_by_name.get(street_name(p),0))
+
+func validate_public_anchors()->void:
+	public_anchors.clear()
+	var state:=get_world_3d().direct_space_state
+	var shape:=CapsuleShape3D.new()
+	shape.radius=.29
+	shape.height=1.72
+	for row in street_profiles:
+		if row.status!="connected":continue
+		var candidates:Array=[row.anchor]+row.alternatives
+		for a in candidates:
+			if not a is Array:continue
+			var pos:=v3(a)
+			var ground:=state.intersect_ray(PhysicsRayQueryParameters3D.create(pos+Vector3.UP*2.7,pos-Vector3.UP*3.0,1))
+			if ground.is_empty() or ground.normal.y<.65 or absf(ground.position.y-pos.y)>1.65:continue
+			pos.y=ground.position.y+.09
+			var query:=PhysicsShapeQueryParameters3D.new()
+			query.shape=shape
+			query.transform=Transform3D(Basis.IDENTITY,pos+Vector3.UP*.94)
+			query.collision_mask=1|4
+			if not state.intersect_shape(query,1).is_empty():continue
+			public_anchors.append({"name":row.name,"p":pos,"id":int(row.id),"buildings":int(row.building_parts)})
+			print("V8 REACH ",row.name," ",pos)
+			break
+	print("V8 RUNTIME ANCHORS ",public_anchors.size(),"/",street_profiles.filter(func(e):return e.status=="connected").size(),"; HD groups ",hd_surfaces.size())
+	
 func tree_background(p:Vector3,h:float)->void:
 	piece("cylinder",p+Vector3.UP*h*0.30,Vector3(0.25,h*0.6,0.25),Color("#6c5744"),0,"bark")
 	for i in range(4):

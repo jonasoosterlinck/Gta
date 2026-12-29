@@ -1,7 +1,7 @@
 """CC0 MakeHuman anatomically shaped base mesh, simplified skin weights and original clothing/gait.
 Source mesh and original skin weights: MakeHuman community, CC0.
 The exported character has full clothing; helper and joint meshes aren't exported."""
-import json,io,zipfile,math,struct,collections
+import json,io,zipfile,math,struct,collections,sys
 from pathlib import Path
 import numpy as np
 ROOT=Path(__file__).resolve().parent.parent;S=ROOT/'assets/people_source';OUT=ROOT/'assets/people';OUT.mkdir(exist_ok=True)
@@ -18,7 +18,15 @@ for l in lines:
  elif a[0]=='vt':vt.append([float(c) for c in a[1:3]])
  elif a[0]=='g':grp=a[1]
  elif a[0]=='f':fs[grp].append([(int(c.split('/')[0])-1,int(c.split('/')[1])-1 if len(c.split('/'))>1 and c.split('/')[1] else 0) for c in a[1:]])
-vs=np.array(vs);vt=np.array(vt);bodyids=sorted(set(v for f in fs['body'] for v,t in f));base=vs[bodyids,1].min();scale=1.78/(vs[bodyids,1].max()-base)
+sex=sys.argv[1] if len(sys.argv)>1 else 'male'
+vs=np.array(vs);vt=np.array(vt)
+# Genuine CC0 MakeHuman male/female adult shape morph, including matching anatomical joint helpers.
+target=S/(sex+'.target')
+if target.exists():
+ for line in target.read_text().splitlines():
+  a=line.split()
+  if len(a)==4 and a[0].isdigit():vs[int(a[0])]+=np.array([float(c) for c in a[1:]])
+bodyids=sorted(set(v for f in fs['body'] for v,t in f));base=vs[bodyids,1].min();scale=1.80/(vs[bodyids,1].max()-base)
 V=vs*[-scale,scale,-scale];V[:,1]-=base*scale
 def jpos(g):return V[list(set(v for f in fs[g] for v,t in f))].mean(0)
 names=['Root','Pelvis','Waist','Chest','Neck','Head'];parents=[-1,0,1,2,3,4];J=[np.zeros(3),jpos('joint-pelvis'),jpos('joint-spine-4'),jpos('joint-spine-1'),jpos('joint-neck'),jpos('joint-head')]
@@ -59,6 +67,7 @@ N/=np.maximum(np.linalg.norm(N,axis=1)[:,None],1e-10)
 # Full garments. Classify by authored garment boundaries and joint weights, not exposed body.
 def cat(p,w):
  x,y,z=p
+ y*=1.78/1.80
  if y<.035:return 'Sole'
  if y<.135:return 'Shoes'
  if y>1.505:
@@ -70,12 +79,18 @@ def cat(p,w):
  return 'Jacket'
 vs2=V.copy()
 for i in bodyids:
- k=cat(V[i],W[i]);off={'Skin':.0,'Hair':.011,'Shoes':.025,'Sole':.020,'Trousers':.030,'Jacket':.035,'Collar':.025}[k];vs2[i]+=N[i]*off
+ k=cat(V[i],W[i]);off={'Skin':.0,'Hair':.011,'Shoes':.025,'Sole':.020,'Trousers':.021,'Jacket':.027,'Collar':.025}[k];vs2[i]+=N[i]*off
  x,y,z=V[i]
  # A jacket has room around the chest and waist; cloth bridges surface grooves.
  if k=='Jacket' and abs(x)<.19 and .98<y<1.42 and z<-.035:
   blend=max(0,1-(abs(y-1.22)/.23)**2)*max(0,1-(abs(x)/.19)**2)
-  vs2[i,2]-=.025*blend*max(0,1-abs(x)/.10)
+  vs2[i,2]-=.016*blend*max(0,1-abs(x)/.10)
+ if k in ('Jacket','Trousers'):
+  # Fine seam/cloth fold relief at joints, never the shape of skin.
+  fold=.0035*math.sin(y*63+z*18+x*12)*(.45+.55*math.exp(-((y-.53)/.22)**2))
+  vs2[i]+=N[i]*fold
+ if k=='Hair':
+  vs2[i]+=N[i]*(.005+.004*math.sin(x*110+z*45)*math.sin(y*50))
  if k in ('Shoes','Sole'):
   # Rounded toe box and outsole instead of individual toes.
   if z<-.045:
@@ -169,12 +184,15 @@ def acc(a,typ,component=5126,target=None,limits=False):
  access.append(a0);return len(access)-1
 def srgb(h):
  a=[int(h[i:i+2],16)/255 for i in [0,2,4]];return [x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in a]+[1.]
-colors={'Jacket':'414e59','Trousers':'344552','Shoes':'454644','Sole':'bbb5a2','Collar':'29323c','Zip':'9b9b93','Pocket':'384858','Hair':'443526','Skin':'c79b7e','EyeWhite':'e0dfd7','Iris':'394c48'}
+colors={'Jacket':'293644','Trousers':'35404c','Shoes':'454644','Sole':'d2c8b7','Collar':'29323c','Zip':'9b9b93','Pocket':'384858','Hair':'443526','Skin':'c79b7e','EyeWhite':'e0dfd7','Iris':'394c48'}
 mats=[];prims=[];tris=0
 for name,b in batches.items():
  v=np.asarray(b['v'],dtype='<f4');n=np.asarray(b['n'],dtype='<f4');uv=np.asarray(b['uv'],dtype='<f4');ji=np.asarray(b['joint'],dtype='<u2');w=np.asarray(b['w'],dtype='<f4');f=np.asarray(b['f'],dtype='<u2').ravel()
  mat={'name':name,'pbrMetallicRoughness':{'baseColorFactor':srgb(colors[name]),'roughnessFactor':.64 if name=='Skin' else .83,'metallicFactor':0},'doubleSided':True}
- if name in ('Jacket','Trousers','Collar','Pocket'):mat['pbrMetallicRoughness']['baseColorTexture']={'index':0};mat['normalTexture']={'index':1,'scale':.28}
+ if name in ('Jacket','Collar','Pocket'):mat['pbrMetallicRoughness']['baseColorTexture']={'index':0};mat['normalTexture']={'index':1,'scale':.28}
+ elif name=='Trousers':mat['pbrMetallicRoughness']['baseColorTexture']={'index':2};mat['normalTexture']={'index':3,'scale':.30}
+ elif name=='Skin':mat['pbrMetallicRoughness']['baseColorTexture']={'index':4};mat['pbrMetallicRoughness']['roughnessFactor']=.67
+ elif name=='Hair':mat['pbrMetallicRoughness']['baseColorTexture']={'index':5};mat['pbrMetallicRoughness']['roughnessFactor']=.72
  elif name in ('Shoes','Sole'):mat['pbrMetallicRoughness']['roughnessFactor']=.78
  if name in ('EyeWhite','Iris'):mat['pbrMetallicRoughness']['roughnessFactor']=.28
  mid=len(mats);mats.append(mat)
@@ -205,16 +223,16 @@ def align(a,b):
 def qvec(q,v):return qmul(qmul(q,np.r_[v,0]),qi(q))[:3]
 I=np.array([0.,0.,0.,1.])
 animations=[]
-for clip,length,step,stance,amp in [('Idle',2.4,.0,.63,0.),('Walk',1.03,.39,.60,1.),('Run',.74,.50,.46,1.0),('Phone',3.4,0.,.63,0.),('Talk',2.8,0.,.63,0.),('Sit',3.0,0.,.63,0.),('Pedal',1.0,0.,.63,0.),('Jump',.85,0.,.63,0.)]:
+for clip,length,step,stance,amp in [('Idle',2.4,.0,.63,0.),('Walk',1.08,.365,.63,1.),('Run',.76,.49,.48,1.0),('Phone',3.4,0.,.63,0.),('Talk',2.8,0.,.63,0.),('Sit',3.0,0.,.63,0.),('Pedal',1.0,0.,.63,0.),('Jump',.85,0.,.63,0.)]:
  frames=33;ts=np.linspace(0,length,frames,dtype='<f4');ti=acc(ts,'SCALAR',limits=True);local={n:[] for n in names};hips=[]
  for it,t in enumerate(ts):
   c=t/length;ss=math.sin(2*math.pi*c);cc=math.cos(2*math.pi*c)
   running=clip=='Run';idle=clip not in ('Walk','Run');seated=clip in ('Sit','Pedal')
-  bob=(-.014 if idle else (-.070 if running else -.037)) + (.004 if idle else .019 if not running else .045)*(1-math.cos(4*math.pi*c))/2
-  hip_t=J[1]-J[0]+np.array([.008*ss*(not idle),bob,0]);
+  bob=(-.003 if idle else (-.033 if running else -.013)) + (.006 if idle else .022 if not running else .045)*(1-math.cos(4*math.pi*c))/2
+  hip_t=J[1]-J[0]+np.array([.011*ss*(not idle),bob,0]);
   if seated:hip_t[1]-=.43 if clip=='Sit' else .17
   hips.append(hip_t)
-  global_q=[I.copy() for n in names];global_q[1]=qrot([0,1,0],.024*ss*amp);global_q[2]=qrot([1,0,0],.02 if not running else -.13);global_q[3]=qmul(qrot([0,1,0],-.04*ss*amp),qrot([1,0,0],-.025 if idle else -.05 if not running else -.17));global_q[4]=qrot([0,0,1],.012*ss);global_q[5]=qrot([0,1,0],.022*ss)
+  global_q=[I.copy() for n in names];global_q[1]=qmul(qrot([0,1,0],.045*ss*amp),qrot([0,0,1],.015*cc*amp));global_q[2]=qrot([1,0,0],.02 if not running else -.13);global_q[3]=qmul(qrot([0,1,0],-.067*ss*amp),qrot([1,0,0],-.008 if idle else -.025 if not running else -.14));global_q[4]=qrot([0,0,1],.012*ss);global_q[5]=qrot([0,1,0],.022*ss)
   # Compute world centers after torso motion using actual skin rest skeletal offsets.
   world=[J[0].copy(),hip_t.copy()]
   for k in range(2,len(J)):
@@ -222,12 +240,12 @@ for clip,length,step,stance,amp in [('Idle',2.4,.0,.63,0.),('Walk',1.03,.39,.60,
   for si,side in enumerate(('L','R')):
    th,ca,ft,ua,fa,ha=[id_[side+n] for n in ('Thigh','Calf','Foot','UpperArm','ForeArm','Hand')]
    phase=(c+si*.5)%1;sign=np.sign(J[th,0]);L1=np.linalg.norm(J[ca]-J[th]);L2=np.linalg.norm(J[ft]-J[ca]);hip=world[th]
-   if idle:zz=(-.035 if si==0 else .015);lift=0.;pitch=0.
+   if idle:zz=(-.015 if si==0 else .015);lift=0.;pitch=0.
    elif phase<stance:
     q=phase/stance;zz=-step+2*step*q;lift=0.;pitch=.17*(1-q)-.26*max(0,(q-.75)/.25)
    else:
-    q=(phase-stance)/(1-stance);ease=q*q*(3-2*q);zz=step-2*step*ease;lift=(.24 if running else .115)*math.sin(math.pi*q);pitch=-.19*math.sin(math.pi*q)+.17*q
-   ankle=np.array([sign*.105,J[ft,1]+lift,zz+J[ft,2]])
+    q=(phase-stance)/(1-stance);ease=q*q*(3-2*q);zz=step-2*step*ease;lift=(.22 if running else .084)*math.sin(math.pi*q);pitch=-.19*math.sin(math.pi*q)+.17*q
+   ankle=np.array([J[ft,0]*1.02,J[ft,1]+lift+.008,zz+J[ft,2]])
    if clip=='Sit':ankle=np.array([sign*.125,J[ft,1]+.01,-.40])
    if clip=='Pedal':ankle=np.array([sign*.14,.38+.155*math.sin(2*math.pi*phase),-.05+.17*math.cos(2*math.pi*phase)])
    if clip=='Jump':ankle[1]+=.14*math.sin(math.pi*c);ankle[2]-=.08*math.sin(math.pi*c)
@@ -235,9 +253,9 @@ for clip,length,step,stance,amp in [('Idle',2.4,.0,.63,0.),('Walk',1.03,.39,.60,
    global_q[th]=align(J[ca]-J[th],knee-hip);global_q[ca]=align(J[ft]-J[ca],ankle-knee);global_q[ft]=qrot([1,0,0],pitch)
    # relaxed swing, opposed to the leg; shoulders lower from MakeHuman A-pose.
    L3=np.linalg.norm(J[fa]-J[ua]);L4=np.linalg.norm(J[ha]-J[fa]);shoulder=world[ua]
-   armz=(.11 if not running else .22)*math.cos(2*math.pi*(phase-.05))*amp
-   ve=np.array([np.sign(J[ua,0])*.055,-math.sqrt(max(.0001,L3*L3-.055**2-armz**2)),armz])
-   vf=np.array([np.sign(J[ua,0])*.010,-.065 if running else -L4*.95,-L4*.92 if running else -L4*.29])
+   armz=(.135 if not running else .22)*math.cos(2*math.pi*(phase-.05))*amp
+   ve=np.array([np.sign(J[ua,0])*.043,-math.sqrt(max(.0001,L3*L3-.043**2-armz**2)),armz])
+   vf=np.array([np.sign(J[ua,0])*.010,-.065 if running else -L4*.985,-L4*.92 if running else -L4*.15])
    if clip=='Phone' and si==1:
     ve=np.array([np.sign(J[ua,0])*.055,-L3*.77,-L3*.62]);vf=np.array([-np.sign(J[ua,0])*.07,L4*.94,-L4*.28]);global_q[5]=qrot([0,1,0],.08)
    elif clip=='Talk':
@@ -259,7 +277,7 @@ for clip,length,step,stance,amp in [('Idle',2.4,.0,.63,0.),('Walk',1.03,.39,.60,
   ar=np.asarray(local[n],dtype='<f4');ar[-1]=ar[0];o=acc(ar,'VEC4');sam=len(anim['samplers']);anim['samplers'].append({'input':ti,'output':o,'interpolation':'LINEAR'});anim['channels'].append({'sampler':sam,'target':{'node':k,'path':'rotation'}})
  hp=np.asarray(hips,dtype='<f4');hp[-1]=hp[0];o=acc(hp,'VEC3');sam=len(anim['samplers']);anim['samplers'].append({'input':ti,'output':o,'interpolation':'LINEAR'});anim['channels'].append({'sampler':sam,'target':{'node':1,'path':'translation'}})
  animations.append(anim)
-j={'asset':{'version':'2.0','generator':'Aalst District original garment and gait / MakeHuman CC0 mesh and weights'},'scene':0,'scenes':[{'nodes':[0,len(names)]}],'nodes':nodes,'meshes':[{'name':'DressedCharacter','primitives':prims}],'skins':[{'name':'HumanRig','inverseBindMatrices':ibacc,'skeleton':0,'joints':list(range(len(names)))}],'animations':animations,'materials':mats,'textures':[{'source':0,'sampler':0},{'source':1,'sampler':0}],'images':[{'uri':'../materials/fabric.jpg'},{'uri':'../materials/fabric_n.jpg'}],'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':10497,'wrapT':10497}],'buffers':[{'byteLength':len(buf)}],'bufferViews':views,'accessors':access}
+j={'asset':{'version':'2.0','generator':'Aalst District original garment and gait / MakeHuman CC0 mesh and weights'},'scene':0,'scenes':[{'nodes':[0,len(names)]}],'nodes':nodes,'meshes':[{'name':'DressedCharacter','primitives':prims}],'skins':[{'name':'HumanRig','inverseBindMatrices':ibacc,'skeleton':0,'joints':list(range(len(names)))}],'animations':animations,'materials':mats,'textures':[{'source':i,'sampler':0} for i in range(6)],'images':[{'uri':'../materials/'+n+'.jpg'} for n in ('fabric','fabric_n','denim','denim_n','skin','hair')],'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':10497,'wrapT':10497}],'buffers':[{'byteLength':len(buf)}],'bufferViews':views,'accessors':access}
 jj=json.dumps(j,separators=(',',':')).encode();jj+=b' '*((-len(jj))%4);buf.extend(b'\0'*((-len(buf))%4))
-(OUT/'citizen.glb').write_bytes(struct.pack('<III',0x46546c67,2,12+8+len(jj)+8+len(buf))+struct.pack('<II',len(jj),0x4e4f534a)+jj+struct.pack('<II',len(buf),0x004e4942)+buf)
+(OUT/('citizen.glb' if sex=='male' else 'citizen_female.glb')).write_bytes(struct.pack('<III',0x46546c67,2,12+8+len(jj)+8+len(buf))+struct.pack('<II',len(jj),0x4e4f534a)+jj+struct.pack('<II',len(buf),0x004e4942)+buf)
 print('CITIZEN',tris,'triangles',len(names),'bones',len(animations),'in-place animations')
