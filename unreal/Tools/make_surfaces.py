@@ -1,11 +1,11 @@
 """Original seamless material maps, physically inspired and not copied photographs."""
-import math,pathlib,numpy as np
+import math,os,pathlib,numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 out=pathlib.Path('unreal/Data/Surfaces');out.mkdir(parents=True,exist_ok=True)
-N=512;rng=np.random.default_rng(108)
+N=int(os.environ.get('AALST_SURFACE_SIZE','2048'));assert N in (512,1024,2048,4096);rng=np.random.default_rng(108)
 def grain(scale):
     a=Image.fromarray(np.uint8(rng.random((scale,scale))*255));return np.asarray(a.resize((N,N),Image.Resampling.BICUBIC),float)/255-.5
-large=grain(16);fine=grain(256);micro=grain(512)
+large=grain(16);fine=grain(N//2);micro=grain(N)
 def save(name,h):
     h=np.clip(h,0,1);a=np.uint8(np.clip(h*.8+.28,0,1)*255)
     Image.fromarray(np.repeat(a[:,:,None],3,axis=2)).save(out/(name+'.png'))
@@ -16,8 +16,8 @@ def blocks(name,cols,rows,rounded=False):
     im=Image.new('L',(N,N),65);d=ImageDraw.Draw(im);w=N/cols;h=N/rows
     for j in range(rows):
         for i in range(-1,cols+1):
-            x=i*w+(w*.5 if j%2 else 0);y=j*h;v=int(rng.integers(145,218));p=(int(x+2),int(y+2),int(x+w-2),int(y+h-2))
-            if rounded:d.rounded_rectangle(p,radius=5,fill=v)
+            x=i*w+(w*.5 if j%2 else 0);y=j*h;v=int(rng.integers(145,218));g=max(2,N//256);p=(int(x+g),int(y+g),int(x+w-g),int(y+h-g))
+            if rounded:d.rounded_rectangle(p,radius=max(5,N//102),fill=v)
             else:d.rectangle(p,fill=v)
     save(name,np.asarray(im,float)/255+fine*.045+micro*.07)
 save('grass',.6+large*.25+fine*.25+micro*.12)

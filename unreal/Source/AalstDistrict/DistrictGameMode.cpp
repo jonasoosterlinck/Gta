@@ -34,6 +34,8 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "HAL/PlatformMisc.h"
+#include "HAL/PlatformMemory.h"
+#include "HAL/FileManager.h"
 #include "Serialization/MemoryReader.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -75,7 +77,7 @@ void BindOptions(UInputComponent* Input,ADistrictGameMode* GM){
  Input->BindAction("Traffic",IE_Pressed,GM,&ADistrictGameMode::CycleTraffic);Input->BindAction("People",IE_Pressed,GM,&ADistrictGameMode::CyclePeople);
  Input->BindAction("GPS",IE_Pressed,GM,&ADistrictGameMode::CycleDestination);Input->BindAction("Save",IE_Pressed,GM,&ADistrictGameMode::SaveGame);
  Input->BindAction("Restore",IE_Pressed,GM,&ADistrictGameMode::RestoreGame);Input->BindAction("Photo",IE_Pressed,GM,&ADistrictGameMode::TogglePhoto);
- Input->BindAction("Screenshot",IE_Pressed,GM,&ADistrictGameMode::Screenshot);Input->BindAction("Menu",IE_Pressed,GM,&ADistrictGameMode::ToggleMenu);
+ Input->BindAction("Screenshot",IE_Pressed,GM,&ADistrictGameMode::Screenshot);Input->BindAction("Menu",IE_Pressed,GM,&ADistrictGameMode::ToggleMenu);Input->BindAction("Music",IE_Pressed,GM,&ADistrictGameMode::CycleMusic);
 }
 }
 ADistrictWalker::ADistrictWalker(){
@@ -228,7 +230,8 @@ void ADistrictCar::Leave(){
 ADistrictGameMode::ADistrictGameMode(){DefaultPawnClass=ADistrictWalker::StaticClass();HUDClass=ADistrictHUD::StaticClass();PrimaryActorTick.bCanEverTick=true;}
 void ADistrictGameMode::BeginPlay(){Super::BeginPlay();for(int i=0;i<UE_ARRAY_COUNT(Colors);i++)Materials.Add(Material(this,Colors[i],i));}
 void ADistrictGameMode::StartPlay(){
- Super::StartPlay();SmokeActive=FParse::Param(FCommandLine::Get(),TEXT("AalstSmoke"));if(Materials.IsEmpty())for(int i=0;i<UE_ARRAY_COUNT(Colors);i++)Materials.Add(Material(this,Colors[i],i));
+ Super::StartPlay();ProfileEnabled=FParse::Param(FCommandLine::Get(),TEXT("AalstProfile"));if(ProfileEnabled){IFileManager::Get().MakeDirectory(*(FPaths::ProjectSavedDir()/TEXT("Profiling")),true);FFileHelper::SaveStringToFile(TEXT("fps_avg,worst_frame_ms,process_ram_mib,loaded_tiles,quality\n"),*(FPaths::ProjectSavedDir()/TEXT("Profiling/aalst.csv")));}SmokeActive=FParse::Param(FCommandLine::Get(),TEXT("AalstSmoke"));if(Materials.IsEmpty())for(int i=0;i<UE_ARRAY_COUNT(Colors);i++)Materials.Add(Material(this,Colors[i],i));
+ if(!SmokeActive&&!FParse::Param(FCommandLine::Get(),TEXT("AalstDriveQA"))){if(auto* Track=LoadObject<USoundWave>(nullptr,TEXT("/Game/Audio/music_day.music_day"))){Music=UGameplayStatics::SpawnSound2D(this,Track,MusicLevel*.10f,1.f,0.f,nullptr,false,false);ApplyMusic();}else UE_LOG(LogTemp,Error,TEXT("Aalst soundtrack missing"));}
  Simulation=GetWorld()->SpawnActor<ADistrictSimulation>();FVector Center=Simulation?Simulation->SpawnPoint:FVector(-13000,4000,0);UpdateTiles(Center,2);
  auto* PC=UGameplayStatics::GetPlayerController(this,0);if(PC&&PC->GetPawn()){
   FHitResult H;if(GetWorld()->LineTraceSingleByChannel(H,Center+FVector(0,0,6000),Center-FVector(0,0,1000),ECC_Visibility))PC->GetPawn()->SetActorLocation(H.ImpactPoint+FVector(0,0,95),false);
@@ -258,8 +261,18 @@ void ADistrictGameMode::Tick(float Dt){
    FVector C=FVector(-13000,4000,0);UpdateTiles(C,2);FHitResult H;if(GetWorld()->LineTraceSingleByChannel(H,C+FVector(0,0,6000),C-FVector(0,0,1000),ECC_Visibility)){P->SetActorLocation(H.ImpactPoint+FVector(0,0,120),false);if(auto* V=Cast<ADistrictCar>(P))V->Chassis->SetPhysicsLinearVelocity(FVector::ZeroVector);}
   }
  }
- if(!PhotoPawn){Hour=FMath::Fmod(Hour+Dt/240.f,24.f);ApplyEnvironment();}if(SmokeActive)RunSmoke(Dt);if(DriveQAActive)RunDriveQA(Dt);
+ if(!PhotoPawn){Hour=FMath::Fmod(Hour+Dt/240.f,24.f);ApplyEnvironment();}if(SmokeActive)RunSmoke(Dt);if(DriveQAActive)RunDriveQA(Dt);if(ProfileEnabled)ProfileFrame(Dt);
 }
+void ADistrictGameMode::ProfileFrame(float Dt){
+ if(Dt<=0)return;ProfileSeconds+=Dt;ProfileFrames++;ProfileWorstMs=FMath::Max(ProfileWorstMs,Dt*1000.f);
+ if(ProfileSeconds<5.f)return;
+ const FPlatformMemoryStats Stats=FPlatformMemory::GetStats();
+ const FString Line=FString::Printf(TEXT("%.2f,%.2f,%.2f,%d,%d\n"),ProfileFrames/ProfileSeconds,ProfileWorstMs,double(Stats.UsedPhysical)/(1024.0*1024.0),Tiles.Num(),Preset);
+ FFileHelper::SaveStringToFile(Line,*(FPaths::ProjectSavedDir()/TEXT("Profiling/aalst.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,&IFileManager::Get(),FILEWRITE_Append);
+ UE_LOG(LogTemp,Display,TEXT("Aalst profile: %s"),*Line);ProfileSeconds=ProfileWorstMs=0;ProfileFrames=0;
+}
+void ADistrictGameMode::CycleMusic(){MusicLevel=(MusicLevel+1)%6;ApplyMusic();}
+void ADistrictGameMode::ApplyMusic(){if(Music)Music->SetVolumeMultiplier(MusicLevel*.10f);}
 void ADistrictGameMode::CyclePreset(){Preset=(Preset+1)%4;auto* S=GEngine->GetGameUserSettings();S->SetOverallScalabilityLevel(Preset);S->ApplySettings(false);S->SaveSettings();}
 void ADistrictGameMode::CycleWeather(){WeatherMode=(WeatherMode+1)%5;Wet=WeatherMode==2||WeatherMode==4;ApplyEnvironment();}
 void ADistrictGameMode::CycleTime(){Hour=FMath::Fmod(Hour+4.f,24.f);ApplyEnvironment();}
@@ -278,7 +291,7 @@ void ADistrictGameMode::ApplyEnvironment(){
 void ADistrictGameMode::SaveGame(){
  auto* P=UGameplayStatics::GetPlayerPawn(this,0);if(!P||PhotoPawn)return;
  auto* S=Cast<UDistrictSave>(UGameplayStatics::CreateSaveGameObject(UDistrictSave::StaticClass()));if(!S)return;
- S->Location=P->GetActorLocation();S->Rotation=P->GetActorRotation();S->Driving=P->IsA<ADistrictCar>();S->Hour=Hour;S->Weather=WeatherMode;S->Quality=Preset;S->Traffic=TrafficDensity;S->People=PeopleDensity;
+ S->Location=P->GetActorLocation();S->Rotation=P->GetActorRotation();S->Driving=P->IsA<ADistrictCar>();S->Hour=Hour;S->Weather=WeatherMode;S->Quality=Preset;S->Traffic=TrafficDensity;S->People=PeopleDensity;S->MusicLevel=MusicLevel;
  UGameplayStatics::SaveGameToSlot(S,TEXT("AalstDistrict"),0);
 }
 void ADistrictGameMode::RestoreGame(){
@@ -295,7 +308,7 @@ void ADistrictGameMode::RestoreGame(){
   V->Walker=nullptr;V->Gas=0;V->bBrake=true;W->SetActorHiddenInGame(false);W->SetActorEnableCollision(true);PC->Possess(W);P=W;
  }
  P->SetActorLocationAndRotation(H.ImpactPoint+FVector(0,0,P->IsA<ADistrictCar>()?100:94),S->Rotation,false);if(auto* V=Cast<ADistrictCar>(P)){V->Chassis->SetPhysicsLinearVelocity(FVector::ZeroVector);V->Chassis->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);}
- Hour=S->Hour;WeatherMode=FMath::Clamp(S->Weather,0,4);Wet=WeatherMode==2||WeatherMode==4;Preset=FMath::Clamp(S->Quality,0,3);TrafficDensity=FMath::Clamp(S->Traffic,0,3);PeopleDensity=FMath::Clamp(S->People,0,3);GEngine->GetGameUserSettings()->SetOverallScalabilityLevel(Preset);GEngine->GetGameUserSettings()->ApplySettings(false);ApplyEnvironment();
+ Hour=S->Hour;WeatherMode=FMath::Clamp(S->Weather,0,4);Wet=WeatherMode==2||WeatherMode==4;Preset=FMath::Clamp(S->Quality,0,3);TrafficDensity=FMath::Clamp(S->Traffic,0,3);PeopleDensity=FMath::Clamp(S->People,0,3);MusicLevel=FMath::Clamp(S->MusicLevel,0,5);ApplyMusic();GEngine->GetGameUserSettings()->SetOverallScalabilityLevel(Preset);GEngine->GetGameUserSettings()->ApplySettings(false);ApplyEnvironment();
 }
 void ADistrictGameMode::TogglePhoto(){
  auto* PC=UGameplayStatics::GetPlayerController(this,0);if(!PC)return;

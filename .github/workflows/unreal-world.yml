@@ -21,12 +21,14 @@ jobs:
       - run: python unreal/Tools/make_car.py
       - run: python unreal/Tools/make_surfaces.py
       - run: python unreal/Tools/make_audio.py
+      - run: python unreal/Tools/prepare_music.py
       - run: python unreal/Tools/prepare_simulation.py
       - run: python unreal/Tools/prepare_drive_qa.py
       - run: python unreal/Tools/validate_features.py
       - run: python unreal/Tools/validate.py
       - run: python unreal/Tools/audit_expansion.py
       - run: python unreal/Tools/preview_world.py
+      - run: python unreal/Tools/measure_payload.py
       - uses: actions/upload-artifact@v4
         with:
           name: Aalst-UE5-world-data

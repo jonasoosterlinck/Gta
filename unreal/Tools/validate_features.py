@@ -25,8 +25,10 @@ for dest in s['destinations']:
             edge=s['edges'][i];assert u in (edge['a'],edge['b']);u=edge['b'] if edge['a']==u else edge['a']
 sounds=[]
 for p in sorted((D/'Audio').glob('*.wav')):
-    with wave.open(str(p)) as f:assert f.getframerate()==24000 and f.getsampwidth()==2 and f.getnframes()>0
-    sounds.append(p.name)
+    with wave.open(str(p)) as f:
+        assert f.getsampwidth()==2 and f.getnframes()>0
+        assert (f.getframerate(),f.getnchannels())==((48000,2) if p.stem=='music_day' else (24000,1))
+    if p.stem!='music_day':sounds.append(p.name)
 textures=[]
 for p in sorted((D/'Surfaces').glob('*.png')):
     im=Image.open(p);im.verify();textures.append(p.name)

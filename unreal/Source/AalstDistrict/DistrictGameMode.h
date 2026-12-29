@@ -91,9 +91,13 @@ class ADistrictGameMode : public AGameModeBase {
  void UpdateTiles(FVector Center,int Radius);
  bool LoadTile(FIntPoint Key);
  void CyclePreset();void CycleWeather();void CycleTime();
+ void CycleMusic();void ApplyMusic();
+ UPROPERTY() UAudioComponent* Music=nullptr;
+ int32 MusicLevel=2;
  void CycleTraffic();void CyclePeople();void CycleDestination();void CycleFov();void ToggleMotionBlur();
  void SaveGame();void RestoreGame();void TogglePhoto();void Screenshot();void ToggleMenu();
  void ApplyEnvironment();void RunSmoke(float Dt);
+ void ProfileFrame(float Dt);float ProfileSeconds=0,ProfileWorstMs=0;int32 ProfileFrames=0;bool ProfileEnabled=false;
  bool SmokeActive=false;int32 SmokeStage=0;float SmokeClock=0;FVector SmokeOrigin=FVector::ZeroVector;
  struct FDriveCase {FString Kind,Id;FVector Start,End;float Speed=0,Length=0;bool Wet=false;};
  TArray<FDriveCase> DriveCases;

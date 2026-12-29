@@ -67,3 +67,19 @@ Source-level controls: WASD, mouse, Shift sprint, Space jump/brake, E enter/leav
 The Windows script now requires all six CC0 character files, generates the original materials/audio, imports all six skeletal meshes/Idle/Walk/Run assets, runs UE data automation, packages and runs a real packaged walk/drive smoke check. It fails instead of passing if expected assets, a successful editor test report or a successfully exited executable are missing. Self-hosted workflow is provided but requires an authorized runner with UE 5.5 and Visual Studio installed. The previous description of missing systems is the historical V12 baseline; V17 includes source-level implementations as listed in the report. It does NOT mean verified in-engine gameplay. Real foot IK, full official traffic behavior, exact surface classes, complex parking, precise bridge/tunnel/curb physics, and performance profiling are still outstanding.
 
 A separate `-AalstDriveQA` packaged run is mandatory after the smoke test: 24 geographic surface/speed/weather scenarios. See the [scenario report](Reports/V17/drive-qa-scenarios.json). Only their generation is currently verified; no Unreal physics pass is claimed.
+
+## V18: soundtrack, 2K textures and Windows packaging
+See [V18 report](Reports/V18/README.md). Original soundtrack in `Data/Music/aalst_day.opus`; `python unreal/Tools/prepare_music.py` needs ffmpeg and builds a looping stereo WAV before UE import. Press M or use Settings to set music volume; saving/restoring preserves the selected level. Surface maps now default to 2048 pixels (override AALST_SURFACE_SIZE with 512/1024/2048/4096).
+
+### Build on an actual Windows PC
+1. Install Unreal Engine 5.5 through the Epic Games Launcher, Visual Studio 2022 with Game development with C++ and Windows SDK, Python 3.12, Git and GitHub CLI. Allow adequate free space for UE, derived data, and build output.
+2. Open PowerShell, authenticate your own GitHub account with `gh auth login`, clone the branch, then run:
+   ```powershell
+   git clone --branch pc-v12-unreal https://github.com/jonasoosterlinck/Gta.git AalstDistrict
+   cd AalstDistrict
+   powershell -NoProfile -File unreal/Tools/build_from_github.ps1
+   ```
+   The script checks the exact source SHA, finds a successful matching world data run, retrieves artifacts and builds a package. For a custom engine location, add `-UE "D:\UE_5.5"`. No credentials are embedded or uploaded. Do not execute downloaded repositories you do not trust.
+3. After successful editor automation + packaged smoke + 24/24 driving tests, launch `AalstDistrict.exe` in the printed timestamped `unreal/Dist` directory. Keep all adjacent PAK/DLL/resource files. The manifest contains the actual package byte count. Alternatively configure a trusted self-hosted Windows runner with labels Windows, X64, unreal-5.5 and installed UE, then dispatch the manual Windows workflow with the matching successful data run ID.
+
+For real performance testing run the packaged executable with `-AalstProfile` (without NullRHI) and inspect `Saved/Profiling/aalst.csv`. GPU VRAM and render quality need separate measurement. The V18 source has not yet been compiled in UE 5.5; Windows package is not represented as delivered.

@@ -47,12 +47,12 @@ void ADistrictHUD::DrawHUD(){
  DrawText(Name,White,x,y+sz+9,GEngine->GetSmallFont(),1.1);
  DrawRect(Panel,26,26,260,55);DrawText(FString::Printf(TEXT("Aalst District | %.0f km/h"),Pawn->GetVelocity().Size2D()*.036),White,35,34,GEngine->GetMediumFont(),1);
  if(GM)DrawText(FString::Printf(TEXT("%02d:00  |  %s  |  %.1f m TAW"),int(GM->Hour),GM->Wet?TEXT("Nat"):TEXT("Droog"),P.Z/100),White,35,56,GEngine->GetSmallFont(),.95);
- DrawText(TEXT("E voertuig  C camera  N GPS  ESC instellingen  F10 fotomodus"),White,26,90,GEngine->GetSmallFont(),.9);
+ DrawText(TEXT("E voertuig  C camera  N GPS  M muziek  ESC instellingen  F10 foto"),White,26,90,GEngine->GetSmallFont(),.9);
  if(GM&&GM->MenuOpen){
-  float W=FMath::Min(540.f,Canvas->ClipX-40),X=(Canvas->ClipX-W)/2,Y=FMath::Max(20.f,(Canvas->ClipY-530)/2);
-  DrawRect(FLinearColor(.02,.035,.05,.97),X,Y,W,530);DrawText(TEXT("INSTELLINGEN"),White,X+24,Y+18,GEngine->GetLargeFont(),1.15);
+  float W=FMath::Min(540.f,Canvas->ClipX-40),X=(Canvas->ClipX-W)/2,H=FMath::Min(570.f,Canvas->ClipY-20),Y=(Canvas->ClipY-H)/2;float RowH=FMath::Min(36.f,(H-75.f)/12.f);
+  DrawRect(FLinearColor(.02,.035,.05,.97),X,Y,W,H);DrawText(TEXT("INSTELLINGEN"),White,X+24,Y+18,GEngine->GetLargeFont(),1.15);
   const TCHAR* Quality[]={TEXT("Laag"),TEXT("Medium"),TEXT("Hoog"),TEXT("Ultra")};const TCHAR* Weather[]={TEXT("Zonnig"),TEXT("Bewolkt"),TEXT("Regen"),TEXT("Mist"),TEXT("Sneeuw")};
-  auto Item=[&](int Row,const TCHAR* Key,const FString& Caption){float PY=Y+62+Row*36;DrawRect(FLinearColor(.09,.13,.16,1),X+20,PY,W-40,31);DrawText(Caption,White,X+30,PY+6,GEngine->GetSmallFont(),1.1);DrawText(TEXT(">"),White,X+W-42,PY+6,GEngine->GetSmallFont(),1);AddHitBox(FVector2D(X+20,PY),FVector2D(W-40,31),FName(Key),true,1);};
+  auto Item=[&](int Row,const TCHAR* Key,const FString& Caption){float PY=Y+54+Row*RowH;DrawRect(FLinearColor(.09,.13,.16,1),X+20,PY,W-40,RowH-3);DrawText(Caption,White,X+30,PY+6,GEngine->GetSmallFont(),1.1);DrawText(TEXT(">"),White,X+W-42,PY+6,GEngine->GetSmallFont(),1);AddHitBox(FVector2D(X+20,PY),FVector2D(W-40,RowH-3),FName(Key),true,1);};
   Item(0,TEXT("quality"),FString::Printf(TEXT("Grafische kwaliteit  |  %s"),Quality[GM->Preset]));
   Item(1,TEXT("weather"),FString::Printf(TEXT("Weer  |  %s"),Weather[GM->WeatherMode]));
   Item(2,TEXT("time"),FString::Printf(TEXT("Tijd  |  %02d:00"),int(GM->Hour)));
@@ -60,15 +60,16 @@ void ADistrictHUD::DrawHUD(){
   Item(4,TEXT("people"),FString::Printf(TEXT("Voetgangers/fietsers  |  %d%%"),GM->PeopleDensity*100/3));
   Item(5,TEXT("fov"),FString::Printf(TEXT("Gezichtsveld  |  %.0f°"),GM->Fov));
   Item(6,TEXT("motion"),FString::Printf(TEXT("Motion blur  |  %s"),GM->MotionBlur?TEXT("Aan"):TEXT("Uit")));
-  Item(7,TEXT("gps"),TEXT("Volgende GPS-bestemming"));
-  Item(8,TEXT("save"),TEXT("Spel opslaan"));
-  Item(9,TEXT("restore"),TEXT("Spel hervatten"));
-  Item(10,TEXT("close"),TEXT("Terug naar de stad"));
+  Item(7,TEXT("music"),FString::Printf(TEXT("Muziekvolume  |  %d%%"),GM->MusicLevel*20));
+  Item(8,TEXT("gps"),TEXT("Volgende GPS-bestemming"));
+  Item(9,TEXT("save"),TEXT("Spel opslaan"));
+  Item(10,TEXT("restore"),TEXT("Spel hervatten"));
+  Item(11,TEXT("close"),TEXT("Terug naar de stad"));
  }
 
 }
 
 void ADistrictHUD::NotifyHitBoxClick(FName Name){
  Super::NotifyHitBoxClick(Name);auto* GM=GetWorld()->GetAuthGameMode<ADistrictGameMode>();if(!GM||!GM->MenuOpen)return;
- if(Name==TEXT("quality"))GM->CyclePreset();else if(Name==TEXT("weather"))GM->CycleWeather();else if(Name==TEXT("time"))GM->CycleTime();else if(Name==TEXT("traffic"))GM->CycleTraffic();else if(Name==TEXT("people"))GM->CyclePeople();else if(Name==TEXT("fov"))GM->CycleFov();else if(Name==TEXT("motion"))GM->ToggleMotionBlur();else if(Name==TEXT("gps"))GM->CycleDestination();else if(Name==TEXT("save"))GM->SaveGame();else if(Name==TEXT("restore"))GM->RestoreGame();else if(Name==TEXT("close"))GM->ToggleMenu();
+ if(Name==TEXT("quality"))GM->CyclePreset();else if(Name==TEXT("weather"))GM->CycleWeather();else if(Name==TEXT("time"))GM->CycleTime();else if(Name==TEXT("traffic"))GM->CycleTraffic();else if(Name==TEXT("people"))GM->CyclePeople();else if(Name==TEXT("fov"))GM->CycleFov();else if(Name==TEXT("motion"))GM->ToggleMotionBlur();else if(Name==TEXT("music"))GM->CycleMusic();else if(Name==TEXT("gps"))GM->CycleDestination();else if(Name==TEXT("save"))GM->SaveGame();else if(Name==TEXT("restore"))GM->RestoreGame();else if(Name==TEXT("close"))GM->ToggleMenu();
 }

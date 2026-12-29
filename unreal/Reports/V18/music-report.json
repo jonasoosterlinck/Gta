@@ -1,0 +1,14 @@
+{
+  "source": "Original Sound-generated instrumental (not an existing song)",
+  "source_sha256": "8304acacce130826070554bc432378fb999c7c2e7580dbe5aa22ad0cf36d4695",
+  "duration_seconds": 88.0,
+  "channels": 2,
+  "sample_rate": 48000,
+  "peak_dbfs": -1.135033331139348,
+  "rms_dbfs": -19.40746305283694,
+  "seam_delta": 0.004852294921875,
+  "compressed_bytes": 1165091,
+  "pcm_bytes": 16896044,
+  "validation": "PASS",
+  "ue_playback": "NOT RUN"
+}

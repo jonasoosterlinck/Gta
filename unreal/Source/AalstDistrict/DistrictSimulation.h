@@ -31,6 +31,7 @@ class UDistrictSave : public USaveGame {
  UPROPERTY() int32 Quality=2;
  UPROPERTY() int32 Traffic=2;
  UPROPERTY() int32 People=2;
+ UPROPERTY() int32 MusicLevel=2;
 };
 UCLASS()
 class ADistrictSimulation : public AActor {

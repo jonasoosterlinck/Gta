@@ -34,6 +34,14 @@ jobs:
           path: .
           run-id: ${{ inputs.data_run_id }}
           github-token: ${{ github.token }}
+      - name: Verify the data run matches checked-out source
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DATA_RUN: ${{ inputs.data_run_id }}
+        run: |
+          $Run = gh run view $env:DATA_RUN --repo ${{ github.repository }} --json headSha,conclusion | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $Run.conclusion -ne "success" -or $Run.headSha -ne "${{ github.sha }}") { throw "Matching successful data run required." }
       - name: Compile, import, test, cook and smoke-test actual Windows executable
         shell: pwsh
         env:
@@ -44,4 +52,14 @@ jobs:
           name: Aalst-District-Unreal-Windows
           path: unreal/Dist/
           if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Aalst-Windows-build-diagnostics
+          path: |
+            unreal/Saved/Automation/
+            unreal/Saved/Logs/
+            unreal/Dist/**/QA/
+          if-no-files-found: warn
           retention-days: 30

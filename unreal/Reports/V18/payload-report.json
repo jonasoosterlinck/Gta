@@ -1,0 +1,33 @@
+{
+  "world": {
+    "files": 1457,
+    "bytes": 314877414
+  },
+  "source": {
+    "files": 11,
+    "bytes": 66977
+  },
+  "surface_maps": {
+    "files": 20,
+    "bytes": 112211757
+  },
+  "audio_pcm": {
+    "files": 9,
+    "bytes": 17604876
+  },
+  "compressed_music": {
+    "files": 1,
+    "bytes": 1165091
+  },
+  "characters_local": {
+    "files": 0,
+    "bytes": 0
+  },
+  "surface_resolution": [
+    2048,
+    2048
+  ],
+  "package_bytes": null,
+  "runtime_ram_bytes": null,
+  "runtime_vram_bytes": null
+}

@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
+#include "Sound/SoundWave.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "HAL/FileManager.h"
@@ -26,6 +27,9 @@ bool FDistrictWorldDataTest::RunTest(const FString& Parameters){
  if(TestTrue(TEXT("Simulation graph readable"),FFileHelper::LoadFileToString(T,*(Folder/TEXT("simulation.json")))&&FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(T),Root)&&Root.IsValid())){
   for(auto K:{TEXT("vehicles"),TEXT("pedestrians"),TEXT("bicycles"),TEXT("destinations")})TestTrue(K,Root->GetArrayField(K).Num()>0);
  }
+ auto* Music=LoadObject<USoundWave>(nullptr,TEXT("/Game/Audio/music_day.music_day"));
+ TestNotNull(TEXT("Soundtrack imported"),Music);
+ if(Music)TestTrue(TEXT("Soundtrack duration and looping"),Music->Duration>80.f&&Music->bLooping);
  return !HasAnyErrors();
 }
 #endif

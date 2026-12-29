@@ -10,13 +10,14 @@ def import_files(folder,destination):
         assets.import_asset_tasks([task])
         for p in task.get_editor_property('imported_object_paths'):
             asset=unreal.EditorAssetLibrary.load_asset(p)
-            if isinstance(asset,unreal.SoundWave) and file.stem in ('engine','wind','rain'):
+            if isinstance(asset,unreal.SoundWave) and file.stem in ('engine','wind','rain','music_day'):
                 asset.set_editor_property('looping',True);unreal.EditorAssetLibrary.save_loaded_asset(asset)
             if isinstance(asset,unreal.Texture2D) and ('normal' in file.stem):
                 asset.set_editor_property('compression_settings',unreal.TextureCompressionSettings.TC_NORMALMAP)
                 asset.set_editor_property('srgb',False);unreal.EditorAssetLibrary.save_loaded_asset(asset)
 import_files(root/'Data'/'Surfaces','/Game/Surfaces')
 import_files(root/'Data'/'Audio','/Game/Audio')
+if not unreal.EditorAssetLibrary.does_asset_exist('/Game/Audio/music_day'): raise RuntimeError('Soundtrack import failed')
 path='/Game/Materials/M_Surface'
 m=unreal.EditorAssetLibrary.load_asset(path)
 if not m:m=assets.create_asset('M_Surface','/Game/Materials',unreal.Material,unreal.MaterialFactoryNew())
