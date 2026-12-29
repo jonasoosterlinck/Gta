@@ -26,7 +26,7 @@
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "Engine/Engine.h"
-#include "Engine/GameUserSettings.h"
+#include "GameFramework/GameUserSettings.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
