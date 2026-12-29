@@ -16,7 +16,7 @@ var audio_rain: AudioStreamPlayer
 func setup(g:Node)->void:
 	game=g
 	for p in game.city.lamp_positions: light_points.append(p+Vector3.UP*3.55)
-	for i in range(8):
+	for i in range(24):
 		var l:=OmniLight3D.new()
 		l.light_color=Color("#ffd6a4")
 		l.light_energy=1.8
@@ -123,7 +123,7 @@ func _process(delta:float)->void:
 		sorted.sort_custom(func(a,b):return a.distance_squared_to(focus)<b.distance_squared_to(focus))
 		for i in light_pool.size():
 			var l:=light_pool[i]
-			l.visible=game.cfg("lights")==1 and is_dark() and i<[2,5,8][game.quality] and i<sorted.size() and sorted[i].distance_to(focus)<75
+			l.visible=game.cfg("lights")==1 and is_dark() and i<[6,12,24][game.quality] and i<sorted.size() and sorted[i].distance_to(focus)<75
 			if l.visible:l.global_position=sorted[i]
 	if rain.visible:
 		rain.global_position=game.focus_position()+Vector3.UP*1.2
@@ -133,3 +133,4 @@ func _process(delta:float)->void:
 			if p.y< -2:p=Vector3(randf_range(-12,12),randf_range(12,15),randf_range(-12,12))
 			rain_positions[i]=p
 			rain.multimesh.set_instance_transform(i,Transform3D(Basis(Vector3.FORWARD,-.06),p))
+

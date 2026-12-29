@@ -10,6 +10,7 @@ python tools/v8_geo.py
 python tools/v8_heritage.py
 python tools/build_world.py
 python tools/pc_expand.py
+python tools/pc_decor.py
 for s in male female; do for i in 0 1 2; do python tools/build_people.py "$s" "$i"; done; done
 ATLAS_WORKERS=4 python tools/v8_atlases.py
 "$GODOT" --headless --editor --path . --import --quit

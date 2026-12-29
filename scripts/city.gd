@@ -127,6 +127,16 @@ func build() -> void:
 		if contains(pos):
 			lamp_positions.append(pos)
 			streetlamp(pos)
+	for a in data.get("pc_lamps",[]):
+		var pos:=v3(a)
+		if contains(pos):
+			lamp_positions.append(pos)
+			streetlamp(pos)
+	for a in data.get("pc_props",[]):
+		var pos:=v3(a)
+		if contains(pos):
+			piece("cylinder",pos+Vector3.UP*.48,Vector3(.09,.96,.09),Color("#343c40"),0,"metal")
+			piece("cylinder",pos+Vector3.UP*.94,Vector3(.13,.08,.13),Color("#69757b"),0,"metal")
 	for a in data.terraces:
 		terrrace_detail(v3(a),int(a[3]))
 	for a in data.banks:

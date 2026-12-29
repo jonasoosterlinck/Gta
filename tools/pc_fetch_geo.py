@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'assets/pc_source';OUT.mkdir(exist_ok=True)
 URL='https://geo.api.vlaanderen.be/GRB/wfs'
 BBOX=(125940,180000,127940,182000)
-LAYERS=['GBG','WBN','Wegsegment','WTZ','SBN']
+LAYERS=['GBG','WBN','Wegsegment','WTZ','SBN','WPI']
 def fetch(layer):
  all_={}
  for x in range(BBOX[0],BBOX[2],1000):
