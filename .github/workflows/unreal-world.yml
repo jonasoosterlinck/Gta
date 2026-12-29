@@ -18,6 +18,7 @@ jobs:
       - run: python -m pip install -r unreal/Tools/requirements.txt
       - run: python unreal/Tools/prepare_music.py
       - run: python unreal/Tools/fetch_geo.py
+      - run: python unreal/Tools/test_visual_geometry.py
       - run: python unreal/Tools/compile_world.py
       - run: python unreal/Tools/make_car.py
       - run: python unreal/Tools/make_surfaces.py

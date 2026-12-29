@@ -9,6 +9,7 @@ import rasterio
 from shapely import constrained_delaunay_triangles, make_valid
 from shapely.geometry import shape, box, Polygon, Point, LineString
 from shapely.ops import unary_union
+from shapely.geometry.polygon import orient
 from shapely.strtree import STRtree
 from fetch_geo import BBOX
 TILE=100; STEP=5; SIDE=38; E0,N0=126940,181000
@@ -79,6 +80,7 @@ class Mesh:
 def building(m,p,f,z,profile=None,roof_measure=None):
     rng=random.Random(f['id']);p=p.simplify(.12,preserve_topology=True)
     if p.geom_type!='Polygon' or p.area<4:return
+    p=orient(p,sign=1.0) # exterior CCW, courtyard rings CW; outward normals on both
     verts=list(p.exterior.coords);base=min(z(x,y) for x,y in verts)-.25;top=max(z(x,y) for x,y in verts)+(3.1 if f['properties'].get('TYPE')==2 else (6.4 if p.area<105 else 9.2))
     if profile:top=max(z(x,y) for x,y in verts)+float(profile.get('floors',3))*3.05
     if roof_measure:top=max(z(x,y) for x,y in verts)+roof_measure[0]
@@ -86,42 +88,61 @@ def building(m,p,f,z,profile=None,roof_measure=None):
     # A pitched roof on small main structures, fitted to the measured footprint.
     rectangle=p.minimum_rotated_rectangle;rc=list(rectangle.exterior.coords)[:4]
     dx,dy=max([(rc[(i+1)%4][0]-rc[i][0],rc[(i+1)%4][1]-rc[i][1]) for i in range(4)],key=lambda q:math.hypot(*q))
-    norm=math.hypot(dx,dy);nx,ny=-dy/max(norm,.01),dx/max(norm,.01)
-    low,high=min(x*nx+y*ny for x,y in verts),max(x*nx+y*ny for x,y in verts)
-    mid=(low+high)/2;rise=min(3.,(high-low)*.27) if f['properties'].get('TYPE')==1 and p.area<240 else 0
+    norm=math.hypot(dx,dy);roof_nx,roof_ny=-dy/max(norm,.01),dx/max(norm,.01)
+    low,high=min(x*roof_nx+y*roof_ny for x,y in verts),max(x*roof_nx+y*roof_ny for x,y in verts)
+    ridge_mid=(low+high)/2;rise=min(3.,(high-low)*.27) if f['properties'].get('TYPE')==1 and p.area<240 else 0
     if roof_measure:rise=max(0,min(8.,roof_measure[1]-roof_measure[0]))
-    def roofz(x,y):return top+rise*max(0,1-abs(x*nx+y*ny-mid)/max(.1,(high-low)/2))
+    def roofz(x,y):return top+rise*max(0,1-abs(x*roof_nx+y*roof_ny-ridge_mid)/max(.1,(high-low)/2))
     if rise:
         from shapely.ops import split
-        cx,cy=p.centroid.x,p.centroid.y;v=mid-cx*nx-cy*ny;cx+=v*nx;cy+=v*ny
+        cx,cy=p.centroid.x,p.centroid.y;v=ridge_mid-cx*roof_nx-cy*roof_ny;cx+=v*roof_nx;cy+=v*roof_ny
         ridge=LineString([(cx-dx/norm*300,cy-dy/norm*300),(cx+dx/norm*300,cy+dy/norm*300)])
         for q in parts(split(p,ridge),'Polygon'):m.surface('roof',q,roofz)
     else:m.surface('roof',p,roofz)
+    entrance_edge=max(zip(verts,verts[1:]),key=lambda e:math.dist(*e))
     for ring in [p.exterior,*p.interiors]:
         for a,b in zip(ring.coords,list(ring.coords)[1:]):
             length=math.dist(a,b)
             if length<.1:continue
-            m.quad(wall,(*a,base),(*b,base),(*b,roofz(*b)),(*a,roofz(*a)))
+            # The ridge can intersect an edge between its original vertices.
+            # Split the wall there too, so gable and roof meet without holes.
+            da=a[0]*roof_nx+a[1]*roof_ny-ridge_mid
+            db=b[0]*roof_nx+b[1]*roof_ny-ridge_mid
+            edge=[a,b]
+            if rise and da*db<0:
+                u=da/(da-db)
+                edge.insert(1,(a[0]+u*(b[0]-a[0]),a[1]+u*(b[1]-a[1])))
+            for v0,v1 in zip(edge,edge[1:]):
+                m.quad(wall,(*v0,base),(*v1,base),(*v1,roofz(*v1)),(*v0,roofz(*v0)))
             if length<2 or f['properties'].get('TYPE')==2:continue
             dx,dy=(b[0]-a[0])/length,(b[1]-a[1])/length
-            # Geometry on both faces slight offset; authentic footprints, interpreted facade.
-            nx,ny=dy,-dx
-            if not ring.is_ccw:nx,ny=-nx,-ny
+            # Both normalized ring types keep solid building to their left.
+            # The right-hand normal points away from the solid, even in courtyards.
+            face_nx,face_ny=dy,-dx
             def panel(mat,x0,x1,h0,h1,offset):
-                q=lambda x,h:(a[0]+dx*x+nx*offset,a[1]+dy*x+ny*offset,h)
+                q=lambda x,h:(a[0]+dx*x+face_nx*offset,a[1]+dy*x+face_ny*offset,h)
                 m.quad(mat,q(x0,h0),q(x1,h0),q(x1,h1),q(x0,h1))
             bays=max(1,round(length/3))
             if profile and length>6:bays=max(1,min(10,int(profile.get('bays',bays))))
+            # Ground-floor doorway as a closed exterior detail, never an interior.
+            door_ground=max(z(*a),z(*b))
+            has_door=ring.is_ccw and (a,b)==entrance_edge and length>=3 and top-door_ground>2.5
+            if has_door:
+                door_mid=length/(2*bays)
+                panel('trim',door_mid-.55,door_mid+.55,door_ground,door_ground+2.25,.065)
+                panel('glass',door_mid-.43,door_mid+.43,door_ground+.06,door_ground+2.10,.10)
             for k in range(bays):
-                stride=length/bays;mid=(k+.5)*stride;w=min(1.3,stride*.55)
-                for h in np.arange(max(z(*a),z(*b))+1.05,top-1.6,2.9):
-                    panel('trim',mid-w*.6,mid+w*.6,h-.08,h+1.48,.06)
-                    panel('glass',mid-w*.5,mid+w*.5,h,h+1.35,.085)
-                    panel('trim',mid-.025,mid+.025,h,h+1.35,.095)
+                stride=length/bays;bay_mid=(k+.5)*stride;w=min(1.3,stride*.55)
+                ground=max(z(*a),z(*b));first=ground+1.05
+                if k==0 and has_door:first+=2.9
+                for h in np.arange(first,top-1.6,2.9):
+                    panel('trim',bay_mid-w*.6,bay_mid+w*.6,h-.08,h+1.48,.06)
+                    panel('glass',bay_mid-w*.5,bay_mid+w*.5,h,h+1.35,.085)
+                    panel('trim',bay_mid-.025,bay_mid+.025,h,h+1.35,.095)
                     if profile and profile.get('style') in ('ornate','cityhall','stone','mansard'):
-                        panel('trim',mid-w*.68,mid-w*.54,h-.15,h+1.53,.10)
-                        panel('trim',mid+w*.54,mid+w*.68,h-.15,h+1.53,.10)
-                        panel('trim',mid-w*.68,mid+w*.68,h+1.48,h+1.62,.12)
+                        panel('trim',bay_mid-w*.68,bay_mid-w*.54,h-.15,h+1.53,.10)
+                        panel('trim',bay_mid+w*.54,bay_mid+w*.68,h-.15,h+1.53,.10)
+                        panel('trim',bay_mid-w*.68,bay_mid+w*.68,h+1.48,h+1.62,.12)
 def tree(m,x,y,z,r,seed):
     h=5+min(11,r*.75);m.box('trunk',x,y,z,.30,.30,h*.72)
     rad=max(1.3,r*.48)
