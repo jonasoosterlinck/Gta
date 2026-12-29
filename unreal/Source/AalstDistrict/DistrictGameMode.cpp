@@ -138,7 +138,7 @@ void ADistrictWalker::Drive(){
 }
 ADistrictCar::ADistrictCar(){
  PrimaryActorTick.bCanEverTick=true;
- Chassis=CreateDefaultSubobject<UStaticMeshComponent>("Chassis");SetRootComponent(Chassis);Chassis->SetStaticMesh(Shape(TEXT("Cube")));Chassis->SetWorldScale3D(FVector(4.0,1.8,.65));Chassis->SetHiddenInGame(true);Chassis->SetCollisionProfileName("PhysicsActor");Chassis->SetSimulatePhysics(true);Chassis->SetMassOverrideInKg(NAME_None,1350);Chassis->SetNotifyRigidBodyCollision(true);Chassis->SetLinearDamping(.12f);Chassis->SetAngularDamping(.7f);
+ Chassis=CreateDefaultSubobject<UStaticMeshComponent>("Chassis");SetRootComponent(Chassis);Chassis->SetStaticMesh(Shape(TEXT("Cube")));Chassis->SetWorldScale3D(FVector(4.0,1.8,.65));Chassis->SetHiddenInGame(true);Chassis->SetCollisionProfileName("PhysicsActor");Chassis->SetMobility(EComponentMobility::Movable);
  Shell=CreateDefaultSubobject<UProceduralMeshComponent>("Shell");Shell->SetupAttachment(Chassis);Shell->SetAbsolute(false,false,true);Shell->SetWorldScale3D(FVector::OneVector);Shell->SetCollisionEnabled(ECollisionEnabled::NoCollision);
  for(int i=0;i<4;i++){auto* W=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Wheel%d"),i));W->SetupAttachment(Chassis);W->SetAbsolute(false,false,true);W->SetStaticMesh(Shape(TEXT("Cylinder")));W->SetCollisionEnabled(ECollisionEnabled::NoCollision);W->SetWorldScale3D(FVector(.66,.66,.23));Wheels.Add(W);
  auto* Rim=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Rim%d"),i));Rim->SetupAttachment(Chassis);Rim->SetAbsolute(false,false,true);Rim->SetStaticMesh(Shape(TEXT("Cylinder")));Rim->SetCollisionEnabled(ECollisionEnabled::NoCollision);Rim->SetWorldScale3D(FVector(.43,.43,.24));Rims.Add(Rim);}
@@ -152,7 +152,12 @@ void ADistrictCar::BeginPlay(){
  M[5]=Material(this,Paints[FMath::Clamp(VehicleKind,0,3)]);M[6]=Material(this,FLinearColor(.04f,.04f,.05f));TailMaterial=M[15];HeadMaterial=M[16];
  const TCHAR* Models[]={TEXT("car.adw"),TEXT("sedan.adw"),TEXT("suv.adw"),TEXT("van.adw")};
  ReadMesh(Shell,FPaths::ProjectContentDir()/TEXT("WorldData")/Models[FMath::Clamp(VehicleKind,0,3)],M,false);
+ // Physics-body operations require a live world and initialized engine; never perform these in the native CDO.
+ Chassis->SetSimulatePhysics(true);
  Chassis->SetMassOverrideInKg(NAME_None,VehicleKind==2?1770:VehicleKind==3?2050:VehicleKind==1?1480:1350);
+ Chassis->SetNotifyRigidBodyCollision(true);
+ Chassis->SetLinearDamping(.12f);
+ Chassis->SetAngularDamping(.7f);
  for(auto W:Wheels)W->SetMaterial(0,Material(this,FLinearColor(.035f,.035f,.035f)));for(auto W:Rims)W->SetMaterial(0,Material(this,FLinearColor(.37f,.40f,.42f)));
  if(auto* S=LoadObject<USoundWave>(nullptr,TEXT("/Game/Audio/engine.engine"))){MotorAudio->SetSound(S);MotorAudio->SetVolumeMultiplier(Autonomous?.04f:.2f);MotorAudio->Play();}
 }
