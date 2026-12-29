@@ -15,6 +15,8 @@ var chunk_count := 0
 var collision_count := 0
 var building_count := 0
 var playable_area := 0
+var map_origin:=Vector2(-400,-550)
+var map_size:=1000.0
 var spawn := Vector3.ZERO
 var map_texture: Texture2D
 var boundary := PackedVector2Array()
@@ -87,6 +89,9 @@ func build() -> void:
 		if points.size()>3:v8_routes.append(points)
 	building_count=int(data.building_count)
 	playable_area=int(data.playable_area)
+	var mo:Array=data.get("map_origin",[-400,-550])
+	map_origin=Vector2(mo[0],mo[1])
+	map_size=float(data.get("map_size",1000))
 	map_texture=load("res://assets/world/map.png")
 	for a in data.boundary: boundary.append(Vector2(a[0],a[1]))
 	for a in data.landmarks: landmarks.append({"name":a.name,"p":v3(a.p)})
@@ -103,8 +108,8 @@ func build() -> void:
 			if points.size()>1:
 				if key=="traffic_routes": traffic_routes.append(points)
 				else: pedestrian_routes.append(points)
-	for x in range(-1,11):
-		for z in range(-1,11):
+	for x in range(-5,15):
+		for z in range(-5,15):
 			var path:="res://assets/world/chunk_%02d_%02d.glb"%[x,z]
 			if not ResourceLoader.exists(path): continue
 			var tile:Node3D=load(path).instantiate()
@@ -164,7 +169,7 @@ func inspect_tile(n:Node) -> void:
 			n.visible=false
 		elif "etails" in str(n.name):
 			detail_nodes.append(n)
-			n.visibility_range_end=190
+			n.visibility_range_end=310
 			n.visibility_range_end_margin=15
 	for c in n.get_children(): inspect_tile(c)
 
@@ -334,7 +339,7 @@ func flush() -> void:
 	if not "--preview-data" in OS.get_cmdline_user_args(): batches.clear()
 
 func set_quality(level:int) -> void:
-	for n in detail_nodes: n.visibility_range_end=[90.0,145.0,230.0][level]
+	for n in detail_nodes: n.visibility_range_end=[100.0,220.0,360.0][level]
 	for node in batch_root.get_children():
 		var lod:=int(node.get_meta("lod_level",0))
 		if lod==2: node.visibility_range_end=[60.0,90.0,130.0][level]
@@ -438,3 +443,4 @@ func set_night(value:float)->void:
 		if is_instance_valid(m):
 			m.emission_enabled=value>.04
 			m.emission_energy_multiplier=value*.92
+

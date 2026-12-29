@@ -1,16 +1,16 @@
 extends RefCounted
-const FILE="user://aalst_settings_v8.json"
+const FILE="user://aalst_settings_pc_v10.json"
 const SECTIONS=["Beeld","Besturing","Wereld","Geluid","Kaart"]
 # key, Dutch label, value choices, default index. All rows have concrete effects.
 const ITEMS=[
 	[
 		["resolution","3D-resolutie",["60%","75%","90%","100%"],3],
 		["fps","Max. FPS",["30","45","60","90","120"],2],
-		["shadow","Schaduwen",["Uit","65 m","140 m","200 m"],2],
+		["shadow","Schaduwen",["Uit","85 m","180 m","320 m"],3],
 		["aa","Anti-aliasing",["Uit","2x MSAA","4x MSAA"],2],
 		["texture","Straattexturen",["Basis","1.5K","2.5K","Max 4K"],3],
-		["distance","Zichtafstand",["350 m","550 m","720 m","900 m"],2],
-		["detail","Gevel- en decor-LOD",["Laag","Middel","Hoog"],2],
+		["distance","Zichtafstand",["450 m","850 m","1300 m","1800 m"],3],
+		["detail","Gevel- en decor-LOD",["Laag","Middel","Ultra"],2],
 		["fog","Afstandsmist",["Uit","Aan"],1],
 		["brightness","Helderheid",["85%","100%","115%","130%"],1]
 	],
@@ -26,8 +26,8 @@ const ITEMS=[
 		["opacity","Knoptransparantie",["Laag","Normaal","Hoog"],1]
 	],
 	[
-		["people","Voetgangers",["Uit","Rustig","Normaal","Druk"],2],
-		["traffic","Rijdend verkeer",["Uit","Rustig","Normaal","Druk"],2],
+		["people","Voetgangers",["Uit","Rustig","Normaal","Druk"],3],
+		["traffic","Rijdend verkeer",["Uit","Rustig","Normaal","Druk"],3],
 		["clockrun","Dag/nacht-cyclus",["Stilzetten","Aan"],1],
 		["timespeed","Tijdsverloop",["Langzaam","Normaal","Snel"],1],
 		["autoweather","Automatisch weer",["Uit","Aan"],1],
@@ -45,7 +45,7 @@ const ITEMS=[
 		["minimap","Minimap",["Uit","Klein","Normaal","Groot"],2],
 		["markers","Gebouwmarkeringen",["Uit","Aan"],1],
 		["maplabels","Straat- en pleinnamen",["Uit","Aan"],1],
-		["fpsdisplay","FPS en textuurinfo",["Uit","Aan"],0],
+		["fpsdisplay","FPS en textuurinfo",["Uit","Aan"],1],
 		["streetnames","Straatnaam in HUD",["Uit","Aan"],1]
 	]
 ]
@@ -85,3 +85,4 @@ func save()->void:
 	var ok:=f.get_error()==OK
 	f.close()
 	if ok:DirAccess.rename_absolute(FILE+".tmp",FILE)
+

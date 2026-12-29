@@ -19,6 +19,7 @@ for l in lines:
  elif a[0]=='g':grp=a[1]
  elif a[0]=='f':fs[grp].append([(int(c.split('/')[0])-1,int(c.split('/')[1])-1 if len(c.split('/'))>1 and c.split('/')[1] else 0) for c in a[1:]])
 sex=sys.argv[1] if len(sys.argv)>1 else 'male'
+variant=int(sys.argv[2]) if len(sys.argv)>2 else 0
 vs=np.array(vs);vt=np.array(vt)
 # Genuine CC0 MakeHuman male/female adult shape morph, including matching anatomical joint helpers.
 target=S/(sex+'.target')
@@ -26,6 +27,13 @@ if target.exists():
  for line in target.read_text().splitlines():
   a=line.split()
   if len(a)==4 and a[0].isdigit():vs[int(a[0])]+=np.array([float(c) for c in a[1:]])
+# Distinct original adult builds; localized morph of torso, jaw and nose, matching joint helpers.
+if variant:
+ rng=np.random.default_rng(430+variant+(sex=="female")*300)
+ scale_x=float(rng.uniform(.91,1.10));scale_z=float(rng.uniform(.88,1.12))
+ yy=vs[:,1];head=yy>np.percentile(yy,89)
+ vs[:,0]*=np.where(head,1.+(variant%3-1)*.045,scale_x)
+ vs[:,2]*=np.where(head,1.+(variant%2)*.035,scale_z)
 bodyids=sorted(set(v for f in fs['body'] for v,t in f));base=vs[bodyids,1].min();scale=1.80/(vs[bodyids,1].max()-base)
 V=vs*[-scale,scale,-scale];V[:,1]-=base*scale
 def jpos(g):return V[list(set(v for f in fs[g] for v,t in f))].mean(0)
@@ -191,7 +199,7 @@ for name,b in batches.items():
  mat={'name':name,'pbrMetallicRoughness':{'baseColorFactor':srgb(colors[name]),'roughnessFactor':.64 if name=='Skin' else .83,'metallicFactor':0},'doubleSided':True}
  if name in ('Jacket','Collar','Pocket'):mat['pbrMetallicRoughness']['baseColorTexture']={'index':0};mat['normalTexture']={'index':1,'scale':.28}
  elif name=='Trousers':mat['pbrMetallicRoughness']['baseColorTexture']={'index':2};mat['normalTexture']={'index':3,'scale':.30}
- elif name=='Skin':mat['pbrMetallicRoughness']['baseColorTexture']={'index':4};mat['pbrMetallicRoughness']['roughnessFactor']=.67
+ elif name=='Skin':mat['pbrMetallicRoughness']['baseColorTexture']={'index':4};mat['normalTexture']={'index':6,'scale':.20};mat['pbrMetallicRoughness']['roughnessFactor']=.61
  elif name=='Hair':mat['pbrMetallicRoughness']['baseColorTexture']={'index':5};mat['pbrMetallicRoughness']['roughnessFactor']=.72
  elif name in ('Shoes','Sole'):mat['pbrMetallicRoughness']['roughnessFactor']=.78
  if name in ('EyeWhite','Iris'):mat['pbrMetallicRoughness']['roughnessFactor']=.28
@@ -224,7 +232,7 @@ def qvec(q,v):return qmul(qmul(q,np.r_[v,0]),qi(q))[:3]
 I=np.array([0.,0.,0.,1.])
 animations=[]
 for clip,length,step,stance,amp in [('Idle',2.4,.0,.63,0.),('Walk',1.08,.365,.63,1.),('Run',.76,.49,.48,1.0),('Phone',3.4,0.,.63,0.),('Talk',2.8,0.,.63,0.),('Sit',3.0,0.,.63,0.),('Pedal',1.0,0.,.63,0.),('Jump',.85,0.,.63,0.)]:
- frames=33;ts=np.linspace(0,length,frames,dtype='<f4');ti=acc(ts,'SCALAR',limits=True);local={n:[] for n in names};hips=[]
+ frames=65;ts=np.linspace(0,length,frames,dtype='<f4');ti=acc(ts,'SCALAR',limits=True);local={n:[] for n in names};hips=[]
  for it,t in enumerate(ts):
   c=t/length;ss=math.sin(2*math.pi*c);cc=math.cos(2*math.pi*c)
   running=clip=='Run';idle=clip not in ('Walk','Run');seated=clip in ('Sit','Pedal')
@@ -277,7 +285,8 @@ for clip,length,step,stance,amp in [('Idle',2.4,.0,.63,0.),('Walk',1.08,.365,.63
   ar=np.asarray(local[n],dtype='<f4');ar[-1]=ar[0];o=acc(ar,'VEC4');sam=len(anim['samplers']);anim['samplers'].append({'input':ti,'output':o,'interpolation':'LINEAR'});anim['channels'].append({'sampler':sam,'target':{'node':k,'path':'rotation'}})
  hp=np.asarray(hips,dtype='<f4');hp[-1]=hp[0];o=acc(hp,'VEC3');sam=len(anim['samplers']);anim['samplers'].append({'input':ti,'output':o,'interpolation':'LINEAR'});anim['channels'].append({'sampler':sam,'target':{'node':1,'path':'translation'}})
  animations.append(anim)
-j={'asset':{'version':'2.0','generator':'Aalst District original garment and gait / MakeHuman CC0 mesh and weights'},'scene':0,'scenes':[{'nodes':[0,len(names)]}],'nodes':nodes,'meshes':[{'name':'DressedCharacter','primitives':prims}],'skins':[{'name':'HumanRig','inverseBindMatrices':ibacc,'skeleton':0,'joints':list(range(len(names)))}],'animations':animations,'materials':mats,'textures':[{'source':i,'sampler':0} for i in range(6)],'images':[{'uri':'../materials/'+n+'.jpg'} for n in ('fabric','fabric_n','denim','denim_n','skin','hair')],'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':10497,'wrapT':10497}],'buffers':[{'byteLength':len(buf)}],'bufferViews':views,'accessors':access}
+j={'asset':{'version':'2.0','generator':'Aalst District original garment and gait / MakeHuman CC0 mesh and weights'},'scene':0,'scenes':[{'nodes':[0,len(names)]}],'nodes':nodes,'meshes':[{'name':'DressedCharacter','primitives':prims}],'skins':[{'name':'HumanRig','inverseBindMatrices':ibacc,'skeleton':0,'joints':list(range(len(names)))}],'animations':animations,'materials':mats,'textures':[{'source':i,'sampler':0} for i in range(7)],'images':[{'uri':'../materials/'+n+'.jpg'} for n in ('fabric','fabric_n','denim','denim_n','skin','hair','skin_n')],'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':10497,'wrapT':10497}],'buffers':[{'byteLength':len(buf)}],'bufferViews':views,'accessors':access}
 jj=json.dumps(j,separators=(',',':')).encode();jj+=b' '*((-len(jj))%4);buf.extend(b'\0'*((-len(buf))%4))
-(OUT/('citizen.glb' if sex=='male' else 'citizen_female.glb')).write_bytes(struct.pack('<III',0x46546c67,2,12+8+len(jj)+8+len(buf))+struct.pack('<II',len(jj),0x4e4f534a)+jj+struct.pack('<II',len(buf),0x004e4942)+buf)
+(OUT/((('citizen' if sex=='male' else 'citizen_female')+('_'+str(variant) if variant else ''))+'.glb')).write_bytes(struct.pack('<III',0x46546c67,2,12+8+len(jj)+8+len(buf))+struct.pack('<II',len(jj),0x4e4f534a)+jj+struct.pack('<II',len(buf),0x004e4942)+buf)
 print('CITIZEN',tris,'triangles',len(names),'bones',len(animations),'in-place animations')
+

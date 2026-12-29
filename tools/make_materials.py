@@ -1,8 +1,9 @@
 """Generate original seamless material maps for Aalst District. Requires numpy and Pillow."""
 from pathlib import Path
 import numpy as np
+import os
 from PIL import Image, ImageFilter
-N=1024
+N=int(os.environ.get("AALST_MATERIAL_SIZE","1024"))
 OUT=Path(__file__).resolve().parents[1]/"assets"/"materials"
 OUT.mkdir(exist_ok=True)
 rng=np.random.default_rng(832791)

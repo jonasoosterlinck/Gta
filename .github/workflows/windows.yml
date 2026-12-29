@@ -1,0 +1,69 @@
+name: Build Aalst District PC
+on:
+  workflow_dispatch:
+  push:
+    branches: [pc-v10]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build original world, detail geometry, six citizens and full PBR library
+        run: |
+          python -m pip install numpy scipy Pillow shapely==2.1.2
+          AALST_MATERIAL_SIZE=2048 python tools/make_materials.py
+          python tools/make_facade_textures.py
+          AALST_PEOPLE_TEXTURE=2048 python tools/v8_people_textures.py
+          python tools/v8_geo.py
+          python tools/v8_heritage.py
+          python tools/build_world.py
+          python tools/pc_expand.py
+          for s in male female; do for i in 0 1 2; do python tools/build_people.py "$s" "$i"; done; done
+          ATLAS_WORKERS=4 python tools/v8_atlases.py
+      - name: Download Godot 4.4.1 and Windows x64 template
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable
+          mkdir -p "$RUNNER_TEMP/godot" "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          cd "$RUNNER_TEMP/godot"
+          curl -fL --retry 4 "$BASE/Godot_v4.4.1-stable_linux.x86_64.zip" -o editor.zip
+          unzip -q editor.zip
+          mv Godot_v4.4.1-stable_linux.x86_64 godot
+          chmod +x godot
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+          curl -fL --retry 4 "$BASE/Godot_v4.4.1-stable_export_templates.tpz" -o templates.tpz
+          unzip -j templates.tpz templates/windows_release_x86_64.exe templates/version.txt -d "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+      - name: Import, verify core gameplay and real outer district
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --import --quit 2>&1 | tee import.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' import.log; then exit 1; fi
+          timeout 300 godot --headless --path . -- --smoke-test 2>&1 | tee smoke.log
+          grep -q 'SMOKE PASS' smoke.log
+          timeout 300 godot --headless --path . --script res://tests/pc_world.gd 2>&1 | tee pc-test.log
+          grep -q 'PC WORLD TEST:' pc-test.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Assertion failed' smoke.log pc-test.log; then exit 1; fi
+      - name: Export Windows x64
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-release "Windows Desktop" build/Aalst_District_PC.exe
+          test -s build/Aalst_District_PC.exe
+          test -s build/Aalst_District_PC.pck
+          cp docs/PC_README.txt docs/credits.md build/
+          cp assets/world/pc_report.json smoke.log pc-test.log build/
+          (cd build && sha256sum Aalst_District_PC.exe Aalst_District_PC.pck > SHA256.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aalst_District_PC_V10_Windows_x64
+          path: build/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30

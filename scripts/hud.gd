@@ -56,6 +56,11 @@ func _notification(what: int) -> void:
 		if is_instance_valid(game):game.clear_controls()
 
 func _input(e: InputEvent) -> void:
+	if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and e is InputEventMouseMotion:
+		look_delta+=e.relative
+		return
+	if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and e is InputEventMouseButton:
+		return
 	if e is InputEventScreenTouch:
 		if e.pressed: start_touch(e.index,e.position)
 		else: end_touch(e.index)
@@ -139,7 +144,7 @@ func menu_button(key: String,rect: Rect2,s: String,active: bool=false) -> void:
 	centered(rect.get_center(),s,21)
 
 func map_uv(p:Vector2)->Vector2:
-	return (p+Vector2(400,550))/1000.0
+	return (p-game.city.map_origin)/game.city.map_size
 
 func map_draw(rect:Rect2,large:bool)->void:
 	panel(rect,Color("#263b3d"),12)
@@ -279,7 +284,7 @@ func _draw() -> void:
 			var x:=(w-width)/2
 			var y:=maxf(20,(h-530)/2)
 			panel(Rect2(x,y,width,minf(532,h-40)),Color("#14242e"),17)
-			centered(Vector2(w/2,y+26),"AALST DISTRICT  |  V9"+(" COMPACT" if game.street_hd.variant=="compact" else ""),30)
+			centered(Vector2(w/2,y+26),"AALST DISTRICT  |  PC EDITION",30)
 			var bw:=(width-58)/2
 			var r0:=y+65
 			menu_button("pause",Rect2(x+20,r0,width-40,48),"Verder spelen",true)
@@ -318,6 +323,14 @@ func _draw() -> void:
 		draw_rect(Rect2(w-197,151,154,7),Color("#45515b"))
 		draw_rect(Rect2(w-197,151,154*car.health/100,7),Color("#83b98b") if car.health>45 else Color("#dc8457"))
 	# Left virtual analog joystick.
+	if not OS.has_feature("mobile") and DisplayServer.get_name()!="headless":
+		if hint!="" or message_time>0:
+			var txt:=message if message_time>0 else "E  ·  "+hint
+			var tw:=minf(660,font.get_string_size(txt,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+42)
+			panel(Rect2(w/2-tw/2,h-84,tw,43))
+			centered(Vector2(w/2,h-63),txt,18)
+		label(Vector2(24,h-24),"WASD  Bewegen   ·   SHIFT  Rennen   ·   E  Instappen   ·   M  Kaart   ·   ESC  Menu   ·   F11  Volledig scherm",15,Color(1,1,1,.82))
+		return
 	var jr:=joy_radius()
 	draw_circle(center,jr,Color(0.16,0.16,0.17,[.20,.34,.57][game.cfg("opacity")]))
 	draw_arc(center,jr-1,0,TAU,64,Color(1,1,1,0.38),2,true)
@@ -347,3 +360,4 @@ func _draw() -> void:
 		centered(Vector2(w/2,h-53),s,18)
 	if game.current_car==null:
 		centered(Vector2(w*0.61,h-22),"Veeg rechts om rond te kijken",12,Color(1,1,1,0.58))
+

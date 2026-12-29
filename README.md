@@ -1,3 +1,9 @@
+# Aalst District — V10 PC Edition
+
+Windows x64 branch. 2 × 2 km real GRB city expansion, six original MakeHuman variants, Forward+ graphics, keyboard/mouse. Android V9 is retained on main. See `docs/PC_README.txt` for launch; build using `.github/workflows/windows.yml` or `tools/build_pc.sh`.
+
+## Historical Android development notes
+
 # Aalst District — V3: Echte stadsgeometrie
 
 Een **origineel, volledig offline 3D free-roam-spel voor Android**, in een gedetailleerde, stilistisch realistische stadsstijl. De speelwereld volgt de werkelijke geografische ligging van de straten, het terrein en gebouwcontouren in Aalst. Gevels, ornamenten en straatmeubilair zijn deels gereconstrueerde benaderingen, geen fotogrammetrische scans.
@@ -122,3 +128,4 @@ vertical slice, not a finished production-scale open-world game.
 V9 removes building interiors, energy/stamina, and fuel/refueling completely. Vehicle entry, vehicle condition, traffic, weather, the street catalogue, and all 35 settings remain. The full edition retains the 1.22 GB PBR street library; the optional compact QA edition uses the same geometry and gameplay but 1536px maximum street atlases for easier installation. Both are built from the same commit.
 
 The 1,000 deterministic real-physics walkthrough trials start at all 73 street anchors (750 walk/250 run legs, 100 local-crowd trials, 200 pause/map scenarios, 50 vehicle checks, 40 traffic setting checks). Local V8 baseline: 214 affected scenarios; V9: zero flagged scenarios in that test set. See `docs/V9_WALKTHROUGH.md`. The tests are short targeted runs, not full manual phone sessions. Android performance remains device-dependent.
+

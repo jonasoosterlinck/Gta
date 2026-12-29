@@ -9,8 +9,8 @@ const Car = preload("res://scripts/car.gd")
 const Hud = preload("res://scripts/hud.gd")
 const Atmosphere=preload("res://scripts/atmosphere.gd")
 const Traffic=preload("res://scripts/traffic.gd")
-const SAVE_PATH = "user://aalst_progress_v9.json"
-const LEGACY_SAVE_PATH = "user://aalst_progress_v8.json"
+const SAVE_PATH = "user://aalst_progress_pc_v10.json"
+const LEGACY_SAVE_PATH = "user://aalst_progress_pc_v10_backup.json"
 const Settings=preload("res://scripts/settings.gd")
 const StreetHD=preload("res://scripts/street_hd.gd")
 const Heritage=preload("res://scripts/heritage.gd")
@@ -74,7 +74,7 @@ func _ready() -> void:
 	camera.name="FollowCamera"
 	camera.fov=63
 	camera.near=0.12
-	camera.far=720
+	camera.far=1800
 	camera.current=true
 	add_child(camera)
 	var canvas := CanvasLayer.new()
@@ -100,8 +100,9 @@ func _ready() -> void:
 	apply_graphics()
 	update_camera(1)
 	ready_to_play=true
+	if not smoke_test and DisplayServer.get_name()!="headless":Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	if smoke_test:call_deferred("run_smoke_test")
-	else:hud.notify("Aalst V9 • vrij verkennen, verbeterde besturing")
+	else:hud.notify("Aalst District PC • 4 km² • WASD + muis")
 
 func create_lighting() -> void:
 	var world := WorldEnvironment.new()
@@ -126,6 +127,16 @@ func create_lighting() -> void:
 	environment.tonemap_white=4.0
 	environment.ambient_light_color=Color("#b7c8cf")
 	environment.ambient_light_energy=0.66
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		environment.ssao_enabled=true
+		environment.ssao_radius=1.6
+		environment.ssao_intensity=1.35
+		environment.ssil_enabled=true
+		environment.ssil_radius=3.0
+		environment.ssr_enabled=true
+		environment.glow_enabled=true
+		environment.glow_intensity=.22
+		environment.tonemap_mode=Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled=true
 	environment.fog_light_color=Color("#b8c5c6")
 	environment.fog_density=0.0014
@@ -230,14 +241,19 @@ func cfg(key:String)->int:
 func apply_settings()->void:
 	if not is_instance_valid(city):return
 	var detail:=cfg("detail")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		environment.ssao_enabled=detail>0
+		environment.ssil_enabled=detail==2
+		environment.ssr_enabled=detail==2
+		environment.glow_enabled=detail>0
 	city.set_quality(detail)
 	sun.shadow_enabled=cfg("shadow")>0
-	sun.directional_shadow_max_distance=[0,65,140,200][cfg("shadow")]
+	sun.directional_shadow_max_distance=[0,85,180,320][cfg("shadow")]
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if cfg("shadow")>=2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	get_viewport().scaling_3d_scale=[.60,.75,.90,1.0][cfg("resolution")]
 	Engine.max_fps=[30,45,60,90,120][cfg("fps")]
 	get_viewport().msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][cfg("aa")]
-	camera.far=[350,550,720,900][cfg("distance")]
+	camera.far=[450,850,1300,1800][cfg("distance")]
 	camera.fov=[55,63,72,82][cfg("camera")]
 	if is_instance_valid(street_hd):street_hd.level=cfg("texture")
 	player.pace_multiplier=[.82,1.,1.18][cfg("walk")]
@@ -247,7 +263,7 @@ func apply_settings()->void:
 	var j:=0
 	for car in cars:
 		if not car.parked:
-			car.set_density(j<roundi(16*[0.,.40,.75,1.0][cfg("traffic")]))
+			car.set_density(j<roundi(60*[0.,.40,.75,1.0][cfg("traffic")]))
 			j+=1
 		car.engine_volume_offset=[-70.,-10.,0.,5.][cfg("engine")]
 	player.footstep_volume=[-70.,-10.,0.,5.][cfg("steps")]
@@ -305,7 +321,7 @@ func area_name() -> String:
 	return last_area if last_area!="" else "Grote Markt"
 
 func quality_label() -> String:
-	return ["Batterij","Gebalanceerd","Ultra"][quality]
+	return ["Prestaties","Hoog","Ultra"][quality]
 
 func apply_graphics() -> void:
 	# User-defined options persist instead of being overwritten by automatic presets.
@@ -315,11 +331,11 @@ func apply_preset()->void:
 	var s:Dictionary=settings.values
 	s["resolution"]=[0,1,3][quality]
 	s["fps"]=[0,2,2][quality]
-	s["shadow"]=[0,1,2][quality]
+	s["shadow"]=[0,2,3][quality]
 	s["aa"]=[0,1,2][quality]
 	s["texture"]=[0,1,3][quality]
 	s["detail"]=quality
-	s["distance"]=[0,1,2][quality]
+	s["distance"]=[0,1,3][quality]
 	apply_settings()
 
 func _process(delta: float) -> void:
@@ -561,6 +577,7 @@ func action(key: String) -> void:
 
 func refresh_pause() -> void:
 	get_tree().paused=paused or map_open
+	if DisplayServer.get_name()!="headless":Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if (paused or map_open) else Input.MOUSE_MODE_CAPTURED
 	hud.paused=paused
 	hud.map_open=map_open
 	clear_controls()
@@ -594,6 +611,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			KEY_H: action("horn")
 			KEY_L: action("lights")
 			KEY_T: action("weather")
+			KEY_F11: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 func numeric(value:Variant,default:float)->float:
 	if value is float or value is int:
@@ -605,7 +623,7 @@ func save_progress() -> bool:
 	if not is_instance_valid(player) or smoke_test or not ready_to_play:return false
 	var p:Vector3=focus_position()
 	if not p.is_finite() or not city.contains(p) or p.y < -2 or p.y>50:return false
-	var data := {"version":9,"position":[p.x,p.y,p.z],"yaw":yaw,"heading":focus_heading(),"quality":quality,"vehicle":cars.find(current_car) if current_car!=null else -1,"clock":atmosphere.clock,"weather":atmosphere.weather,"vehicle_stats":vehicle_stats()}
+	var data := {"version":10,"position":[p.x,p.y,p.z],"yaw":yaw,"heading":focus_heading(),"quality":quality,"vehicle":cars.find(current_car) if current_car!=null else -1,"clock":atmosphere.clock,"weather":atmosphere.weather,"vehicle_stats":vehicle_stats()}
 	var f := FileAccess.open(SAVE_PATH+".tmp",FileAccess.WRITE)
 	if f==null:return false
 	f.store_string(JSON.stringify(data))
@@ -618,7 +636,7 @@ func load_progress() -> void:
 	var path:=SAVE_PATH if FileAccess.file_exists(SAVE_PATH) else LEGACY_SAVE_PATH
 	if not FileAccess.file_exists(path):return
 	var data=JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not data is Dictionary or not int(numeric(data.get("version",0),0)) in [8,9]:return
+	if not data is Dictionary or not int(numeric(data.get("version",0),0)) in [10]:return
 	var pos=data.get("position",[])
 	if not pos is Array or pos.size()!=3:return
 	var p:=Vector3(numeric(pos[0],INF),numeric(pos[1],INF),numeric(pos[2],INF))
@@ -670,9 +688,9 @@ func _notification(what: int) -> void:
 func run_smoke_test() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	assert(city.chunk_count>=90,"real geographic tiles")
-	assert(city.collision_count>=90,"geographic collisions")
-	assert(city.building_count==2554 and city.playable_area==711554)
+	assert(city.chunk_count>=390,"real geographic tiles")
+	assert(city.collision_count>=390,"geographic collisions")
+	assert(city.building_count>7000 and city.playable_area==4000000)
 	assert(city.map_texture!=null)
 	assert(city.public_anchors.size()>=70,"most geographic streets have a tested physical anchor")
 	assert(city.hd_surfaces.size()>70,"street-specific material bindings")
@@ -764,3 +782,4 @@ func run_smoke_test() -> void:
 	print("V7 INVENTORY: ",cars.size()," vehicles; ",pedestrians.size()," people; ",traffic.junctions.size()," signals; ",city.window_materials.size()," window materials; ",city.wet_materials.size()," ground materials")
 	print("SMOKE PASS: geographic city, skeletal pedestrians, multitouch logic, walking, building collision, vehicle entry, driving, exit, pause, map, graphics, reset")
 	get_tree().quit(0)
+

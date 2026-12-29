@@ -10,3 +10,12 @@ MakeHuman Community — base.obj and default_weights.mhw are CC0 assets: https:/
 - Architectural descriptions: Agentschap Onroerend Erfgoed (Molenstraat, Nieuwstraat, Kattestraat, Keizersplein, Beurs van Amsterdam), https://inventaris.onroerenderfgoed.be. Utopia and Hotel van Langenhove coordinate references: OpenStreetMap contributors via Mapcarta; 't Gasthuys OSM way 114380861; Beurs object coordinates Wikimedia Commons, Johan Allard. No photos copied into the game.
 - MakeHuman CC0 adult male/female targets from makehumancommunity/makehuman, target file CC0 headers preserved, original jacket and denim textures and gait.
 - 103 distinct physically based street material sets, each containing color, normal and roughness/ambient occlusion maps. Textures are used at runtime via street-specific surface bindings and lazy loading.
+
+
+## PC V10
+GRB vector snapshot: Digitaal Vlaanderen, WFS GRB https://geo.api.vlaanderen.be/GRB/wfs,
+layers GBG (building footprints), WBN (road surface), Wegsegment (street names),
+WTZ (water), SBN (rail), Lambert 72 bbox 125940,180000,127940,182000.
+Public geographic data, https://www.vlaanderen.be/digitaal-vlaanderen.
+Outer building heights and façades, curb widths, terrain extrapolation are modeled, not surveyed.
+Original procedural materials and CC0 MakeHuman geometric characters; no assets from another game reused.

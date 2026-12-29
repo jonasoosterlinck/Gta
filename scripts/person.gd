@@ -53,6 +53,9 @@ func setup(is_player: bool, shirt: Color, trousers: Color, skin: Color) -> void:
 	add_child(model)
 	var female:=not controlled and (randi()%3==0)
 	var path:= "res://assets/people/citizen_female.glb" if female else CITIZEN
+	if not controlled:
+		var variant:=randi()%3
+		if variant>0:path=path.trim_suffix(".glb")+"_"+str(variant)+".glb"
 	var human:Node3D=load(path).instantiate()
 	model.add_child(human)
 	if not controlled:
@@ -79,11 +82,14 @@ func style_character(n:Node,shirt:Color,trousers:Color,skin:Color)->void:
 			if not mat is StandardMaterial3D: continue
 			var label:=str(mat.resource_name).to_lower()
 			var copy:StandardMaterial3D=mat.duplicate()
-			if "jacket" in label or "shirt" in label:
+			if "jacket" in label or "shirt" in label or "collar" in label or "pocket" in label:
 				copy.albedo_color=shirt
 				outfit_surfaces.append({"mesh":n,"surface":i,"mat":copy})
 			elif "trouser" in label: copy.albedo_color=trousers
-			elif "skin" in label: copy.albedo_color=skin
+			elif "skin" in label:
+				copy.albedo_color=skin
+				copy.subsurf_scatter_enabled=true
+				copy.subsurf_scatter_strength=.11
 			elif "hair" in label and not controlled: copy.albedo_color=[Color("#352925"),Color("#63513b"),Color("#9a7a4e"),Color("#26282a")][randi()%4]
 			n.set_surface_override_material(i,copy)
 	for c in n.get_children(): style_character(c,shirt,trousers,skin)
@@ -121,7 +127,7 @@ func _physics_process(delta:float)->void:
 		if distance_check<=0:
 			distance_check=0.35+phase_offset*0.25
 			var focus:Vector3=get_parent().focus_position()
-			var now_near:=position.distance_squared_to(focus)<155.0*155.0
+			var now_near:=position.distance_squared_to(focus)<225.0*225.0
 			if now_near!=nearby:
 				nearby=now_near
 				model.visible=nearby
@@ -289,3 +295,4 @@ func make_steps()->void:
 	wav.data=bytes
 	step_audio.stream=wav
 	add_child(step_audio)
+
