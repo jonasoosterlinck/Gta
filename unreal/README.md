@@ -43,3 +43,6 @@ V13: expand individual architectural references, material textures, actual surfa
 V14: retarget CC0 rig, anim graph, foot IK and proper Chaos vehicle bodies; test suspension and obstacles.
 V15: proper NPC traffic following lanes with priority, signals, cyclists, pedestrians, daylight and sound.
 V16: accessibility/settings UI, streaming profiling, launchable Windows build and in-engine regression tests.
+
+### Character migration
+Independent CI job `cc0_people` regenerates the six original V11 male/female MakeHuman-based rigs and eight original animation clips, embeds texture files in each GLB and validates the binary glTF layout. That artifact is for the UE Interchange importer; still requires importing skeletal meshes/animations and validating rig scale, foot lock and retargeting. The prototype walker intentionally falls back to simple geometry until real animation assets have been imported and bound.

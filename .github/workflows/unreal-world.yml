@@ -35,3 +35,26 @@ jobs:
           name: Aalst-measured-source-snapshot
           path: unreal/Data/raw/
           retention-days: 30
+  cc0_people:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy scipy Pillow
+      - name: Generate the V11 original/CC0 characters
+        run: |
+          AALST_MATERIAL_SIZE=1024 python tools/make_materials.py
+          AALST_PEOPLE_TEXTURE=1024 python tools/v8_people_textures.py
+          python tools/pc_skin_textures.py
+          for s in male female; do for i in 0 1 2; do python tools/build_people.py "$s" "$i"; done; done
+          python unreal/Tools/prepare_people.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aalst-UE5-CC0-people-import
+          path: |
+            unreal/Data/People/
+            docs/credits.md
+          retention-days: 30
