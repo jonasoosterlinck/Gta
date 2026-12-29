@@ -1,11 +1,15 @@
 """Decode the original soundtrack, crossfade its loop seam and verify PCM export."""
-import hashlib, json, pathlib, subprocess, wave, numpy as np
+import hashlib, json, pathlib, subprocess, shutil, wave, numpy as np
 root=pathlib.Path(__file__).resolve().parents[1]
 src=root/'Data/Music/aalst_day.opus'
 out=root/'Data/Audio/music_day.wav'
 out.parent.mkdir(parents=True,exist_ok=True)
 sr=48000
-raw=subprocess.check_output(['ffmpeg','-v','error','-i',str(src),'-f','s16le','-ac','2','-ar',str(sr),'-'])
+ffmpeg=shutil.which('ffmpeg')
+if not ffmpeg:
+    import imageio_ffmpeg
+    ffmpeg=imageio_ffmpeg.get_ffmpeg_exe()
+raw=subprocess.check_output([ffmpeg,'-v','error','-i',str(src),'-f','s16le','-ac','2','-ar',str(sr),'-'])
 pcm=np.frombuffer(raw,dtype='<i2').reshape(-1,2).astype(np.float32)/32768
 assert 89.9 < len(pcm)/sr < 90.1
 n=sr*2
@@ -23,5 +27,6 @@ peak=float(np.max(np.abs(loop)));rms=float(np.sqrt(np.mean(loop**2)))
 seam=float(np.max(np.abs(loop[0]-loop[-1])))
 assert .05<peak<1 and .005<rms<.6 and seam<.1
 report=dict(source='Original Sound-generated instrumental (not an existing song)',source_sha256=hashlib.sha256(src.read_bytes()).hexdigest(),duration_seconds=len(loop)/sr,channels=2,sample_rate=sr,peak_dbfs=20*np.log10(peak),rms_dbfs=20*np.log10(rms),seam_delta=seam,compressed_bytes=src.stat().st_size,pcm_bytes=out.stat().st_size,validation='PASS',ue_playback='NOT RUN')
+(root/'Content/WorldData').mkdir(parents=True,exist_ok=True)
 (root/'Content/WorldData/music-report.json').write_text(json.dumps(report,indent=2))
 print(json.dumps(report,indent=2))

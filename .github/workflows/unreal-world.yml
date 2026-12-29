@@ -16,12 +16,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r unreal/Tools/requirements.txt
+      - run: python unreal/Tools/prepare_music.py
       - run: python unreal/Tools/fetch_geo.py
       - run: python unreal/Tools/compile_world.py
       - run: python unreal/Tools/make_car.py
       - run: python unreal/Tools/make_surfaces.py
       - run: python unreal/Tools/make_audio.py
-      - run: python unreal/Tools/prepare_music.py
       - run: python unreal/Tools/prepare_simulation.py
       - run: python unreal/Tools/prepare_drive_qa.py
       - run: python unreal/Tools/validate_features.py
