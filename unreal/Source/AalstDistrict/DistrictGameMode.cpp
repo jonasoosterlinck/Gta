@@ -102,7 +102,7 @@ void ADistrictWalker::BeginPlay(){
  if(Cyclist){
   GetCharacterMovement()->MaxWalkSpeed=430;GetCharacterMovement()->MaxStepHeight=12;
   const FVector Locations[]={FVector(65,0,-56),FVector(-65,0,-56),FVector(0,0,-33)};
-  for(int i=0;i<3;i++){auto* Part=NewObject<UStaticMeshComponent>(this);AddInstanceComponent(Part);Part->SetupAttachment(RootComponent);Part->RegisterComponent();Part->SetStaticMesh(Shape(i<2?TEXT("Cylinder"):TEXT("Cube")));Part->SetRelativeLocation(Locations[i]);Part->SetRelativeScale3D(i<2?FVector(.65,.65,.045):FVector(1.05,.08,.08));if(i<2)Part->SetRelativeRotation(FRotator(0,0,90));Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);Part->SetMaterial(0,Material(this,FLinearColor(.07,.08,.09)));BicycleParts.Add(Part);}
+  for(int i=0;i<3;i++){auto* Part=NewObject<UStaticMeshComponent>(this);AddInstanceComponent(Part);Part->SetupAttachment(RootComponent);Part->RegisterComponent();Part->SetStaticMesh(Shape(i<2?TEXT("Cylinder"):TEXT("Cube")));Part->SetRelativeLocation(Locations[i]);Part->SetRelativeScale3D(i<2?FVector(.65,.65,.045):FVector(1.05,.08,.08));if(i<2)Part->SetRelativeRotation(FRotator(0,0,90));Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);Part->SetMaterial(0,Material(this,FLinearColor(.07f,.08f,.09f)));BicycleParts.Add(Part);}
   if(PedalAnim)GetMesh()->SetRelativeLocation(FVector(0,0,-55));
  }
 }
@@ -138,7 +138,7 @@ void ADistrictWalker::Drive(){
 }
 ADistrictCar::ADistrictCar(){
  PrimaryActorTick.bCanEverTick=true;
- Chassis=CreateDefaultSubobject<UStaticMeshComponent>("Chassis");SetRootComponent(Chassis);Chassis->SetStaticMesh(Shape(TEXT("Cube")));Chassis->SetWorldScale3D(FVector(4.0,1.8,.65));Chassis->SetHiddenInGame(true);Chassis->SetCollisionProfileName("PhysicsActor");Chassis->SetSimulatePhysics(true);Chassis->SetMassOverrideInKg(NAME_None,1350);Chassis->SetNotifyRigidBodyCollision(true);Chassis->SetLinearDamping(.12);Chassis->SetAngularDamping(.7);
+ Chassis=CreateDefaultSubobject<UStaticMeshComponent>("Chassis");SetRootComponent(Chassis);Chassis->SetStaticMesh(Shape(TEXT("Cube")));Chassis->SetWorldScale3D(FVector(4.0,1.8,.65));Chassis->SetHiddenInGame(true);Chassis->SetCollisionProfileName("PhysicsActor");Chassis->SetSimulatePhysics(true);Chassis->SetMassOverrideInKg(NAME_None,1350);Chassis->SetNotifyRigidBodyCollision(true);Chassis->SetLinearDamping(.12f);Chassis->SetAngularDamping(.7f);
  Shell=CreateDefaultSubobject<UProceduralMeshComponent>("Shell");Shell->SetupAttachment(Chassis);Shell->SetAbsolute(false,false,true);Shell->SetWorldScale3D(FVector::OneVector);Shell->SetCollisionEnabled(ECollisionEnabled::NoCollision);
  for(int i=0;i<4;i++){auto* W=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Wheel%d"),i));W->SetupAttachment(Chassis);W->SetAbsolute(false,false,true);W->SetStaticMesh(Shape(TEXT("Cylinder")));W->SetCollisionEnabled(ECollisionEnabled::NoCollision);W->SetWorldScale3D(FVector(.66,.66,.23));Wheels.Add(W);
  auto* Rim=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Rim%d"),i));Rim->SetupAttachment(Chassis);Rim->SetAbsolute(false,false,true);Rim->SetStaticMesh(Shape(TEXT("Cylinder")));Rim->SetCollisionEnabled(ECollisionEnabled::NoCollision);Rim->SetWorldScale3D(FVector(.43,.43,.24));Rims.Add(Rim);}
@@ -148,12 +148,12 @@ ADistrictCar::ADistrictCar(){
 }
 void ADistrictCar::BeginPlay(){
  Super::BeginPlay();Chassis->OnComponentHit.AddDynamic(this,&ADistrictCar::OnImpact);TArray<UMaterialInterface*> M;for(auto C:Colors)M.Add(Material(this,C));
- const FLinearColor Paints[]={FLinearColor(.06,.22,.38),FLinearColor(.44,.07,.07),FLinearColor(.20,.24,.25),FLinearColor(.68,.68,.64)};
- M[5]=Material(this,Paints[FMath::Clamp(VehicleKind,0,3)]);M[6]=Material(this,FLinearColor(.04,.04,.05));TailMaterial=M[15];HeadMaterial=M[16];
+ const FLinearColor Paints[]={FLinearColor(.06f,.22f,.38f),FLinearColor(.44f,.07f,.07f),FLinearColor(.20f,.24f,.25f),FLinearColor(.68f,.68f,.64f)};
+ M[5]=Material(this,Paints[FMath::Clamp(VehicleKind,0,3)]);M[6]=Material(this,FLinearColor(.04f,.04f,.05f));TailMaterial=M[15];HeadMaterial=M[16];
  const TCHAR* Models[]={TEXT("car.adw"),TEXT("sedan.adw"),TEXT("suv.adw"),TEXT("van.adw")};
  ReadMesh(Shell,FPaths::ProjectContentDir()/TEXT("WorldData")/Models[FMath::Clamp(VehicleKind,0,3)],M,false);
  Chassis->SetMassOverrideInKg(NAME_None,VehicleKind==2?1770:VehicleKind==3?2050:VehicleKind==1?1480:1350);
- for(auto W:Wheels)W->SetMaterial(0,Material(this,FLinearColor(.035,.035,.035)));for(auto W:Rims)W->SetMaterial(0,Material(this,FLinearColor(.37,.40,.42)));
+ for(auto W:Wheels)W->SetMaterial(0,Material(this,FLinearColor(.035f,.035f,.035f)));for(auto W:Rims)W->SetMaterial(0,Material(this,FLinearColor(.37f,.40f,.42f)));
  if(auto* S=LoadObject<USoundWave>(nullptr,TEXT("/Game/Audio/engine.engine"))){MotorAudio->SetSound(S);MotorAudio->SetVolumeMultiplier(Autonomous?.04f:.2f);MotorAudio->Play();}
 }
 void ADistrictCar::ToggleLights(){Headlamps=!Headlamps;}
@@ -238,7 +238,7 @@ void ADistrictGameMode::StartPlay(){
   FHitResult H;if(GetWorld()->LineTraceSingleByChannel(H,Center+FVector(0,0,6000),Center-FVector(0,0,1000),ECC_Visibility))PC->GetPawn()->SetActorLocation(H.ImpactPoint+FVector(0,0,95),false);
   FVector Spot=Center+FVector(450,0,0);if(GetWorld()->LineTraceSingleByChannel(H,Spot+FVector(0,0,6000),Spot-FVector(0,0,1000),ECC_Visibility))Car=GetWorld()->SpawnActor<ADistrictCar>(H.ImpactPoint+FVector(0,0,105),FRotator::ZeroRotator);
  }
- Sun=GetWorld()->SpawnActor<ADirectionalLight>();Sun->GetLightComponent()->SetIntensity(8.f);Sun->SetActorRotation(FRotator(-50,-45,0));Sky=GetWorld()->SpawnActor<ASkyLight>();GetWorld()->SpawnActor<ASkyAtmosphere>();Fog=GetWorld()->SpawnActor<AExponentialHeightFog>();ApplyEnvironment();if(PC&&Simulation&&!Simulation->Citizens.IsEmpty())if(auto* W=Cast<ADistrictWalker>(PC->GetPawn()))W->ApplyCitizen(Simulation->Citizens[0]);if(FParse::Param(FCommandLine::Get(),TEXT("AalstDriveQA")))StartDriveQA();
+ Sun=GetWorld()->SpawnActor<ADirectionalLight>();if(Sun){Sun->GetLightComponent()->SetIntensity(8.f);Sun->SetActorRotation(FRotator(-50,-45,0));}Sky=GetWorld()->SpawnActor<ASkyLight>();GetWorld()->SpawnActor<ASkyAtmosphere>();Fog=GetWorld()->SpawnActor<AExponentialHeightFog>();ApplyEnvironment();if(PC&&Simulation&&!Simulation->Citizens.IsEmpty())if(auto* W=Cast<ADistrictWalker>(PC->GetPawn()))W->ApplyCitizen(Simulation->Citizens[0]);if(FParse::Param(FCommandLine::Get(),TEXT("AalstDriveQA")))StartDriveQA();
 }
 bool ADistrictGameMode::LoadTile(FIntPoint K){
  if(Tiles.Contains(K))return true;if(K.X<0||K.Y<0||K.X>=38||K.Y>=38)return false;
@@ -273,7 +273,7 @@ void ADistrictGameMode::ProfileFrame(float Dt){
  UE_LOG(LogTemp,Display,TEXT("Aalst profile: %s"),*Line);ProfileSeconds=ProfileWorstMs=0;ProfileFrames=0;
 }
 void ADistrictGameMode::CycleMusic(){MusicLevel=(MusicLevel+1)%6;ApplyMusic();}
-void ADistrictGameMode::ApplyMusic(){if(Music)Music->SetVolumeMultiplier(MusicLevel*.10f);}
+void ADistrictGameMode::ApplyMusic(){if(Music){Music->SetVolumeMultiplier(MusicLevel*.10f);if(MusicLevel>0&&!Music->IsPlaying())Music->Play();}}
 void ADistrictGameMode::CyclePreset(){Preset=(Preset+1)%4;auto* S=GEngine->GetGameUserSettings();S->SetOverallScalabilityLevel(Preset);S->ApplySettings(false);S->SaveSettings();}
 void ADistrictGameMode::CycleWeather(){WeatherMode=(WeatherMode+1)%5;Wet=WeatherMode==2||WeatherMode==4;ApplyEnvironment();}
 void ADistrictGameMode::CycleTime(){Hour=FMath::Fmod(Hour+4.f,24.f);ApplyEnvironment();}
@@ -330,7 +330,7 @@ void ADistrictPhotoPawn::Right(float V){AddMovementInput(GetActorRightVector(),V
 void ADistrictPhotoPawn::Up(float V){AddMovementInput(FVector::UpVector,V);}
 
 void ADistrictGameMode::RunSmoke(float Dt){
- SmokeClock+=Dt;auto* PC=UGameplayStatics::GetPlayerController(this,0);auto* P=PC?PC->GetPawn():nullptr;
+ SmokeClock+=Dt;auto* PC=UGameplayStatics::GetPlayerController(this,0);APawn* P=nullptr;if(PC)P=PC->GetPawn();
  auto Finish=[&](bool Pass,const TCHAR* Why){UE_LOG(LogTemp,Display,TEXT("AALST SMOKE %s: %s"),Pass?TEXT("PASS"):TEXT("FAIL"),Why);SmokeActive=false;FPlatformMisc::RequestExitWithStatus(false,Pass?0:1);};
  if(!P||!Simulation||!Simulation->RouteReady||Simulation->Citizens.Num()!=6||Tiles.Num()<9){if(SmokeClock>8)Finish(false,TEXT("missing world/rig/population data"));return;}
  if(SmokeStage==0){if(SmokeClock<2)return;SmokeStage=1;SmokeClock=0;SmokeOrigin=P->GetActorLocation();}
@@ -352,7 +352,7 @@ void ADistrictGameMode::StartDriveQA(){
  auto Point=[](const TArray<TSharedPtr<FJsonValue>>& A){return A.Num()==3?FVector(A[0]->AsNumber(),A[1]->AsNumber(),A[2]->AsNumber())*100:FVector::ZeroVector;};
  for(auto& R:Rows){auto O=R->AsObject();if(!O.IsValid())continue;FDriveCase C;C.Kind=O->GetStringField(TEXT("kind"));C.Id=O->GetStringField(TEXT("source_id"));C.Start=Point(O->GetArrayField(TEXT("start")));C.End=Point(O->GetArrayField(TEXT("end")));C.Speed=O->GetNumberField(TEXT("speed_kmh"));C.Length=O->GetNumberField(TEXT("length_m"));C.Wet=O->GetBoolField(TEXT("wet"));DriveCases.Add(C);}
  if(DriveCases.Num()!=24||!Car){UE_LOG(LogTemp,Error,TEXT("AALST DRIVE QA invalid case count or missing car"));FPlatformMisc::RequestExitWithStatus(false,1);return;}
- QACar=Car;if(auto* PC=UGameplayStatics::GetPlayerController(this,0)){if(auto* P=PC->GetPawn()){P->SetActorHiddenInGame(true);P->SetActorEnableCollision(false);}PC->Possess(QACar);}NextDriveCase();
+ QACar=Car;if(auto* PC=UGameplayStatics::GetPlayerController(this,0)){if(APawn* P=PC->GetPawn()){P->SetActorHiddenInGame(true);P->SetActorEnableCollision(false);}PC->Possess(QACar);}NextDriveCase();
 }
 void ADistrictGameMode::NextDriveCase(){
  QAIndex++;QAElapsed=0;QAFrames=QAContactFrames=0;QAMaxTilt=0;

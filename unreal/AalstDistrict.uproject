@@ -1,1 +1,33 @@
-{"FileVersion":3,"EngineAssociation":"5.5","Category":"Games","Description":"Aalst District UE5 source prototype","Modules":[{"Name":"AalstDistrict","Type":"Runtime","LoadingPhase":"Default"}],"Plugins":[{"Name":"ProceduralMeshComponent","Enabled":true},{"Name":"PythonScriptPlugin","Enabled":true,"TargetAllowList":["Editor"]}]}
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.5",
+  "Category": "Games",
+  "Description": "Aalst District UE5 source prototype",
+  "Modules": [
+    {
+      "Name": "AalstDistrict",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "ProceduralMeshComponent",
+      "Enabled": true
+    },
+    {
+      "Name": "PythonScriptPlugin",
+      "Enabled": true,
+      "TargetAllowList": [
+        "Editor"
+      ]
+    },
+    {
+      "Name": "EditorScriptingUtilities",
+      "Enabled": true,
+      "TargetAllowList": [
+        "Editor"
+      ]
+    }
+  ]
+}
