@@ -25,7 +25,7 @@ bool ReadJson(const FString& Name,TSharedPtr<FJsonObject>& Out){
  FString T;if(!FFileHelper::LoadFileToString(T,*(FPaths::ProjectContentDir()/Name)))return false;
  return FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(T),Out)&&Out.IsValid();
 }
-USoundWave* Audio(const TCHAR* N){return LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Audio/%s.%s"),N,N));}
+USoundWave* LoadDistrictSound(const TCHAR* N){return LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Audio/%s.%s"),N,N));}
 }
 ADistrictSimulation::ADistrictSimulation(){
  PrimaryActorTick.bCanEverTick=true;
@@ -57,8 +57,8 @@ void ADistrictSimulation::BeginPlay(){
    if(C.Mesh&&C.Idle&&C.Walk&&C.Run)Citizens.Add(C);
   }
  }
- if(auto* S=Audio(TEXT("wind"))){Wind->SetSound(S);Wind->SetVolumeMultiplier(.14f);Wind->Play();}
- if(auto* S=Audio(TEXT("rain"))){RainAudio->SetSound(S);RainAudio->SetVolumeMultiplier(0);RainAudio->Play();}
+ if(auto* S=LoadDistrictSound(TEXT("wind"))){Wind->SetSound(S);Wind->SetVolumeMultiplier(.14f);Wind->Play();}
+ if(auto* S=LoadDistrictSound(TEXT("rain"))){RainAudio->SetSound(S);RainAudio->SetVolumeMultiplier(0);RainAudio->Play();}
  // Persistent precipitation instances; no collision or gameplay effect.
  for(int i=0;i<240;i++)Rain->AddInstance(FTransform(FRotator::ZeroRotator,FVector(0,0,-100000),FVector(.008,.008,.28)));
 }
