@@ -193,6 +193,8 @@ def compile(raw,out,parkpath):
     from geo_details import SurfaceRaster,Details
     dsm=SurfaceRaster(raw/'dsm.tif',raw/'dtm.tif',BBOX)
     detail=Details(layers,water,z,dsm,parts);print('DETAILS',len(detail.details),'CROSSINGS',len(detail.crossings),'BRIDGES',len(detail.bridges),flush=True)
+    from street_realism import Streets,within,cut,clip
+    streets=Streets(layers,water,parts,raw);print('STREETS',streets.report,flush=True)
     roadrows,audit=road_audit(layers['Wegsegment'],detail.road_height)
     for f,g in layers['Wegsegment']:
         if g.intersection(water).length>3:cross.append(dict(id=f['id'],name=f['properties'].get('LSTRNM'),length_m=round(g.intersection(water).length,2)))
@@ -226,6 +228,9 @@ def compile(raw,out,parkpath):
     for i in range(SIDE):
         for j in range(SIDE):
             m=Mesh(i,j);x,y,X,Y=bounds(i,j);b=box(x,y,X,Y)
+            sw,gr,pa=streets.zones(b)
+            tilewater=clip(water,b)
+            deck=unary_union([detail.bridges[k][0].intersection(b) for k in detail.bridge_tree.query(b,predicate='intersects')])
             for a in range(x,X,STEP):
                 for c in range(y,Y,STEP):
                     pts=[(u,v,z(u,v)) for u,v in ((a,c),(a+STEP,c),(a+STEP,c+STEP),(a,c+STEP))]
@@ -233,7 +238,7 @@ def compile(raw,out,parkpath):
             for layer,mat,height in [('WTZ','water',.025),('SBN','rail',.045),('WBN','asphalt',.065)]:
                 for k in trees[layer].query(b,predicate='intersects'):
                     f,g=layers[layer][k];h=g.intersection(b)
-                    if layer=='WBN':h=h.difference(water) # no road drawn over water without verified bridge deck
+                    if layer=='WBN':h=cut(cut(cut(cut(cut(h,tilewater),deck),sw),gr),pa)
                     if h.is_empty:continue
                     if layer=='WTZ':
                         # DTM is not hydrography; flat level per feature estimated from sampled perimeter.
@@ -247,7 +252,9 @@ def compile(raw,out,parkpath):
                         m.surface(roadmat[f['id']],h.difference(market),lambda a,b:z(a,b)+height,True)
                     else:m.surface(mat,h,lambda a,b:z(a,b)+height,True)
                     counts[layer]+=1
+            detail.tile_sidewalk=sw;detail.tile_ramps=within(streets.ramps,b)
             detail.render(m,b,counts)
+            streets.render(m,b,detail,sw,gr,pa,deck,counts)
             pp=parkpaths.intersection(b).difference(water)
             m.surface('gravel',pp,lambda a,b:z(a,b)+.09,True)
             for x1,y1,r in treesby[i,j]:tree(m,x1,y1,z(x1,y1),r,0);counts['park_trees']+=1
@@ -268,7 +275,7 @@ def compile(raw,out,parkpath):
                     counts['buildings']+=1
             p=out/f'{i:02}_{j:02}.adw';counts['triangles']+=m.save(p);files[p.name]=p.stat().st_size
         print('tile column',i,flush=True)
-    report=dict(legacy_restore=legacy_report,bbox=BBOX,dimension_m=3800,source_resolution_m=1,mesh_step_m=STEP,vertical='TAW',height_min=t.min,height_max=t.max,nodata=0,source_counts={k:len(v) for k,v in layers.items()},counts=dict(counts),road_audit=audit,market_profile_matches=len(matched),estimated_bridge_decks=len(detail.bridges),dsm_nodata=dsm.invalid,crossing_assessments=detail.crossings,unverified_water_crossings=[r for r in detail.crossings if 'unverified' in r['classification']],tiles=len(files),mesh_bytes=sum(files.values()))
+    report=dict(street_realism=streets.report,legacy_restore=legacy_report,bbox=BBOX,dimension_m=3800,source_resolution_m=1,mesh_step_m=STEP,vertical='TAW',height_min=t.min,height_max=t.max,nodata=0,source_counts={k:len(v) for k,v in layers.items()},counts=dict(counts),road_audit=audit,market_profile_matches=len(matched),estimated_bridge_decks=len(detail.bridges),dsm_nodata=dsm.invalid,crossing_assessments=detail.crossings,unverified_water_crossings=[r for r in detail.crossings if 'unverified' in r['classification']],tiles=len(files),mesh_bytes=sum(files.values()))
     (out/'report.json').write_text(json.dumps(report,indent=2,ensure_ascii=False))
     (out/'routes.json').write_text(json.dumps(roadrows,separators=(',',':'),ensure_ascii=False))
     print(json.dumps(report,ensure_ascii=False))

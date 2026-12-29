@@ -77,7 +77,13 @@
  {0.752942f,0.708376f,0.603827f}, \
  {0.577580f,0.520996f,0.396755f}, \
  {0.768151f,0.730461f,0.617207f}, \
- {0.623960f,0.558340f,0.445201f}
+ {0.623960f,0.558340f,0.445201f}, \
+ {0.417885f,0.396755f,0.356400f}, \
+ {0.351533f,0.332452f,0.283149f}, \
+ {0.234551f,0.226966f,0.201556f}, \
+ {0.401978f,0.371238f,0.323143f}, \
+ {0.040915f,0.056128f,0.066626f}, \
+ {0.799103f,0.783538f,0.737910f}
 #define AALST_FACADE_TEXTURES \
  TEXT("plaster"), \
  TEXT("brick"), \
@@ -156,7 +162,14 @@
  TEXT("plaster"), \
  TEXT("plaster"), \
  TEXT("plaster"), \
- TEXT("plaster")
+ TEXT("plaster"), \
+ TEXT("paving"), \
+ TEXT("plaster"), \
+ TEXT("cobbles"), \
+ TEXT("plaster"), \
+ TEXT("white"), \
+ TEXT("white")
 #define AALST_FACADE_SOLID_COUNT 11
-
-#define AALST_TOTAL_MATERIAL_COUNT 97
+#define AALST_STREET_SOLID_FIRST 97
+#define AALST_STREET_SOLID_COUNT 5
+#define AALST_TOTAL_MATERIAL_COUNT 103

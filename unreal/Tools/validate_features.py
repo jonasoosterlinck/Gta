@@ -8,6 +8,9 @@ assert r['source_counts']['WLI']>2000 and r['counts']['curb_tile_sections']>0
 assert r['source_counts']['WTI']>200 and r['counts']['bump_tile_sections']>0
 assert r['counts']['manhole']>4000 and r['counts']['dsm_roof_estimates']>20000
 assert r['estimated_bridge_decks']==len(r['crossing_assessments'])
+assert r['counts']['street_sidewalk_tiles']>100 and r['counts']['bridge_rail_edges']>0
+assert r['street_realism']['measured_parking_accesses']>0
+if r['street_realism']['osm_status']=='available':assert r['counts']['street_parking_tiles']>0 and r['counts']['street_marking_tiles']>0
 # Guard against silent downgrade to simple building blocks in future builds.
 legacy=r['legacy_restore'];assert legacy['restored']>=2000 and legacy['landmarks']>=8 and legacy['triangles']>=600000
 assert r['counts']['legacy_buildings']==legacy['restored']

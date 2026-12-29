@@ -70,7 +70,7 @@ bool ReadMesh(UProceduralMeshComponent* Mesh,const FString& File,const TArray<UM
   for(uint32 k=0;k<I;k++){uint32 a;R<<a;if(a>=N)return false;IDX.Add(int32(a));}
   for(int32 k=0;k<IDX.Num();k+=3){int a=IDX[k],b=IDX[k+1],c=IDX[k+2];FVector Normal=FVector::CrossProduct(V[c]-V[a],V[b]-V[a]).GetSafeNormal();Normals[a]+=Normal;Normals[b]+=Normal;Normals[c]+=Normal;}
   for(int32 k=0;k<Normals.Num();k++){Normals[k].Normalize();if(FMath::Abs(Normals[k].Z)<.5)UV[k]=FVector2D((FMath::Abs(Normals[k].X)>FMath::Abs(Normals[k].Y)?V[k].Y:V[k].X)/200,V[k].Z/200);}
-  bool Solid=Collision&&Mat!=3&&Mat!=8&&Mat!=9&&Mat!=10&&Mat<19+AALST_FACADE_SOLID_COUNT;
+  bool Solid=Collision&&Mat!=3&&Mat!=8&&Mat!=9&&Mat!=10&&(Mat<19+AALST_FACADE_SOLID_COUNT||(Mat>=AALST_STREET_SOLID_FIRST&&Mat<AALST_STREET_SOLID_FIRST+AALST_STREET_SOLID_COUNT));
   Mesh->CreateMeshSection(Section,V,IDX,Normals,UV,C,T,Solid);
   if(Materials.IsValidIndex(Mat)&&Materials[Mat])Mesh->SetMaterial(Section,Materials[Mat]);
  }
@@ -153,7 +153,7 @@ ADistrictCar::ADistrictCar(){
 void ADistrictCar::BeginPlay(){
  Super::BeginPlay();Chassis->OnComponentHit.AddDynamic(this,&ADistrictCar::OnImpact);TArray<UMaterialInterface*> M;for(int32 i=0;i<19;++i)M.Add(Material(this,Colors[i]));
  const FLinearColor Paints[]={FLinearColor(.06f,.22f,.38f),FLinearColor(.44f,.07f,.07f),FLinearColor(.20f,.24f,.25f),FLinearColor(.68f,.68f,.64f)};
- M[5]=Material(this,Paints[FMath::Clamp(VehicleKind,0,3)]);M[6]=Material(this,FLinearColor(.04f,.04f,.05f));TailMaterial=M[15];HeadMaterial=M[16];
+ M[5]=Material(this,Paints[FMath::Clamp(VehicleKind,0,3)]);M[6]=Material(this,FLinearColor(.025f,.028f,.03f));if(auto* Paint=Cast<UMaterialInstanceDynamic>(M[5])){Paint->SetScalarParameterValue(TEXT("Roughness"),.28f);Paint->SetScalarParameterValue(TEXT("Metallic"),.55f);}if(auto* Glass=Cast<UMaterialInstanceDynamic>(M[8]))Glass->SetScalarParameterValue(TEXT("Roughness"),.12f);TailMaterial=M[15];HeadMaterial=M[16];
  const TCHAR* Models[]={TEXT("car.adw"),TEXT("sedan.adw"),TEXT("suv.adw"),TEXT("van.adw")};
  ReadMesh(Shell,FPaths::ProjectContentDir()/TEXT("WorldData")/Models[FMath::Clamp(VehicleKind,0,3)],M,false);
  // Physics-body operations require a live world and initialized engine; never perform these in the native CDO.
@@ -222,6 +222,7 @@ void ADistrictCar::Tick(float Dt){
     if(GM->Materials.IsValidIndex(0)&&Surface==GM->Materials[0])SurfaceGrip*=.55f;
     if(GM->Materials.IsValidIndex(12)&&Surface==GM->Materials[12])SurfaceGrip*=.72f;
     if(GM->Materials.IsValidIndex(13)&&Surface==GM->Materials[13])SurfaceGrip*=.80f;
+    if(GM->Materials.IsValidIndex(AALST_STREET_SOLID_FIRST+2)&&Surface==GM->Materials[AALST_STREET_SOLID_FIRST+2])SurfaceGrip*=.82f;
    }
    float Lateral=FMath::Clamp(-float(FVector::DotProduct(V,Side))*7200.f,-Spring*SurfaceGrip,Spring*SurfaceGrip);
    float Speed=FVector::DotProduct(V,Dir);float Drive=(IsPlayerControlled()||Autonomous)?Gas*170000.f:0.f;

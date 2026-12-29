@@ -1,0 +1,9 @@
+# V21 street realism
+
+3.8 km square, original V11 buildings and Android untouched. Road-zone boundaries / edges / obstacles / garage entries and bridge footprints are GRB source features; DHMV II terrain and surface raster supply estimated elevations. Sidewalk widths, curb height, bridge-deck thickness and railing design are **modeled**; source features do not give complete surveyed cross-sections or contemporary deck surveys. Do not treat this as an engineering survey. Only explicitly tagged OSM parking areas/parallel parking and marked crossings are rendered; individual bays, width, road markings and inaccessible parking are not universally mapped. Source OSM snapshot is separate from GRB and attributed below. A concept illustration is a target, not a game screenshot.
+
+OpenStreetMap data: © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright. Extracted via Overpass, source timestamp in Data/Source/osm-streets.json. Source is kept under its original license; optional refresh via fetch_osm_streets.py --refresh. GRB / DHMV source metadata and previous original/CC0 credits are preserved.
+
+Four original external vehicle meshes are generated with denser longitudinal rings, wheel openings and shared normals, separate windows/lights and paint. Vehicle physics and chassis preserved; no licensed vehicle brands. Windows compile, gameplay, frame-rate and collision checks still require the local UE installation. 
+
+Local offline checks (actual source snapshot): 350 building footprints, 4 distinct vehicle meshes; street-zone validation across 361 200m cells, 399,049 m² modeled sidewalk, 23,396 m² modeled verge, 230,534 m² parking surface; maximum snap-edge overlap 0.0962 m² per cell. Source input interpreted: 491 parking polygons, 20 explicitly parallel parking sides, 430 marked-crossing nodes, 11 measured parking accesses. These are input/geometry metrics, not counts of legal or usable parking spaces.
