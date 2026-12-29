@@ -12,8 +12,12 @@ from shapely.ops import unary_union
 from shapely.geometry.polygon import orient
 from shapely.strtree import STRtree
 from fetch_geo import BBOX
+from facade_palette import PALETTE
+from legacy_buildings import load_legacy
+from market_facades import render_market
 TILE=100; STEP=5; SIDE=38; E0,N0=126940,181000
 MATS=['grass','asphalt','paving','water','rail','brick','cream','roof','glass','trim','tree','trunk','gravel','cobbles','barrier','lamp_red','lamp_white','rubber','metal']
+MATS += [name for name,_,_,_ in PALETTE]
 AREA=box(*BBOX)
 def parts(g,kind):
     if g.geom_type==kind and not g.is_empty:yield g
@@ -71,6 +75,10 @@ class Mesh:
         a,b,c,e=(x-w/2,y-d/2),(x+w/2,y-d/2),(x+w/2,y+d/2),(x-w/2,y+d/2)
         for u,v in [(a,b),(b,c),(c,e),(e,a)]:self.quad(mat,(*u,z),(*v,z),(*v,z+h),(*u,z+h))
         self.quad(mat,(*a,z+h),(*b,z+h),(*c,z+h),(*e,z+h))
+    def add_triangles(self,mat,tri):
+        x,y,_,_=bounds(self.i,self.j);v,f=self.sections[MATS.index(mat)]
+        xyz=(tri.reshape(-1,3)-np.array([x,y,0.]))*np.array([100.,-100.,100.])
+        start=len(v);v.extend(xyz.tolist());f.extend(range(start,len(v)))
     def save(self,path):
         with path.open('wb') as f:
             f.write(struct.pack('<4sI',b'ADW1',len(self.sections)))
@@ -84,7 +92,8 @@ def building(m,p,f,z,profile=None,roof_measure=None):
     verts=list(p.exterior.coords);base=min(z(x,y) for x,y in verts)-.25;top=max(z(x,y) for x,y in verts)+(3.1 if f['properties'].get('TYPE')==2 else (6.4 if p.area<105 else 9.2))
     if profile:top=max(z(x,y) for x,y in verts)+float(profile.get('floors',3))*3.05
     if roof_measure:top=max(z(x,y) for x,y in verts)+roof_measure[0]
-    wall='cream' if profile and profile.get('style') not in ('brick','brick_gable') or rng.random()<.30 else 'brick'
+    wall=rng.choice(['brick_red','brick_brown','brick_buff','plaster_cream','plaster_white','plaster_sand','limestone'])
+    roof_material=rng.choice(['roof_red','roof_slate','roof_brown','roof_gray'])
     # A pitched roof on small main structures, fitted to the measured footprint.
     rectangle=p.minimum_rotated_rectangle;rc=list(rectangle.exterior.coords)[:4]
     dx,dy=max([(rc[(i+1)%4][0]-rc[i][0],rc[(i+1)%4][1]-rc[i][1]) for i in range(4)],key=lambda q:math.hypot(*q))
@@ -97,8 +106,8 @@ def building(m,p,f,z,profile=None,roof_measure=None):
         from shapely.ops import split
         cx,cy=p.centroid.x,p.centroid.y;v=ridge_mid-cx*roof_nx-cy*roof_ny;cx+=v*roof_nx;cy+=v*roof_ny
         ridge=LineString([(cx-dx/norm*300,cy-dy/norm*300),(cx+dx/norm*300,cy+dy/norm*300)])
-        for q in parts(split(p,ridge),'Polygon'):m.surface('roof',q,roofz)
-    else:m.surface('roof',p,roofz)
+        for q in parts(split(p,ridge),'Polygon'):m.surface(roof_material,q,roofz)
+    else:m.surface(roof_material,p,roofz)
     entrance_edge=max(zip(verts,verts[1:]),key=lambda e:math.dist(*e))
     for ring in [p.exterior,*p.interiors]:
         for a,b in zip(ring.coords,list(ring.coords)[1:]):
@@ -127,10 +136,13 @@ def building(m,p,f,z,profile=None,roof_measure=None):
             # Ground-floor doorway as a closed exterior detail, never an interior.
             door_ground=max(z(*a),z(*b))
             has_door=ring.is_ccw and (a,b)==entrance_edge and length>=3 and top-door_ground>2.5
+            if length>4.5:panel('legacy_trim',.07,length-.07,door_ground+.20,door_ground+.37,.035)
+            if length>3 and top-door_ground>2:panel('window_frame',.03,length-.03,top-.12,top-.045,.06)
             if has_door:
                 door_mid=length/(2*bays)
                 panel('trim',door_mid-.55,door_mid+.55,door_ground,door_ground+2.25,.065)
-                panel('glass',door_mid-.43,door_mid+.43,door_ground+.06,door_ground+2.10,.10)
+                panel('door',door_mid-.43,door_mid+.43,door_ground+.06,door_ground+2.10,.10)
+                panel('window_frame',door_mid+.24,door_mid+.34,door_ground+1.01,door_ground+1.10,.115)
             for k in range(bays):
                 stride=length/bays;bay_mid=(k+.5)*stride;w=min(1.3,stride*.55)
                 ground=max(z(*a),z(*b));first=ground+1.05
@@ -138,7 +150,10 @@ def building(m,p,f,z,profile=None,roof_measure=None):
                 for h in np.arange(first,top-1.6,2.9):
                     panel('trim',bay_mid-w*.6,bay_mid+w*.6,h-.08,h+1.48,.06)
                     panel('glass',bay_mid-w*.5,bay_mid+w*.5,h,h+1.35,.085)
-                    panel('trim',bay_mid-.025,bay_mid+.025,h,h+1.35,.095)
+                    panel('window_frame',bay_mid-.025,bay_mid+.025,h,h+1.35,.095)
+                    panel('window_frame',bay_mid-w*.5,bay_mid+w*.5,h+.70,h+.75,.10)
+                    panel('legacy_trim',bay_mid-w*.65,bay_mid+w*.65,h-.12,h-.04,.12)
+                    if h>ground+3 and length>4.5 and rng.random()<.28:panel('legacy_trim',.03,length-.03,h-.33,h-.25,.04)
                     if profile and profile.get('style') in ('ornate','cityhall','stone','mansard'):
                         panel('trim',bay_mid-w*.68,bay_mid-w*.54,h-.15,h+1.53,.10)
                         panel('trim',bay_mid+w*.54,bay_mid+w*.68,h-.15,h+1.53,.10)
@@ -189,13 +204,18 @@ def compile(raw,out,parkpath):
     # Reuse V11 address-linked individual heritage profiles, not generic photos.
     styles=json.loads((parkpath.parent/'v11_market_styles.json').read_text())['profiles']
     addr=json.loads(gzip.decompress((parkpath.parent/'v11_market_addresses.json.gz').read_bytes()))['features']
-    matched={}
+    matched={};market_addresses=collections.defaultdict(list);profile_keys={}
     for f in addr:
         k=f['properties']['HUISNR']
-        profile=next((v for a,v in styles.items() if k in [x.strip() for x in a.split(',')]),None)
+        key=next((a for a in styles if k in [x.strip() for x in a.split(',')]),None)
+        profile=styles.get(key)
         if profile:
             point=shape(f['geometry']);i=int(trees['GBG'].nearest(point))
-            if layers['GBG'][i][1].distance(point)<15:matched[layers['GBG'][i][0]['id']]=profile
+            if layers['GBG'][i][1].distance(point)<15:
+                fid=layers['GBG'][i][0]['id'];matched[fid]=profile;profile_keys[fid]=key;market_addresses[fid].append(point)
+    legacy_tiles,legacy_ids,legacy_report=load_legacy(parkpath.parent.parent/'world_source',layers['GBG'],tile)
+    print('V11 RESTORE',json.dumps(legacy_report),flush=True)
+    market_roads=unary_union([g.intersection(box(126670,180855,126930,181055)) for _,g in layers['WBN'] if g.intersects(box(126670,180855,126930,181055))])
     counts=collections.Counter(); files={}
     # Road surface classification from measured centerline hardness; central cobbles are interpreted.
     market=box(126690,180875,126910,181035)
@@ -231,16 +251,24 @@ def compile(raw,out,parkpath):
             pp=parkpaths.intersection(b).difference(water)
             m.surface('gravel',pp,lambda a,b:z(a,b)+.09,True)
             for x1,y1,r in treesby[i,j]:tree(m,x1,y1,z(x1,y1),r,0);counts['park_trees']+=1
+            for mat,tri in legacy_tiles.get((i,j),[]):m.add_triangles(mat,tri)
             for k in trees['GBG'].query(b,predicate='intersects'):
                 f,g=layers['GBG'][k]
                 for p in parts(g,'Polygon'):
                     c=p.representative_point()
                     if tile(c.x,c.y)!=(i,j):continue
                     measure=dsm.roof(p);counts['dsm_roof_estimates' if measure else 'fallback_roof_estimates']+=1
-                    building(m,p,f,z,matched.get(f['id']),measure);counts['buildings']+=1
+                    fid=f['id'];oid=int(f['properties']['OIDN']);restored=legacy_ids.get(oid);profile=matched.get(fid)
+                    if restored:counts['legacy_buildings']+=1
+                    else:building(m,p,f,z,profile,measure)
+                    if profile and profile['style']!='belfort':
+                        top=restored['top'] if restored else max(z(*q) for q in p.exterior.coords)+(measure[0] if measure else profile['floors']*3.05)
+                        panels=render_market(m,p,profile,profile_keys[fid],market_addresses[fid],z,top,market_roads)
+                        if panels:counts['market_detailed_facades']+=1;counts['market_detail_panels']+=panels
+                    counts['buildings']+=1
             p=out/f'{i:02}_{j:02}.adw';counts['triangles']+=m.save(p);files[p.name]=p.stat().st_size
         print('tile column',i,flush=True)
-    report=dict(bbox=BBOX,dimension_m=3800,source_resolution_m=1,mesh_step_m=STEP,vertical='TAW',height_min=t.min,height_max=t.max,nodata=0,source_counts={k:len(v) for k,v in layers.items()},counts=dict(counts),road_audit=audit,market_profile_matches=len(matched),estimated_bridge_decks=len(detail.bridges),dsm_nodata=dsm.invalid,crossing_assessments=detail.crossings,unverified_water_crossings=[r for r in detail.crossings if 'unverified' in r['classification']],tiles=len(files),mesh_bytes=sum(files.values()))
+    report=dict(legacy_restore=legacy_report,bbox=BBOX,dimension_m=3800,source_resolution_m=1,mesh_step_m=STEP,vertical='TAW',height_min=t.min,height_max=t.max,nodata=0,source_counts={k:len(v) for k,v in layers.items()},counts=dict(counts),road_audit=audit,market_profile_matches=len(matched),estimated_bridge_decks=len(detail.bridges),dsm_nodata=dsm.invalid,crossing_assessments=detail.crossings,unverified_water_crossings=[r for r in detail.crossings if 'unverified' in r['classification']],tiles=len(files),mesh_bytes=sum(files.values()))
     (out/'report.json').write_text(json.dumps(report,indent=2,ensure_ascii=False))
     (out/'routes.json').write_text(json.dumps(roadrows,separators=(',',':'),ensure_ascii=False))
     print(json.dumps(report,ensure_ascii=False))

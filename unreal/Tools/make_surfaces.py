@@ -25,5 +25,7 @@ save('asphalt',.60+large*.09+fine*.20+micro*.17)
 save('gravel',.61+fine*.45+micro*.32)
 save('plaster',.68+large*.09+fine*.06+micro*.05)
 save('metal',.72+large*.04+fine*.035+micro*.025)
+# Original V11-style subtle longitudinal timber grain, for doors and shutters.
+wood=np.repeat(grain(32)[:1,:],N,axis=0);save('wood',.66+wood*.18+large*.05+fine*.035)
 blocks('brick',8,14);blocks('cobbles',8,8,True);blocks('paving',6,6);blocks('roof',9,16)
 Image.new('RGB',(4,4),'white').save(out/'white.png');Image.new('RGB',(4,4),(128,128,255)).save(out/'flat_normal.png')

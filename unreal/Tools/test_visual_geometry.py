@@ -12,8 +12,9 @@ def check_building(p,f,z,measure=None):
     if p.geom_type!='Polygon' or p.area<4:return False
     m=Mesh(*tile(p.representative_point().x,p.representative_point().y))
     building(m,p,f,z,roof_measure=measure)
-    roof=np.array(m.sections[MATS.index('roof')][0]).reshape(-1,3)
-    wall=np.array(m.sections[MATS.index('brick')][0]+m.sections[MATS.index('cream')][0]).reshape(-1,3)
+    from legacy_buildings import ROOFS,WALLS
+    roof=np.array([v for mat in ROOFS for v in m.sections[MATS.index(mat)][0]]).reshape(-1,3)
+    wall=np.array([v for mat in WALLS for v in m.sections[MATS.index(mat)][0]]).reshape(-1,3)
     assert len(roof) and len(wall), f['id']
     # Each roof vertex on the perimeter (including ridge intersections) must meet a wall.
     from compile_world import bounds
@@ -25,7 +26,7 @@ def check_building(p,f,z,measure=None):
         matches=wall[np.linalg.norm(wall[:,:2]-v[:2],axis=1)<.15]
         if len(matches):assert abs(matches[:,2].max()-v[2])<.15,(f['id'],v,matches)
     # Panels must face outward, and be outside the solid footprint (apart from close corners).
-    for mat in ('glass','trim'):
+    for mat in ('glass','trim','door','window_frame','legacy_trim'):
         data=m.sections[MATS.index(mat)][0]
         if not data:continue
         for tri in np.array(data).reshape(-1,3,3):
@@ -58,6 +59,12 @@ def check_car(kind):
 
 if __name__=='__main__':
     raw=pathlib.Path('unreal/Data/raw')
+    from facade_palette import PALETTE
+    header=pathlib.Path('unreal/Source/AalstDistrict/DistrictFacadePalette.h').read_text()
+    import re
+    assert len(MATS)==len(set(MATS))==19+len(PALETTE)
+    assert re.findall(r'TEXT\("([^\"]+)"\)',header)==[p[2] for p in PALETTE]
+    assert len(re.findall(r'\{[\d.,f]+\}',header))==len(PALETTE)
     # Both orientations, including a courtyard, with the ridge crossing several walls.
     poly=Polygon([(126900,180900),(126920,180900),(126920,180910),(126900,180910)],holes=[[(126907,180903),(126913,180903),(126913,180907),(126907,180907)]])
     for sign in (-1,1):

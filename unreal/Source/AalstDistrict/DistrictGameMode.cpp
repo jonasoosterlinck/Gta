@@ -1,4 +1,5 @@
 #include "DistrictGameMode.h"
+#include "DistrictFacadePalette.h"
 #include "DistrictHUD.h"
 #include "DistrictSimulation.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -44,20 +45,21 @@
 #include "UObject/ConstructorHelpers.h"
 
 namespace {
-FLinearColor Colors[]={ {0.19f,0.28f,0.12f},{0.13f,0.14f,0.15f},{.48f,.45f,.40f},{.035f,.15f,.20f},{.25f,.22f,.19f},{.36f,.15f,.09f},{.67f,.60f,.47f},{.19f,.17f,.17f},{.08f,.18f,.22f},{.60f,.58f,.52f},{.10f,.25f,.08f},{.23f,.13f,.06f},{.50f,.43f,.31f},{.29f,.27f,.25f},{.48f,.47f,.44f},{.8f,.015f,.018f},{.93f,.92f,.77f},{.027f,.027f,.028f},{.42f,.44f,.47f} };
+FLinearColor Colors[]={ {0.19f,0.28f,0.12f},{0.13f,0.14f,0.15f},{.48f,.45f,.40f},{.035f,.15f,.20f},{.25f,.22f,.19f},{.36f,.15f,.09f},{.67f,.60f,.47f},{.19f,.17f,.17f},{.08f,.18f,.22f},{.60f,.58f,.52f},{.10f,.25f,.08f},{.23f,.13f,.06f},{.50f,.43f,.31f},{.29f,.27f,.25f},{.48f,.47f,.44f},{.8f,.015f,.018f},{.93f,.92f,.77f},{.027f,.027f,.028f},{.42f,.44f,.47f}, AALST_FACADE_COLORS };
 UStaticMesh* Shape(const TCHAR* Name){return LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"),Name,Name));}
 UMaterialInterface* Material(UObject* Outer,FLinearColor Color,int32 Index=-1){
  auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Materials/M_Surface.M_Surface"));
  if(!Base)Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
  if(!Base)return nullptr;auto* M=UMaterialInstanceDynamic::Create(Base,Outer);M->SetVectorParameterValue(TEXT("Color"),Color);
- const TCHAR* Tex[]={TEXT("grass"),TEXT("asphalt"),TEXT("paving"),TEXT("white"),TEXT("metal"),TEXT("brick"),TEXT("plaster"),TEXT("roof"),TEXT("white"),TEXT("plaster"),TEXT("grass"),TEXT("brick"),TEXT("gravel"),TEXT("cobbles"),TEXT("plaster")};
+ if(Index==8||Index==30||Index==32){M->SetScalarParameterValue(TEXT("Roughness"),.23f);}
+ const TCHAR* Tex[]={TEXT("grass"),TEXT("asphalt"),TEXT("paving"),TEXT("white"),TEXT("metal"),TEXT("brick"),TEXT("plaster"),TEXT("roof"),TEXT("white"),TEXT("plaster"),TEXT("grass"),TEXT("brick"),TEXT("gravel"),TEXT("cobbles"),TEXT("plaster"),TEXT("white"),TEXT("white"),TEXT("white"),TEXT("metal"), AALST_FACADE_TEXTURES};
  if(Index>=0&&Index<UE_ARRAY_COUNT(Tex)){FString Name=Tex[Index];if(auto* T=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Surfaces/%s.%s"),*Name,*Name)))M->SetTextureParameterValue(TEXT("Albedo"),T);FString N=Name+TEXT("_normal");if(auto* T=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Surfaces/%s.%s"),*N,*N)))M->SetTextureParameterValue(TEXT("NormalMap"),T);}
  return M;
 }
 bool ReadMesh(UProceduralMeshComponent* Mesh,const FString& File,const TArray<UMaterialInterface*>& Materials,bool Collision){
  TArray<uint8> Data;if(!FFileHelper::LoadFileToArray(Data,*File)||Data.Num()<8)return false;
  FMemoryReader R(Data);uint32 Magic=0,Sections=0;R<<Magic<<Sections;
- if(Magic!=0x31574441||Sections>32)return false;
+ if(Magic!=0x31574441||Sections>UE_ARRAY_COUNT(Colors))return false;
  for(uint32 Section=0;Section<Sections;Section++){
   uint32 Mat=0,N=0,I=0;R<<Mat<<N<<I;
   if(Mat>=UE_ARRAY_COUNT(Colors)||N>10000000||I>30000000||I%3||R.TotalSize()-R.Tell()<int64(N)*12+int64(I)*4)return false;
@@ -67,7 +69,7 @@ bool ReadMesh(UProceduralMeshComponent* Mesh,const FString& File,const TArray<UM
   for(uint32 k=0;k<I;k++){uint32 a;R<<a;if(a>=N)return false;IDX.Add(int32(a));}
   for(int32 k=0;k<IDX.Num();k+=3){int a=IDX[k],b=IDX[k+1],c=IDX[k+2];FVector Normal=FVector::CrossProduct(V[c]-V[a],V[b]-V[a]).GetSafeNormal();Normals[a]+=Normal;Normals[b]+=Normal;Normals[c]+=Normal;}
   for(int32 k=0;k<Normals.Num();k++){Normals[k].Normalize();if(FMath::Abs(Normals[k].Z)<.5)UV[k]=FVector2D((FMath::Abs(Normals[k].X)>FMath::Abs(Normals[k].Y)?V[k].Y:V[k].X)/200,V[k].Z/200);}
-  bool Solid=Collision&&Mat!=3&&Mat!=8&&Mat!=9&&Mat!=10;
+  bool Solid=Collision&&Mat!=3&&Mat!=8&&Mat!=9&&Mat!=10&&Mat<19+AALST_FACADE_SOLID_COUNT;
   Mesh->CreateMeshSection(Section,V,IDX,Normals,UV,C,T,Solid);
   if(Materials.IsValidIndex(Mat)&&Materials[Mat])Mesh->SetMaterial(Section,Materials[Mat]);
  }
@@ -92,7 +94,8 @@ ADistrictWalker::ADistrictWalker(){
 }
 void ADistrictWalker::ApplyCitizen(const FDistrictCitizen& C){
  if(!C.Mesh||!C.Walk||!C.Run||!C.Idle)return;
- GetMesh()->SetSkeletalMeshAsset(C.Mesh);GetMesh()->SetRelativeLocation(FVector(0,0,-90));GetMesh()->SetRelativeRotation(FRotator(0,-90,0));
+ GetMesh()->SetSkeletalMeshAsset(C.Mesh);GetMesh()->SetRelativeLocation(FVector(0,0,-90));// V11 GLB faces opposite the old -90 degree offset in UE 5.9. Rotate only the mesh, never input/collision.
+ GetMesh()->SetRelativeRotation(FRotator(0,90,0));
  GetMesh()->SetAnimationMode(EAnimationMode::AnimationSingleNode);IdleAnim=C.Idle;WalkAnim=C.Walk;RunAnim=C.Run;PedalAnim=C.Pedal;ActiveAnim=nullptr;
  for(auto* P:Body)P->SetVisibility(false);GetMesh()->SetVisibility(!bClose);
 }
@@ -147,7 +150,7 @@ ADistrictCar::ADistrictCar(){
  Camera=CreateDefaultSubobject<UCameraComponent>("Camera");Camera->SetupAttachment(Boom);
 }
 void ADistrictCar::BeginPlay(){
- Super::BeginPlay();Chassis->OnComponentHit.AddDynamic(this,&ADistrictCar::OnImpact);TArray<UMaterialInterface*> M;for(auto C:Colors)M.Add(Material(this,C));
+ Super::BeginPlay();Chassis->OnComponentHit.AddDynamic(this,&ADistrictCar::OnImpact);TArray<UMaterialInterface*> M;for(int32 i=0;i<19;++i)M.Add(Material(this,Colors[i]));
  const FLinearColor Paints[]={FLinearColor(.06f,.22f,.38f),FLinearColor(.44f,.07f,.07f),FLinearColor(.20f,.24f,.25f),FLinearColor(.68f,.68f,.64f)};
  M[5]=Material(this,Paints[FMath::Clamp(VehicleKind,0,3)]);M[6]=Material(this,FLinearColor(.04f,.04f,.05f));TailMaterial=M[15];HeadMaterial=M[16];
  const TCHAR* Models[]={TEXT("car.adw"),TEXT("sedan.adw"),TEXT("suv.adw"),TEXT("van.adw")};

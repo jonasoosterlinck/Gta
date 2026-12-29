@@ -31,6 +31,7 @@ m=unreal.EditorAssetLibrary.load_asset(path)
 if not m:m=assets.create_asset('M_Surface','/Game/Materials',unreal.Material,unreal.MaterialFactoryNew())
 if not m:raise RuntimeError('Material creation failed')
 lib=unreal.MaterialEditingLibrary
+m.set_editor_property('two_sided',True) # original V11 material meshes were double sided
 lib.delete_all_material_expressions(m)
 c=lib.create_material_expression(m,unreal.MaterialExpressionVectorParameter,-500,0)
 c.set_editor_property('parameter_name','Color');c.set_editor_property('default_value',unreal.LinearColor(.5,.5,.5,1))

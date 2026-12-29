@@ -8,6 +8,10 @@ assert r['source_counts']['WLI']>2000 and r['counts']['curb_tile_sections']>0
 assert r['source_counts']['WTI']>200 and r['counts']['bump_tile_sections']>0
 assert r['counts']['manhole']>4000 and r['counts']['dsm_roof_estimates']>20000
 assert r['estimated_bridge_decks']==len(r['crossing_assessments'])
+# Guard against silent downgrade to simple building blocks in future builds.
+legacy=r['legacy_restore'];assert legacy['restored']>=2000 and legacy['landmarks']>=8 and legacy['triangles']>=600000
+assert r['counts']['legacy_buildings']==legacy['restored']
+assert r['counts']['market_detailed_facades']>=20 and r['counts']['market_detail_panels']>=1500
 assert all('classification' in x for x in r['crossing_assessments'])
 assert len({hashlib.sha256((W/(n+'.adw')).read_bytes()).digest() for n in ('car','sedan','suv','van')})==4
 for k in ('vehicles','pedestrians','bicycles'):
@@ -33,5 +37,5 @@ textures=[]
 for p in sorted((D/'Surfaces').glob('*.png')):
     im=Image.open(p);im.verify();textures.append(p.name)
 assert len(sounds)>=8 and len(textures)>=20
-result=dict(crossings_modeled=r['estimated_bridge_decks'],low_confidence_crossings=len(r['unverified_water_crossings']),vehicle_variants=4,vehicle_paths=len(s['vehicles']),walking_paths=len(s['pedestrians']),cycling_paths=len(s['bicycles']),gps_destinations=len(s['destinations']),gps_next_hops='PASS',modeled_signals=len(s['signals']),estimated_lamps=len(s['lamps']),original_sfx=sounds,original_material_maps=len(textures),ue_runtime='NOT RUN')
+result=dict(legacy_buildings=legacy['restored'],legacy_triangles=legacy['triangles'],legacy_landmarks=legacy['landmarks'],market_facades=r['counts']['market_detailed_facades'],market_detail_panels=r['counts']['market_detail_panels'],crossings_modeled=r['estimated_bridge_decks'],low_confidence_crossings=len(r['unverified_water_crossings']),vehicle_variants=4,vehicle_paths=len(s['vehicles']),walking_paths=len(s['pedestrians']),cycling_paths=len(s['bicycles']),gps_destinations=len(s['destinations']),gps_next_hops='PASS',modeled_signals=len(s['signals']),estimated_lamps=len(s['lamps']),original_sfx=sounds,original_material_maps=len(textures),ue_runtime='NOT RUN')
 (W/'feature-validation.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))
