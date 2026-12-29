@@ -69,7 +69,7 @@ func piece(kind: String, p: Vector3, s: Vector3, color: Color, yaw: float = 0.0)
 	if not batches.has(key):
 		batches[key] = {"kind":kind,"transforms":[],"colors":[]}
 	var b: Dictionary = batches[key]
-	b.transforms.append(Transform3D(Basis(Vector3.UP,yaw).scaled_local(s),p))
+	b.transforms.append(Transform3D(Basis(Vector3.UP,yaw) * Basis.from_scale(s),p))
 	b.colors.append(color)
 	instance_count += 1
 
