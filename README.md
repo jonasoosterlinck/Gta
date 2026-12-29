@@ -1,3 +1,88 @@
-# Aalst District
+# Aalst District — V1.0
 
-Originele 3D-stadsgame voor Android. De broncode en Android-buildworkflow volgen in de volgende commit.
+Een **origineel, volledig offline 3D free-roam-spel voor Android**, in een retro low-poly stadsstijl. De fictief gecomprimeerde stad is geïnspireerd op Aalst: Grote Markt, Belfort, Sint-Martinus, omliggende stadsstraten en de Dender. De kaart is handmatig/procedureel ontworpen en is **geen** geodata- of 1:1-reconstructie van Aalst.
+
+## Spelen
+
+De game start meteen op de Grote Markt. Je kan vrij wandelen, rennen, springen, instappen in geparkeerde auto's en rijden. De auto's hebben arcadebesturing en botsingen. Het verkeer en de voetgangers volgen demonstratieroutes. Er zijn geen missies, interieurs of echte navigatie in deze eerste versie.
+
+| Bediening | Android (landscape) | Desktop |
+|---|---|---|
+| Wandelen / sturen | Linker joystick | W A S D |
+| Camera | Veeg over vrije rechterhelft | Linker muisknop ingedrukt + slepen / pijlen |
+| Rennen | RUN vasthouden | Shift |
+| Springen | ↑ | Spatie |
+| In-/uitstappen | AUTO / UIT | E |
+| Gas | ▲ GAS / joystick vooruit | W |
+| Rem / achteruit | ▼ REM / joystick achteruit | S |
+| Camera-afstand | CAM | C |
+| Stadsplan | Tik op minimap | M |
+| Pauze | II | Esc |
+| Terug naar start | Pauzemenu | R |
+
+Rijd langzaam of stop voor je uitstapt. Loop dicht bij een stilstaande geparkeerde auto om in te stappen. De linker joystick blijft actief terwijl je met een andere vinger een actieknop gebruikt.
+
+## APK bouwen via GitHub
+
+1. Maak een **nieuwe GitHub-repository** (bij voorkeur privé).
+2. Pak de ZIP uit en zet de **inhoud** ervan in de hoofdmap van de repository: `project.godot`, `scripts/`, `scenes/`, `assets/`, `export_presets.cfg` en vooral de verborgen map `.github/workflows/`.
+3. Commit/push naar `main` of `master`, of open **Actions → Build Aalst District APK → Run workflow**.
+4. Wanneer de job groen is: open de run, klik op het artifact **Aalst_District_V1_Build_…**, pak het uit en installeer de APK.
+5. Android kan vragen om toestemming om APK's buiten Play Store te installeren.
+
+De workflow installeert Godot **4.4.1-stable**, de bijpassende exporttemplates, Java 17 en Android SDK 34. De eerste build downloadt veel data. Het resultaat is voor ARM64-Android-toestellen. Er worden geen internetmachtigingen gevraagd door het spel.
+
+### Kies vóór de eerste permanente installatie een vaste signing key
+
+Zonder secrets bouwt de workflow een test-APK met een **tijdelijke** debug-sleutel en een aparte app-ID `be.gravix.aalstdistrict.test`. Testbuilds zijn daardoor gescheiden van permanente releases, maar onderling niet gegarandeerd updatebaar. Wil je dat toekomstige versies over de huidige app installeren en opgeslagen voortgang behouden, maak dan vooraf één permanente sleutel en bewaar die zelf offline:
+
+```bash
+keytool -genkeypair -v -keystore aalst-release.jks -alias aalst -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Gebruik dezelfde wachtwoorden voor de keystore en key. In Windows PowerShell:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("aalst-release.jks"))
+```
+
+Op Linux:
+
+```bash
+base64 -w 0 aalst-release.jks
+```
+
+Voeg in GitHub onder Settings → Secrets and variables → Actions drie repository secrets toe:
+
+- `ANDROID_KEYSTORE_BASE64`: base64 van de eigen JKS;
+- `ANDROID_KEY_ALIAS`: aalst (of jouw gekozen alias);
+- `ANDROID_KEYSTORE_PASSWORD`: het wachtwoord.
+
+Met alle drie de secrets exporteert de workflow een permanent ondertekende release-APK. Sleutels en wachtwoorden staan bewust niet in dit project. Bewaar bij alle versies dezelfde package ID `be.gravix.aalstdistrict`, dezelfde keystore en laat GitHub Actions de `version/code` automatisch verhogen met het buildnummer. Verwijder de app niet als je lokale data wil behouden.
+
+## Lokaal ontwikkelen
+
+Installeer Godot 4.4.1 (of een geschikte latere 4.x-versie), open `project.godot`, druk F6/F5. De stad wordt runtime gegenereerd: de hoofdscene heeft daarom geen vooraf geplaatste gebouwen in de editor. F5 toont het spel. Geen extra plug-ins of externe assets nodig.
+
+Testen (Linux):
+
+```bash
+bash tests/smoke.sh
+```
+
+De test laat de echte GDScript-simulatie starten en controleert stadsopbouw, lopen, instappen, rijden, uitstappen, pauze, kaart, dag/avond, kwaliteit en reset.
+
+## Bewaren
+
+De positie, kijkrichting, geselecteerde auto, dag/avond en kwaliteitsinstelling worden lokaal bewaard in `user://aalst_progress_v1.json`. Er is geen account, cloud, netwerk of telemetrie. Het pauzemenu heeft een reset naar de Grote Markt.
+
+## Status / bekende beperkingen
+
+- Eigen stylized 3D-geometry, niet de exacte conceptillustratie, geen bestaande game-assets.
+- Godot 4.8 headless gameplaytest is succesvol uitgevoerd; Godot 4.4.1 wordt in de workflow opnieuw geïmporteerd en getest.
+- De workflow en exportpreset zitten in het pakket; de daadwerkelijke Android APK-export en installatie moeten nog via GitHub worden getest. Er is hier geen Android SDK/emulator of fysiek toestel voor het testen van GPU-beeld, multitouch, geluid en FPS.
+- 3D-voorbeelden zijn offline renders van de gegenereerde spelgeometrie (Blender-belichting), geen echte Android-screenshots.
+- Botsingen en verkeerslogica zijn bewust arcade/eenvoudig. Geen pathfinding door de gehele stad, missies, schade, politie, wapens, interieurs, multiplayer of realistische rijfysica.
+- Grafische standen: batterij (schaduw uit), standaard en hoog (hogere MSAA en schaduwafstand). Werkelijke FPS hangt af van toestel en resolutie.
+
+Zie `docs/ARCHITECTUUR.md` voor uitbreidingspunten.

@@ -1,0 +1,124 @@
+name: Build Aalst District APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GODOT_VERSION: "4.4.1"
+      GODOT_RELEASE: "4.4.1-stable"
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+      - name: Download pinned Godot and matching templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/godotengine/godot-builds/releases/download/${GODOT_RELEASE}"
+          mkdir -p "$RUNNER_TEMP/godot" "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          curl -fL --retry 3 "$BASE/Godot_v${GODOT_RELEASE}_linux.x86_64.zip" -o "$RUNNER_TEMP/godot/editor.zip"
+          unzip -q "$RUNNER_TEMP/godot/editor.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v${GODOT_RELEASE}_linux.x86_64"
+          ln -s "$RUNNER_TEMP/godot/Godot_v${GODOT_RELEASE}_linux.x86_64" "$RUNNER_TEMP/godot/godot"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+          curl -fL --retry 3 "$BASE/Godot_v${GODOT_RELEASE}_export_templates.tpz" -o "$RUNNER_TEMP/godot/templates.tpz"
+          unzip -q "$RUNNER_TEMP/godot/templates.tpz" -d "$RUNNER_TEMP/godot"
+          cp -a "$RUNNER_TEMP/godot/templates/." "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
+      - name: Create editor configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          SETTINGS
+      - name: Import and run smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --version
+          godot --headless --editor --path . --import --quit 2>&1 | tee /tmp/aalst-import.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/aalst-import.log; then exit 1; fi
+          timeout 70 godot --headless --path . -- --smoke-test 2>&1 | tee /tmp/aalst-smoke.log
+          grep -q 'SMOKE PASS' /tmp/aalst-smoke.log
+          if grep -Eq 'SCRIPT ERROR:|ERROR:' /tmp/aalst-smoke.log; then exit 1; fi
+      - name: Export signed APK
+        id: export
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          sed -i "s/^version\/code=.*/version\/code=$BUILD_NUMBER/" export_presets.cfg
+          sed -i "s/^version\/name=.*/version\/name=\"1.0.$BUILD_NUMBER\"/" export_presets.cfg
+          if [[ -n "$KEYSTORE_B64" || -n "$KEYSTORE_ALIAS" || -n "$KEYSTORE_PASSWORD" ]]; then
+            if [[ -z "$KEYSTORE_B64" || -z "$KEYSTORE_ALIAS" || -z "$KEYSTORE_PASSWORD" ]]; then
+              echo "::error::Set all three permanent Android signing secrets."
+              exit 1
+            fi
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/aalst-release.jks"
+            chmod 600 "$RUNNER_TEMP/aalst-release.jks"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/aalst-release.jks"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$KEYSTORE_ALIAS"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KEYSTORE_PASSWORD"
+            MODE=Release
+            APK="build/Aalst_District_V1_Build_${BUILD_NUMBER}_Release.apk"
+            godot --headless --path . --export-release Android "$APK"
+          else
+            echo "::warning::Temporary test key and separate test package. Configure permanent signing secrets for update-compatible release APKs."
+            sed -i 's/package\/unique_name="be.gravix.aalstdistrict"/package\/unique_name="be.gravix.aalstdistrict.test"/; s/package\/name="Aalst District"/package\/name="Aalst District Test"/' export_presets.cfg
+            MODE=Test
+            APK="build/Aalst_District_V1_Build_${BUILD_NUMBER}_Test.apk"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/aalst-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Aalst District Debug,O=Local Test,C=BE" -noprompt
+            export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$RUNNER_TEMP/aalst-debug.keystore"
+            export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
+            export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+            godot --headless --path . --export-debug Android "$APK"
+          fi
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | head -n 8 || true
+          (cd build && sha256sum "$(basename "$APK")" > SHA256.txt)
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+          echo "### Android build $BUILD_NUMBER ($MODE)" >> "$GITHUB_STEP_SUMMARY"
+          echo "APK: $(basename "$APK")" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aalst_District_V1_Build_${{ github.run_number }}_${{ steps.export.outputs.mode }}
+          path: |
+            ${{ steps.export.outputs.apk }}
+            build/SHA256.txt
+          if-no-files-found: error
+          retention-days: 30
