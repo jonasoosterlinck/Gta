@@ -1,0 +1,187 @@
+"""CC0 MakeHuman anatomically shaped base mesh, simplified skin weights and original clothing/gait.
+Source mesh and original skin weights: MakeHuman community, CC0.
+The exported character has full clothing; helper and joint meshes aren't exported."""
+import json,io,zipfile,math,struct,collections
+from pathlib import Path
+import numpy as np
+ROOT=Path(__file__).resolve().parent.parent;S=ROOT/'assets/people_source';OUT=ROOT/'assets/people';OUT.mkdir(exist_ok=True)
+parts=sorted(S.glob('makehuman_cc0.part*'))
+raw=b''.join(p.read_bytes() for p in parts) if parts else (S/'makehuman_cc0.zip').read_bytes()
+with zipfile.ZipFile(io.BytesIO(raw)) as z:
+ z.testzip()
+ lines=z.read('base.obj').decode().splitlines();weights=json.loads(z.read('default_weights.mhw'))['weights']
+vs=[];vt=[];fs=collections.defaultdict(list);grp=''
+for l in lines:
+ a=l.split()
+ if not a:continue
+ if a[0]=='v':vs.append([float(c) for c in a[1:4]])
+ elif a[0]=='vt':vt.append([float(c) for c in a[1:3]])
+ elif a[0]=='g':grp=a[1]
+ elif a[0]=='f':fs[grp].append([(int(c.split('/')[0])-1,int(c.split('/')[1])-1 if len(c.split('/'))>1 and c.split('/')[1] else 0) for c in a[1:]])
+vs=np.array(vs);vt=np.array(vt);bodyids=sorted(set(v for f in fs['body'] for v,t in f));base=vs[bodyids,1].min();scale=1.78/(vs[bodyids,1].max()-base)
+V=vs*[-scale,scale,-scale];V[:,1]-=base*scale
+def jpos(g):return V[list(set(v for f in fs[g] for v,t in f))].mean(0)
+names=['Root','Pelvis','Waist','Chest','Neck','Head'];parents=[-1,0,1,2,3,4];J=[np.zeros(3),jpos('joint-pelvis'),jpos('joint-spine-4'),jpos('joint-spine-1'),jpos('joint-neck'),jpos('joint-head')]
+for side in ('l','r'):
+ cap='L' if side=='l' else 'R'
+ names += [cap+'Thigh',cap+'Calf',cap+'Foot',cap+'UpperArm',cap+'ForeArm',cap+'Hand']
+ n=len(J);parents += [1,n,n+1,3,n+3,n+4]
+ J += [jpos('joint-'+side+'-'+p) for p in ['upper-leg','knee','ankle','shoulder','elbow','hand']]
+J=np.array(J);id_={n:i for i,n in enumerate(names)}
+def simpl(n):
+ side='L' if n.endswith('.L') else 'R' if n.endswith('.R') else ''
+ if n.startswith('upperleg'):return side+'Thigh'
+ if n.startswith('lowerleg'):return side+'Calf'
+ if n.startswith(('foot','toe')):return side+'Foot'
+ if n.startswith('upperarm'):return side+'UpperArm'
+ if n.startswith('lowerarm'):return side+'ForeArm'
+ if n.startswith(('wrist','metacarpal','finger')):return side+'Hand'
+ if n.startswith(('neck',)):return 'Neck'
+ if n.startswith(('head','jaw','eye','levator','oculi','orbicularis','oris','risorius','temporalis','tongue')):return 'Head'
+ if n.startswith(('clavicle','shoulder','breast')):return 'Chest'
+ if n.startswith('spine'):
+  return 'Chest' if n in ('spine03','spine04','spine05') else 'Waist'
+ return 'Pelvis'
+W=np.zeros((len(V),len(J)),np.float32)
+for name,rows in weights.items():
+ i=id_[simpl(name)]
+ for v,w in rows:
+  if v<len(V):W[v,i]+=w
+W[W.sum(1)<1e-8,1]=1
+# Classical surface normals on original anatomical mesh.
+tri=[]
+for f in fs['body']:
+ ids=[i for i,t in f]
+ for i in range(1,len(ids)-1):tri.append([ids[0],ids[i],ids[i+1]])
+tri=np.array(tri);a=V[tri];nc=np.cross(a[:,1]-a[:,0],a[:,2]-a[:,0]);N=np.zeros_like(V)
+for i in range(3):np.add.at(N,tri[:,i],nc)
+N/=np.maximum(np.linalg.norm(N,axis=1)[:,None],1e-10)
+# Full garments. Classify by authored garment boundaries and joint weights, not exposed body.
+def cat(p,w):
+ x,y,z=p
+ if y<.125:return 'Shoes'
+ if y>1.535:
+  # scalp hairline follows head; keep forehead/face visible.
+  if y>1.71 or (y>1.62 and z>-.015 and abs(x)<.14):return 'Hair'
+  return 'Skin'
+ if w[id_['LHand']]+w[id_['RHand']]>.72 and abs(x)>.31:return 'Skin'
+ if y<.99 and abs(x)<.30:return 'Trousers'
+ return 'Jacket'
+vs2=V.copy()
+for i in bodyids:
+ k=cat(V[i],W[i]);off={'Skin':.0,'Hair':.013,'Shoes':.029,'Trousers':.022,'Jacket':.026}[k];vs2[i]+=N[i]*off
+ if k=='Shoes':vs2[i,1]=max(.012,vs2[i,1])
+# Mesh indexed by original vertex/UV/material. Body UVs use repeated fine weave mapping.
+batches={}
+def addface(group,f):
+ pts=np.array([V[i] for i,t in f]);ww=np.mean([W[i] for i,t in f],axis=0);p=pts.mean(0)
+ if group=='body':mat=cat(p,ww)
+ else:
+  # Sclera and iris share the real eye sphere geometry.
+  cen=jpos(group);q=p-cen
+  mat='Iris' if q[2]<-.0085 and math.hypot(q[0],q[1])<.009 else 'EyeWhite'
+ batch=batches.setdefault(mat,{'v':[],'n':[],'uv':[],'joint':[],'w':[],'f':[],'idx':{}})
+ ii=[]
+ for i,t in f:
+  key=(i,t)
+  if key not in batch['idx']:
+   nn=len(batch['v']);batch['idx'][key]=nn;batch['v'].append(vs2[i] if group=='body' else V[i]);n=N[i] if group=='body' else V[i]-jpos(group);n=n/max(np.linalg.norm(n),1e-8);batch['n'].append(n)
+   u=vt[t] if t<len(vt) else [0,0]
+   # varied fabric weave uses repeated UV, not a generic skin color over naked body.
+   batch['uv'].append([u[0]*12,1-u[1]*12] if mat in ('Jacket','Trousers','Shoes','Hair') else [u[0],1-u[1]])
+   w=W[i].copy()
+   if group!='body':w[:]=0;w[id_['Head']]=1
+   top=np.argsort(w)[-4:][::-1];val=w[top];val=val/max(val.sum(),1e-8);batch['joint'].append(top);batch['w'].append(val)
+  ii.append(batch['idx'][key])
+ for i in range(1,len(ii)-1):batch['f'].append([ii[0],ii[i],ii[i+1]])
+for group in ('body','helper-l-eye','helper-r-eye'):
+ for f in fs[group]:addface(group,f)
+# glTF skin with identity rest orientations, anatomically placed joints, and original foot-plant IK gait.
+buf=bytearray();views=[];access=[]
+def acc(a,typ,component=5126,target=None,limits=False):
+ a=np.asarray(a);buf.extend(b'\0'*((-len(buf))%4));off=len(buf);buf.extend(a.tobytes());v={'buffer':0,'byteOffset':off,'byteLength':a.nbytes}
+ if target:v['target']=target
+ i=len(views);views.append(v);a0={'bufferView':i,'componentType':component,'count':len(a),'type':typ}
+ if limits:a0.update(min=np.min(a,axis=0).tolist() if a.ndim>1 else [float(a.min())],max=np.max(a,axis=0).tolist() if a.ndim>1 else [float(a.max())])
+ access.append(a0);return len(access)-1
+def srgb(h):
+ a=[int(h[i:i+2],16)/255 for i in [0,2,4]];return [x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in a]+[1.]
+colors={'Jacket':'414e59','Trousers':'344552','Shoes':'373c3b','Hair':'443526','Skin':'c79b7e','EyeWhite':'e0dfd7','Iris':'394c48'}
+mats=[];prims=[];tris=0
+for name,b in batches.items():
+ v=np.asarray(b['v'],dtype='<f4');n=np.asarray(b['n'],dtype='<f4');uv=np.asarray(b['uv'],dtype='<f4');ji=np.asarray(b['joint'],dtype='<u2');w=np.asarray(b['w'],dtype='<f4');f=np.asarray(b['f'],dtype='<u2').ravel()
+ mat={'name':name,'pbrMetallicRoughness':{'baseColorFactor':srgb(colors[name]),'roughnessFactor':.64 if name=='Skin' else .83,'metallicFactor':0},'doubleSided':True}
+ if name in ('Jacket','Trousers'):mat['pbrMetallicRoughness']['baseColorTexture']={'index':0};mat['normalTexture']={'index':1,'scale':.28}
+ elif name=='Shoes':mat['pbrMetallicRoughness']['roughnessFactor']=.67
+ if name in ('EyeWhite','Iris'):mat['pbrMetallicRoughness']['roughnessFactor']=.28
+ mid=len(mats);mats.append(mat)
+ prims.append({'attributes':{'POSITION':acc(v,'VEC3',5126,34962,True),'NORMAL':acc(n,'VEC3',5126,34962),'TEXCOORD_0':acc(uv,'VEC2',5126,34962),'JOINTS_0':acc(ji,'VEC4',5123,34962),'WEIGHTS_0':acc(w,'VEC4',5126,34962)},'indices':acc(f,'SCALAR',5123,34963),'material':mid});tris+=len(f)//3
+nodes=[]
+for i,n in enumerate(names):
+ t=J[i] if parents[i]<0 else J[i]-J[parents[i]]
+ entry={'name':n,'translation':t.tolist()};child=[k for k,y in enumerate(parents) if y==i]
+ if child:entry['children']=child
+ nodes.append(entry)
+nodes.append({'name':'ClothedHuman','mesh':0,'skin':0})
+ib=[]
+for p in J:
+ mat=np.eye(4);mat[:3,3]=-p;ib.append(mat.T.flatten())
+ibacc=acc(np.asarray(ib,dtype='<f4'),'MAT4')
+# quaternion tools, xyzw
+def norm(a):return a/max(np.linalg.norm(a),1e-9)
+def qmul(a,b):
+ x,y,z,w=a;X,Y,Z,W=b
+ return np.array([w*X+x*W+y*Z-z*Y,w*Y-x*Z+y*W+z*X,w*Z+x*Y-y*X+z*W,w*W-x*X-y*Y-z*Z])
+def qi(q):return np.array([-q[0],-q[1],-q[2],q[3]])
+def qrot(axis,r):
+ axis=norm(np.array(axis,dtype=float));return np.r_[axis*math.sin(r/2),math.cos(r/2)]
+def align(a,b):
+ a=norm(a);b=norm(b);d=np.dot(a,b)
+ if d<-.999:return qrot([0,1,0] if abs(a[1])<.9 else [1,0,0],math.pi)
+ return norm(np.r_[np.cross(a,b),1+d])
+def qvec(q,v):return qmul(qmul(q,np.r_[v,0]),qi(q))[:3]
+I=np.array([0.,0.,0.,1.])
+animations=[]
+for clip,length,step,stance,amp in [('Idle',2.4,.0,.63,0.),('Walk',1.14,.36,.63,1.),('Run',.80,.46,.49,1.0)]:
+ frames=33;ts=np.linspace(0,length,frames,dtype='<f4');ti=acc(ts,'SCALAR',limits=True);local={n:[] for n in names};hips=[]
+ for it,t in enumerate(ts):
+  c=t/length;ss=math.sin(2*math.pi*c);cc=math.cos(2*math.pi*c)
+  running=clip=='Run';idle=clip=='Idle'
+  bob=(-.035 if idle else (-.09 if running else -.065)) + (.004 if idle else .019 if not running else .045)*(1-math.cos(4*math.pi*c))/2
+  hip_t=J[1]-J[0]+np.array([.008*ss*(not idle),bob,0]);hips.append(hip_t)
+  global_q=[I.copy() for n in names];global_q[1]=qrot([0,1,0],.024*ss*amp);global_q[2]=qrot([1,0,0],.02 if not running else -.13);global_q[3]=qmul(qrot([0,1,0],-.04*ss*amp),qrot([1,0,0],-.025 if idle else -.05 if not running else -.17));global_q[4]=qrot([0,0,1],.012*ss);global_q[5]=qrot([0,1,0],.022*ss)
+  # Compute world centers after torso motion using actual skin rest skeletal offsets.
+  world=[J[0].copy(),hip_t.copy()]
+  for k in range(2,len(J)):
+   pa=parents[k];world.append(world[pa]+qvec(global_q[pa],J[k]-J[pa]))
+  for si,side in enumerate(('L','R')):
+   th,ca,ft,ua,fa,ha=[id_[side+n] for n in ('Thigh','Calf','Foot','UpperArm','ForeArm','Hand')]
+   phase=(c+si*.5)%1;sign=np.sign(J[th,0]);L1=np.linalg.norm(J[ca]-J[th]);L2=np.linalg.norm(J[ft]-J[ca]);hip=world[th]
+   if idle:zz=(-.035 if si==0 else .015);lift=0.;pitch=0.
+   elif phase<stance:
+    q=phase/stance;zz=-step+2*step*q;lift=0.;pitch=.17*(1-q)-.26*max(0,(q-.75)/.25)
+   else:
+    q=(phase-stance)/(1-stance);ease=q*q*(3-2*q);zz=step-2*step*ease;lift=(.24 if running else .115)*math.sin(math.pi*q);pitch=-.19*math.sin(math.pi*q)+.17*q
+   ankle=np.array([sign*(.105 if idle else .105),J[ft,1]+lift,zz+J[ft,2]])
+   delta=ankle-hip;dist=np.clip(np.linalg.norm(delta),abs(L1-L2)+.002,L1+L2-.002);direction=norm(delta);ankle=hip+direction*dist;l=(L1*L1-L2*L2+dist*dist)/(2*dist);height=math.sqrt(max(0,L1*L1-l*l));forward=np.array([0,0,-1.]);bend=norm(forward-direction*np.dot(forward,direction));knee=hip+direction*l+bend*height
+   global_q[th]=align(J[ca]-J[th],knee-hip);global_q[ca]=align(J[ft]-J[ca],ankle-knee);global_q[ft]=qrot([1,0,0],pitch)
+   # relaxed swing, opposed to the leg; shoulders lower from MakeHuman A-pose.
+   L3=np.linalg.norm(J[fa]-J[ua]);L4=np.linalg.norm(J[ha]-J[fa]);shoulder=world[ua]
+   armz=(.11 if not running else .22)*math.cos(2*math.pi*(phase-.05))*amp
+   ve=np.array([np.sign(J[ua,0])*.055,-math.sqrt(max(.0001,L3*L3-.055**2-armz**2)),armz])
+   vf=np.array([np.sign(J[ua,0])*.010,-.065 if running else -L4*.95,-L4*.92 if running else -L4*.29])
+   global_q[ua]=align(J[fa]-J[ua],ve);global_q[fa]=align(J[ha]-J[fa],norm(vf)*L4);global_q[ha]=global_q[fa]
+  for k,n in enumerate(names):
+   q=global_q[k] if parents[k]<0 else qmul(qi(global_q[parents[k]]),global_q[k]);q=norm(q)
+   if local[n] and np.dot(local[n][-1],q)<0:q=-q
+   local[n].append(q)
+ # exactly seamless endpoint. For Idle, positions breathe. Walk and Run no root motion; game translates skeleton.
+ anim={'name':clip,'samplers':[],'channels':[]}
+ for k,n in enumerate(names):
+  ar=np.asarray(local[n],dtype='<f4');ar[-1]=ar[0];o=acc(ar,'VEC4');sam=len(anim['samplers']);anim['samplers'].append({'input':ti,'output':o,'interpolation':'LINEAR'});anim['channels'].append({'sampler':sam,'target':{'node':k,'path':'rotation'}})
+ hp=np.asarray(hips,dtype='<f4');hp[-1]=hp[0];o=acc(hp,'VEC3');sam=len(anim['samplers']);anim['samplers'].append({'input':ti,'output':o,'interpolation':'LINEAR'});anim['channels'].append({'sampler':sam,'target':{'node':1,'path':'translation'}})
+ animations.append(anim)
+j={'asset':{'version':'2.0','generator':'Aalst District original garment and gait / MakeHuman CC0 mesh and weights'},'scene':0,'scenes':[{'nodes':[0,len(names)]}],'nodes':nodes,'meshes':[{'name':'DressedCharacter','primitives':prims}],'skins':[{'name':'HumanRig','inverseBindMatrices':ibacc,'skeleton':0,'joints':list(range(len(names)))}],'animations':animations,'materials':mats,'textures':[{'source':0,'sampler':0},{'source':1,'sampler':0}],'images':[{'uri':'../materials/fabric.jpg'},{'uri':'../materials/fabric_n.jpg'}],'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':10497,'wrapT':10497}],'buffers':[{'byteLength':len(buf)}],'bufferViews':views,'accessors':access}
+jj=json.dumps(j,separators=(',',':')).encode();jj+=b' '*((-len(jj))%4);buf.extend(b'\0'*((-len(buf))%4))
+(OUT/'citizen.glb').write_bytes(struct.pack('<III',0x46546c67,2,12+8+len(jj)+8+len(buf))+struct.pack('<II',len(jj),0x4e4f534a)+jj+struct.pack('<II',len(buf),0x004e4942)+buf)
+print('CITIZEN',tris,'triangles',len(names),'bones',len(animations),'in-place animations')

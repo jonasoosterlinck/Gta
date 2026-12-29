@@ -11,3 +11,9 @@ export_credentials.cfg
 
 # Generated from the deterministic source in tools/make_materials.py
 assets/materials/*.jpg
+
+# Reconstructed deterministically by the builder (track split source data only)
+assets/world/
+assets/people/
+assets/world_source/city_source.zip
+assets/people_source/makehuman_cc0.zip

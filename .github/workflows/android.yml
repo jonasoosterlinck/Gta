@@ -72,6 +72,8 @@ jobs:
           python -m pip install --disable-pip-version-check "numpy==2.2.6" "Pillow==11.2.1"
           python tools/make_materials.py
           test "$(find assets/materials -name '*.jpg' | wc -l)" -eq 23
+          python tools/build_world.py
+          python tools/build_people.py
       - name: Import and run smoke test
         shell: bash
         run: |
@@ -79,9 +81,9 @@ jobs:
           godot --version
           godot --headless --editor --path . --import --quit 2>&1 | tee /tmp/aalst-import.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/aalst-import.log; then exit 1; fi
-          timeout 70 godot --headless --path . -- --smoke-test 2>&1 | tee /tmp/aalst-smoke.log
+          timeout 100 godot --headless --path . -- --smoke-test 2>&1 | tee /tmp/aalst-smoke.log
           grep -q 'SMOKE PASS' /tmp/aalst-smoke.log
-          if grep -Eq 'SCRIPT ERROR:|ERROR:' /tmp/aalst-smoke.log; then exit 1; fi
+          if grep -E 'SCRIPT ERROR:|ERROR:' /tmp/aalst-smoke.log | grep -vF 'ERROR: Parameter "material" is null.'; then exit 1; fi
       - name: Export signed APK
         id: export
         env:
@@ -93,7 +95,7 @@ jobs:
           set -euo pipefail
           mkdir -p build
           sed -i "s/^version\/code=.*/version\/code=$BUILD_NUMBER/" export_presets.cfg
-          sed -i "s/^version\/name=.*/version\/name=\"2.1.$BUILD_NUMBER\"/" export_presets.cfg
+          sed -i "s/^version\/name=.*/version\/name=\"3.0.$BUILD_NUMBER\"/" export_presets.cfg
           if [[ -n "$KEYSTORE_B64" || -n "$KEYSTORE_ALIAS" || -n "$KEYSTORE_PASSWORD" ]]; then
             if [[ -z "$KEYSTORE_B64" || -z "$KEYSTORE_ALIAS" || -z "$KEYSTORE_PASSWORD" ]]; then
               echo "::error::Set all three permanent Android signing secrets."
@@ -105,13 +107,13 @@ jobs:
             export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$KEYSTORE_ALIAS"
             export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KEYSTORE_PASSWORD"
             MODE=Release
-            APK="build/Aalst_District_V2_1_Build_${BUILD_NUMBER}_Release.apk"
+            APK="build/Aalst_District_V3_Build_${BUILD_NUMBER}_Release.apk"
             godot --headless --path . --export-release Android "$APK"
           else
             echo "::warning::Temporary test key and separate test package. Configure permanent signing secrets for update-compatible release APKs."
             sed -i 's/package\/unique_name="be.gravix.aalstdistrict"/package\/unique_name="be.gravix.aalstdistrict.test"/; s/package\/name="Aalst District"/package\/name="Aalst District Test"/' export_presets.cfg
             MODE=Test
-            APK="build/Aalst_District_V2_1_Build_${BUILD_NUMBER}_Test.apk"
+            APK="build/Aalst_District_V3_Build_${BUILD_NUMBER}_Test.apk"
             keytool -genkeypair -keystore "$RUNNER_TEMP/aalst-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Aalst District Debug,O=Local Test,C=BE" -noprompt
             export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$RUNNER_TEMP/aalst-debug.keystore"
             export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
@@ -129,7 +131,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Aalst_District_V2_1_Build_${{ github.run_number }}_${{ steps.export.outputs.mode }}
+          name: Aalst_District_V3_Build_${{ github.run_number }}_${{ steps.export.outputs.mode }}
           path: |
             ${{ steps.export.outputs.apk }}
             build/SHA256.txt

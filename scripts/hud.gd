@@ -127,88 +127,53 @@ func menu_button(key: String,rect: Rect2,s: String,active: bool=false) -> void:
 	panel(rect,Color("#2b605f") if active else Color("#263941"),9)
 	centered(rect.get_center(),s,21)
 
-func map_draw(rect: Rect2,large: bool) -> void:
+func map_uv(p:Vector2)->Vector2:
+	return (p+Vector2(400,550))/1000.0
+
+func map_draw(rect:Rect2,large:bool)->void:
 	panel(rect,Color("#263b3d"),12)
-	var inner := rect.grow(-8)
-	var size_ := inner.size
-	var pixels := minf(size_.x,size_.y)
-	var scale_ := pixels/410.0
-	var o := inner.get_center()
-	draw_rect(Rect2(o-Vector2.ONE*pixels/2,Vector2.ONE*pixels),Color("#536354"))
-	draw_rect(Rect2(o+Vector2(168,-205)*scale_,Vector2(26,410)*scale_),Color("#3f808f"))
-	for road in game.city.ROADS:
-		draw_line(o+Vector2(road,-173)*scale_,o+Vector2(road,173)*scale_,Color("#a3a495"),maxf(2,12*scale_))
-		draw_line(o+Vector2(-173,road)*scale_,o+Vector2(173,road)*scale_,Color("#a3a495"),maxf(2,12*scale_))
-	for z in [-72,72]:
-		draw_line(o+Vector2(145,z)*scale_,o+Vector2(202,z)*scale_,Color("#a3a495"),maxf(2,12*scale_))
-	draw_rect(Rect2(o+Vector2(-62,-62)*scale_,Vector2(124,124)*scale_),Color("#baa991"))
-	for block in game.city.map_blocks:
-		draw_rect(Rect2(o+block.position*scale_,block.size*scale_),Color("#77756b"))
+	var inner:=rect.grow(-8)
+	var pixels:=minf(inner.size.x,inner.size.y)
+	var map_rect:=Rect2(inner.get_center()-Vector2.ONE*pixels/2,Vector2.ONE*pixels)
+	draw_texture_rect(game.city.map_texture,map_rect,false)
 	for car in game.cars:
 		if car.available and car!=game.current_car:
-			draw_circle(o+Vector2(car.position.x,car.position.z)*scale_,2.0 if large else 1.7,Color("#e7ba77"))
-	var p: Vector3 = game.focus_position()
-	var dir: float = game.focus_heading()
-	var pt := o+Vector2(p.x,p.z)*scale_
-	var arrow := PackedVector2Array([Vector2(0,-10),Vector2(-6,6),Vector2(0,3),Vector2(6,6)])
-	for i in arrow.size(): arrow[i]=pt+arrow[i].rotated(-dir)
+			var dot:=map_rect.position+map_uv(Vector2(car.position.x,car.position.z))*pixels
+			draw_circle(dot,2.1,Color("#f3b56c"))
+	var p:Vector3=game.focus_position()
+	var pt:=map_rect.position+map_uv(Vector2(p.x,p.z))*pixels
+	var arrow:=PackedVector2Array([Vector2(0,-10),Vector2(-6,6),Vector2(0,3),Vector2(6,6)])
+	for i in arrow.size(): arrow[i]=pt+arrow[i].rotated(-game.focus_heading())
 	draw_colored_polygon(arrow,TEAL)
-	draw_arc(pt,12,0,TAU,32,Color(0.6,1,0.95,0.42),1.0,true)
+	draw_arc(pt,13,0,TAU,32,Color(0.6,1,0.95,0.65),1.5,true)
 	if large:
-		label(o+Vector2(-18,-31)*scale_,"Belfort",15,Color("#fff0d3"))
-		label(o+Vector2(28,-26)*scale_,"Sint-Martinus",15,Color("#fff0d3"))
-		label(o+Vector2(-50,16)*scale_,"Grote Markt",16,Color("#fff0d3"))
-		label(o+Vector2(181,-115)*scale_,"Dender",14,Color("#d7f0f3"))
-	label(inner.position+Vector2(4,17),"N",14,INK)
-
-func circle_clip(poly:PackedVector2Array,o:Vector2,radius:float)->PackedVector2Array:
-	var out:=poly
-	# Clip to a 36-edge circle. Keeps every street and footprint within its bezel.
-	for i in range(36):
-		if out.is_empty(): break
-		var n:=Vector2.RIGHT.rotated(TAU*(i+0.5)/36)
-		var prev:=out[out.size()-1]
-		var prev_dist:float=(prev-o).dot(n)-radius*0.994
-		var new_poly:=PackedVector2Array()
-		for q in out:
-			var dist:float=(q-o).dot(n)-radius*0.994
-			if (dist<=0.0)!=(prev_dist<=0.0):
-				new_poly.append(prev.lerp(q,prev_dist/(prev_dist-dist)))
-			if dist<=0.0: new_poly.append(q)
-			prev=q
-			prev_dist=dist
-		out=new_poly
-	return out
-
-func map_patch(pos:Vector2,extent:Vector2,o:Vector2,r:float,c:Color)->void:
-	if Rect2(pos,extent).get_center().distance_to(o)>r+extent.length()*0.5: return
-	var poly:=PackedVector2Array([pos,pos+Vector2(extent.x,0),pos+extent,pos+Vector2(0,extent.y)])
-	var clipped:=circle_clip(poly,o,r)
-	if clipped.size()>=3 and Geometry2D.triangulate_polygon(clipped).size()>0: draw_colored_polygon(clipped,c)
+		for a in game.city.landmarks:
+			if a.name=="Belfort": continue
+			var dot:=map_rect.position+map_uv(Vector2(a.p.x,a.p.z))*pixels
+			draw_circle(dot,3,Color("#f6de93"))
+			label(dot+Vector2(5,-5),a.name,13,Color("#fff7dd"))
+	label(map_rect.position+Vector2(7,18),"N",14,INK)
 
 func mini_map(o:Vector2,r:float)->void:
 	draw_circle(o,r+3.0,Color(0.05,0.05,0.06,0.80))
 	draw_circle(o,r,Color("#626863"))
 	var pos:Vector3=game.focus_position()
-	var zoom:=r/74.0
-	var offset:=o-Vector2(pos.x,pos.z)*zoom
-	var rr:=r-1.6
-	map_patch(offset+Vector2(168,-205)*zoom,Vector2(26,410)*zoom,o,rr,Color("#547985"))
-	for road in game.city.ROADS:
-		map_patch(offset+Vector2(road-6,-173)*zoom,Vector2(12,346)*zoom,o,rr,Color("#c1c2bc"))
-		map_patch(offset+Vector2(-173,road-6)*zoom,Vector2(346,12)*zoom,o,rr,Color("#c1c2bc"))
-	for z in [-72,72]:
-		map_patch(offset+Vector2(145,z-6)*zoom,Vector2(58,12)*zoom,o,rr,Color("#c1c2bc"))
-	map_patch(offset+Vector2(-62,-62)*zoom,Vector2(124,124)*zoom,o,rr,Color("#b7ad9c"))
-	for block in game.city.map_blocks:
-		map_patch(offset+block.position*zoom,block.size*zoom,o,rr,Color("#737773"))
+	var zoom:=r/85.0
+	var center:=Vector2(pos.x,pos.z)
+	var points:=PackedVector2Array()
+	var uvs:=PackedVector2Array()
+	var colors:=PackedColorArray()
+	for i in range(64):
+		var d:=Vector2.RIGHT.rotated(TAU*i/64.0)*(r-1.6)
+		points.append(o+d)
+		uvs.append(map_uv(center+d/zoom))
+		colors.append(Color.WHITE)
+	draw_polygon(points,colors,uvs,game.city.map_texture)
 	for car in game.cars:
-		var p2:=offset+Vector2(car.position.x,car.position.z)*zoom
-		if car.available and p2.distance_to(o)<rr-5.0:
-			draw_circle(p2,2.4,Color("#f5e1b5"))
-	var dir:float=game.focus_heading()
+		var dot:=o+(Vector2(car.position.x,car.position.z)-center)*zoom
+		if car.available and dot.distance_to(o)<r-5.0: draw_circle(dot,2.4,Color("#f5e1b5"))
 	var arrow:=PackedVector2Array([Vector2(0,-12),Vector2(-8,8),Vector2(0,4),Vector2(8,8)])
-	for i in arrow.size(): arrow[i]=o+arrow[i].rotated(-dir)
+	for i in arrow.size(): arrow[i]=o+arrow[i].rotated(-game.focus_heading())
 	draw_colored_polygon(arrow,Color("#f1c95d"))
 	draw_arc(o,r,0,TAU,90,Color(0.96,0.96,0.94,0.88),2.4,true)
 	label(o+Vector2(-5,-r+15),"N",12,Color("#f2f0e5"))

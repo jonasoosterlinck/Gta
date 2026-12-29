@@ -12,13 +12,13 @@
 
 ## Stadscoördinaten
 
-Een Godot-eenheid staat ongeveer voor een meter in de spelwereld. X oost-west, Z noord-zuid. Wereldbegrenzing ±205 m (410 bij 410 m). De markt ligt rond (0,0), de Denderzone aan X≈181. Dit is een fictieve speelbare layout met lokale landmarks; geen geodetische schaal of werkelijke wegposities.
+Een Godot-eenheid is een meter. X oost-west, Z noord-zuid. De geografische achtergrond is 1 km²; het onregelmatige speelgebied bedraagt 711.554 m². De marktomgeving ligt rond (0,0); het echte terrein volgt de bronhoogtes.
 
 `City.car_spawns`, `City.traffic_routes`, `City.pedestrian_routes` zijn expliciete spawn- en routegegevens. `City.map_blocks` voedt de kaart. `City.piece()` voegt instanced geometry toe, `City.solid()` voegt botsingsvolumes toe. De generator gebruikt een vaste random seed voor consistente reconstructie.
 
 ## Aanbevolen vervolgstappen
 
-1. V2: echte Aalsterse weg- en gebouwgeometrie (bijvoorbeeld geodata met correcte licentie/attributie), meer landmarks en grotere districten.
+1. V3: echte weg- en gebouwgeometrie, afgerond. Een latere versie kan de speelgrens uitbreiden.
 2. V3: eigen uitgewerkte 3D-character- en voertuigmeshes (.glb), materiaaltexturen, verbeterde animaties, echte voetgangers- en verkeerspathfinding.
 3. V4: optionele missies, interactiepunten, geld of beloningen. Luister op de signals `vehicle_entered`, `vehicle_exited` en `district_changed`; koppel toekomstige systemen los aan de game.
 4. V5: geluidslandschap, toegankelijkheidsinstellingen, graphicsprofielen en benchmarks op verschillende Android-toestellen.

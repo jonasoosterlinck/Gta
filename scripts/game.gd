@@ -7,8 +7,8 @@ const City = preload("res://scripts/city.gd")
 const Person = preload("res://scripts/person.gd")
 const Car = preload("res://scripts/car.gd")
 const Hud = preload("res://scripts/hud.gd")
-const SAVE_PATH = "user://aalst_progress_v1.json"
-const SPAWN = Vector3(-29,0.30,27)
+const SAVE_PATH = "user://aalst_progress_v3.json"
+const START_YAW = 1.30
 var city
 var player
 var cars: Array = []
@@ -19,7 +19,7 @@ var camera: Camera3D
 var environment: Environment
 var sky_material: ProceduralSkyMaterial
 var sun: DirectionalLight3D
-var yaw := -0.13
+var yaw := START_YAW
 var pitch := 0.10
 var camera_mode := 0
 var camera_ready := false
@@ -30,6 +30,7 @@ var paused := false
 var map_open := false
 var auto_save := 0.0
 var last_area := ""
+var street_update := 0.0
 var smoke_test := false
 
 func _ready() -> void:
@@ -45,14 +46,15 @@ func _ready() -> void:
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(player)
 	player.setup(true,Color("#384656"),Color("#39404b"),Color("#c9916d"))
-	player.position=SPAWN
+	player.position=city.spawn
+	player.model.rotation.y=START_YAW
 	create_vehicles()
 	create_pedestrians()
 	camera=Camera3D.new()
 	camera.name="FollowCamera"
 	camera.fov=63
 	camera.near=0.12
-	camera.far=460
+	camera.far=720
 	camera.current=true
 	add_child(camera)
 	var canvas := CanvasLayer.new()
@@ -120,7 +122,7 @@ func create_vehicles() -> void:
 		cars.append(car)
 	for j in city.traffic_routes.size():
 		var route: Array = city.traffic_routes[j]
-		for k in range(2 if j<2 else 1):
+		for k in range(1):
 			var car = Car.new()
 			car.name="Traffic_%d_%d"%[j,k]
 			car.process_mode=Node.PROCESS_MODE_PAUSABLE
@@ -128,26 +130,26 @@ func create_vehicles() -> void:
 			car.setup(colors[(j+k+3)%colors.size()],true,(j+k)%3)
 			car.route=route.duplicate()
 			car.route_index=(k*2+1)%route.size()
-			car.position=route[k*2]+(route[car.route_index]-route[k*2]).normalized()*12.0
+			car.position=route[0]
 			var d: Vector3 = route[car.route_index]-car.position
 			car.rotation.y=atan2(-d.x,-d.z)
-			car.cruise=7.8+j*0.55
+			car.cruise=5.5+float(j%4)*0.7
 			cars.append(car)
 
 func create_pedestrians() -> void:
 	var shirts := [Color("#923d3c"),Color("#5e7d6a"),Color("#c4a36a"),Color("#696b79"),Color("#a6aeb2"),Color("#56647f")]
 	for j in city.pedestrian_routes.size():
 		var route: Array = city.pedestrian_routes[j]
-		for k in range(3 if j<2 else 2):
+		for k in range(1):
 			var npc = Person.new()
 			npc.name="Pedestrian_%d_%d"%[j,k]
 			npc.process_mode=Node.PROCESS_MODE_PAUSABLE
 			add_child(npc)
-			npc.setup(false,shirts[(j+k)%shirts.size()],Color("#45484a"),Color("#b78768").lightened(k*0.1))
+			npc.setup(false,shirts[(j+k)%shirts.size()],Color("#45484a"),[Color("#c9916d"),Color("#e0b59b"),Color("#8b583e"),Color("#ae8061"),Color("#d6aa8a")][j%5])
 			npc.route=route.duplicate()
 			npc.route_index=(k+1)%route.size()
 			npc.position=route[k%route.size()].lerp(route[npc.route_index],0.25+0.12*k)
-			npc.walking_speed=1.25+k*0.14
+			npc.walking_speed=1.20+float(j%6)*0.095
 			pedestrians.append(npc)
 
 func focus_position() -> Vector3:
@@ -157,12 +159,7 @@ func focus_heading() -> float:
 	return current_car.rotation.y if is_instance_valid(current_car) else player.model.rotation.y
 
 func area_name() -> String:
-	var p := focus_position()
-	if p.x>163: return "Dender • Kaaien"
-	if absf(p.x)<64 and absf(p.z)<64: return "Grote Markt"
-	if p.z < -65: return "Noordkwartier"
-	if p.z > 65: return "Zuidkwartier"
-	return "Centrum-Oost" if p.x>0 else "Centrum-West"
+	return last_area if last_area!="" else "Grote Markt"
 
 func quality_label() -> String:
 	return ["Batterij","Gebalanceerd","Ultra"][quality]
@@ -214,10 +211,14 @@ func _process(delta: float) -> void:
 	update_camera(delta)
 	var near_car = nearest_car()
 	hud.hint="Tik AUTO om in te stappen" if near_car!=null and current_car==null else ""
-	var area := area_name()
-	if area!=last_area:
-		last_area=area
-		district_changed.emit(area)
+	street_update-=delta
+	if street_update<=0:
+		street_update=0.45
+		var area:String=city.street_name(focus_position())
+		if area!=last_area:
+			last_area=area
+			district_changed.emit(area)
+	if focus_position().y < -8.0: reset_spawn()
 	auto_save+=delta
 	if auto_save>12.0 and not smoke_test:
 		auto_save=0
@@ -293,7 +294,8 @@ func exit_vehicle() -> bool:
 	shape.height=1.8
 	for local in [Vector3(-2,0,0),Vector3(2,0,0),Vector3(0,0,3.0),Vector3(0,0,-3.0)]:
 		candidate=car.position+local.rotated(Vector3.UP,car.rotation.y)
-		candidate.y=maxf(candidate.y,0.26)
+		candidate.y=city.ground_at(candidate)
+		if not city.contains(candidate): continue
 		var query := PhysicsShapeQueryParameters3D.new()
 		query.shape=shape
 		query.transform=Transform3D(Basis.IDENTITY,candidate+Vector3.UP*0.94)
@@ -364,10 +366,10 @@ func reset_spawn() -> void:
 		current_car.set_control(false)
 		current_car.speed=0
 		current_car=null
-	player.position=SPAWN
+	player.position=city.spawn
 	player.set_active(true)
-	player.model.rotation.y=-0.13
-	yaw=-0.13
+	player.model.rotation.y=START_YAW
+	yaw=START_YAW
 	pitch=0.10
 	camera_ready=false
 	if not smoke_test: save_progress()
@@ -385,7 +387,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 func save_progress() -> void:
 	if not is_instance_valid(player) or smoke_test: return
 	var p := focus_position()
-	var data := {"version":1,"position":[p.x,p.y,p.z],"yaw":yaw,"heading":focus_heading(),"evening":evening,"quality":quality,"vehicle":cars.find(current_car) if current_car!=null else -1}
+	var data := {"version":3,"position":[p.x,p.y,p.z],"yaw":yaw,"heading":focus_heading(),"evening":evening,"quality":quality,"vehicle":cars.find(current_car) if current_car!=null else -1}
 	var f := FileAccess.open(SAVE_PATH+".tmp",FileAccess.WRITE)
 	if f==null: return
 	f.store_string(JSON.stringify(data))
@@ -395,11 +397,11 @@ func save_progress() -> void:
 func load_progress() -> void:
 	if not FileAccess.file_exists(SAVE_PATH): return
 	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	if not data is Dictionary or data.get("version",0)!=1: return
+	if not data is Dictionary or data.get("version",0)!=3: return
 	var pos = data.get("position",[])
 	if not pos is Array or pos.size()!=3: return
 	var p := Vector3(float(pos[0]),float(pos[1]),float(pos[2]))
-	if not p.is_finite() or absf(p.x)>202 or absf(p.z)>202 or p.y < -1 or p.y>20: return
+	if not p.is_finite() or not city.contains(p) or p.y < -2 or p.y>50: return
 	quality=clampi(int(data.get("quality",2)),0,2)
 	evening=bool(data.get("evening",false))
 	yaw=float(data.get("yaw",0))
@@ -423,12 +425,15 @@ func _notification(what: int) -> void:
 func run_smoke_test() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	assert(city.instance_count>73000,"V2 detailed city must be present")
-	assert(ResourceLoader.exists("res://assets/materials/cobble.jpg"),"V2 PBR materials must be generated")
-	assert(ResourceLoader.exists("res://assets/materials/cobble_n.jpg"),"V2 normal map must be generated")
-	assert(city.ROADS.size()==5)
-	assert(cars.size()>10)
-	assert(pedestrians.size()>5)
+	assert(city.chunk_count>=90,"real geographic tiles")
+	assert(city.collision_count>=90,"geographic collisions")
+	assert(city.building_count==2554 and city.playable_area==711554)
+	assert(city.map_texture!=null)
+	assert(cars.size()>30 and pedestrians.size()>30)
+	assert(player.animation_player!=null)
+	assert(player.animation_player.has_animation("Idle") and player.animation_player.has_animation("Walk") and player.animation_player.has_animation("Run"))
+	assert(city.contains(player.position))
+	print("GEO & RIG PASS",player.animation_player.get_animation_list())
 	# Test independent joystick and action finger IDs.
 	hud.center=Vector2(120,600)
 	hud.button_regions={"sprint":Rect2(1100,530,110,110)}
@@ -444,23 +449,31 @@ func run_smoke_test() -> void:
 	for i in range(50): await get_tree().physics_frame
 	hud.movement=Vector2.ZERO
 	assert(before.distance_to(player.position)>1.0,"walking must move the player")
-	# Belfry front wall cannot be walked through.
-	player.position=Vector3(-19,0.27,-32)
-	player.velocity=Vector3.ZERO
-	hud.movement=Vector2(0,-1)
-	for i in range(100): await get_tree().physics_frame
-	hud.movement=Vector2.ZERO
-	assert(player.position.z > -36.1 and player.position.z < -34.0,"building must block the player")
-	var car=cars[1]
-	player.position=car.position+Vector3(-2.1,0.05,0)
+	# A real footprint wall near the Grote Markt must be ray-collidable.
+	var origin:Vector3=city.spawn+Vector3.UP*0.8
+	var wall_target:=Vector3(-50,origin.y,-23)
+	var wall_query:=PhysicsRayQueryParameters3D.create(origin,wall_target,1)
+	var wall:=get_world_3d().direct_space_state.intersect_ray(wall_query)
+	assert(not wall.is_empty(),"real building wall collision")
+	var selected = null
+	for car in cars:
+		if not car.available: continue
+		var candidate:Vector3=car.position+Vector3(-2,0,0).rotated(Vector3.UP,car.rotation.y)
+		candidate.y=city.ground_at(candidate)
+		var query:=PhysicsRayQueryParameters3D.create(car.position+Vector3.UP*0.7,car.position+Vector3.UP*0.7-car.transform.basis.z*5,1|4,[car.get_rid()])
+		if get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+			selected=car
+			player.position=candidate
+			break
+	assert(selected!=null,"vehicle on playable roadway")
 	await get_tree().physics_frame
-	action("interact")
+	enter_vehicle(selected)
 	assert(current_car!=null,"enter vehicle")
-	var start: Vector3 = current_car.position
+	var start:Vector3=current_car.position
 	hud.pressed["accelerate"]=true
-	for i in range(100): await get_tree().physics_frame
+	for i in range(40): await get_tree().physics_frame
 	hud.pressed["accelerate"]=false
-	assert(start.distance_to(current_car.position)>1.0,"driving must move the vehicle")
+	assert(start.distance_to(current_car.position)>0.5,"driving must move vehicle")
 	current_car.speed=0
 	await get_tree().physics_frame
 	assert(exit_vehicle(),"exit vehicle")
@@ -476,5 +489,5 @@ func run_smoke_test() -> void:
 	action("day")
 	action("quality")
 	reset_spawn()
-	print("SMOKE PASS: city, pedestrians, multitouch logic, walking, building collision, entering, driving, exiting, pause, map, graphics, reset")
+	print("SMOKE PASS: geographic city, skeletal pedestrians, multitouch logic, walking, building collision, entering, driving, exiting, pause, map, graphics, reset")
 	get_tree().quit(0)

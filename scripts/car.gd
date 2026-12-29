@@ -12,6 +12,7 @@ var throttle: float = 0
 var brake: float = 0
 var route: Array = []
 var route_index := 0
+var route_direction := 1
 var cruise: float = 8.0
 var car_name := "Stadshatchback"
 var paint := Color("#b84c39")
@@ -19,6 +20,8 @@ var engine: AudioStreamPlayer3D
 var wheel_spin := 0.0
 
 func setup(color: Color, traffic: bool = false, profile: int = 0) -> void:
+	floor_snap_length = 0.6
+	floor_max_angle=deg_to_rad(48)
 	paint = color
 	available = not traffic
 	car_name = ["Stadshatchback","Compact sedan","Stadsbestelwagen"][profile%3]
@@ -132,7 +135,9 @@ func _physics_process(delta: float) -> void:
 		var d := target-position
 		d.y = 0
 		if d.length()<2.3:
-			route_index=(route_index+1)%route.size()
+			if route_index==route.size()-1: route_direction=-1
+			elif route_index==0: route_direction=1
+			route_index=clampi(route_index+route_direction,0,route.size()-1)
 			target=route[route_index]
 			d=target-position
 		var aim := atan2(-d.x,-d.z)

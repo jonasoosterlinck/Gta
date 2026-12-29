@@ -1,6 +1,6 @@
-# Aalst District — V2.1: Ultra
+# Aalst District — V3: Echte stadsgeometrie
 
-Een **origineel, volledig offline 3D free-roam-spel voor Android**, in een gedetailleerde, stilistisch realistische stadsstijl. De fictief gecomprimeerde stad is geïnspireerd op Aalst: Grote Markt, Belfort, Sint-Martinus, omliggende stadsstraten en de Dender. De kaart is handmatig/procedureel ontworpen en is **geen** geodata- of 1:1-reconstructie van Aalst.
+Een **origineel, volledig offline 3D free-roam-spel voor Android**, in een gedetailleerde, stilistisch realistische stadsstijl. De speelwereld volgt de werkelijke geografische ligging van de straten, het terrein en gebouwcontouren in Aalst. Gevels, ornamenten en straatmeubilair zijn deels gereconstrueerde benaderingen, geen fotogrammetrische scans.
 
 ## Spelen
 
@@ -27,7 +27,7 @@ Rijd langzaam of stop voor je uitstapt. Loop dicht bij een stilstaande geparkeer
 1. Maak een **nieuwe GitHub-repository** (bij voorkeur privé).
 2. Pak de ZIP uit en zet de **inhoud** ervan in de hoofdmap van de repository: `project.godot`, `scripts/`, `scenes/`, `assets/`, `export_presets.cfg` en vooral de verborgen map `.github/workflows/`.
 3. Commit/push naar `main` of `master`, of open **Actions → Build Aalst District APK → Run workflow**.
-4. Wanneer de job groen is: open de run, klik op het artifact **Aalst_District_V2_1_Build_…**, pak het uit en installeer de APK.
+4. Wanneer de job groen is: open de run, klik op het artifact **Aalst_District_V3_Build_…**, pak het uit en installeer de APK.
 5. Android kan vragen om toestemming om APK's buiten Play Store te installeren.
 
 De workflow genereert 22 1024px kleur- en normalmaps plus een 2048px panorama voor wolken, en installeert Godot **4.4.1-stable**, de bijpassende exporttemplates, Java 17 en Android SDK 34. De eerste build downloadt veel data. Het resultaat is voor ARM64-Android-toestellen. Er worden geen internetmachtigingen gevraagd door het spel.
@@ -86,3 +86,8 @@ De positie, kijkrichting, geselecteerde auto, dag/avond en kwaliteitsinstelling 
 - Grafische standen: Batterij (60% 3D-resolutie, 30 fps limiet, schaduw uit), Gebalanceerd (80%, 60 fps limiet, 2x MSAA), Ultra (100%, 60 fps limiet, 4x MSAA en 4K-schaduwkaart). Vulkan Mobile renderer, wereldgetextureerde PBR-materialen en celgebonden MultiMesh-detailafstanden. Werkelijke FPS hangt af van toestel, temperatuur en resolutie.
 
 Zie `docs/ARCHITECTUUR.md` voor uitbreidingspunten.
+
+## V3 — echte stadsgeometrie
+De eerder goedgekeurde kaart is de speelwereld: 711.554 m² met een onregelmatige grens, op een 1 km² achtergrond. 2.554 footprint-onderdelen uit de geografische bron, 124 tegels, 313 straatsegmenten, LiDAR-terrein en boomlocaties. De overige architectonische gevels en inrichting zijn benaderingen, geen fotogrammetrische scans. De 42 voetgangers volgen routes op de geografische kaart. De 18-botten personages met kleding en drie in-place animaties zijn gebaseerd op het CC0 MakeHuman mesh en gewichten. Stadspark valt buiten het speelgebied.
+
+Build: `python tools/make_materials.py && python tools/build_world.py && python tools/build_people.py` (numpy en Pillow), vervolgens Godot import, smoke-test en Android-export. De `*.part*` bestanden zijn de gecomprimeerde brondata; de build voegt ze automatisch samen. V3 gebruikt een eigen savebestand vanwege de gewijzigde coördinaten.

@@ -1,7 +1,2 @@
-# V2.1 grafische upgrade — testresultaten
-- Godot 4.8 headless: 74.973 scenery-instanties, 313 kaart-footprints, 16 geparkeerde auto's.
-- Gameplay-smoketest: simultane bediening, lopen, botsen, rijden, parkeren, kaart, dag/avond en kwaliteitsstand geslaagd.
-- 23 originele, reproduceerbare textuurassets gegenereerd. 22 PBR-kleur/normalmaps + wolkenpanorama.
-- Android CI herhaalt import, tests, export en cryptografische handtekeningcontrole.
-- Nog niet geverifieerd: werkelijke Vulkan-rendering, frame rate, warmte en installatie op de Samsung S25 Ultra.
-- Test-APK heeft tijdelijke signing, aparte test package-ID. Permanente release vereist secrets.
+# V3 lokale validatie
+Godot 4.8 headless: 124 tiles, 100 collision bodies, 2.554 footprint-parts, 18.796 prop instances, 711.554 m². De Idle, Walk en Run clips werden aangetroffen; SMOKE PASS voor lopen, joystick/multitouch, geografische botsingen, auto in/uit, rijden, pauze, kaart, graphics en reset. Alleen de dummy renderer geeft een bekende materiaalwaarschuwing na het beëindigen van de headless test. Geen fysiek S25 Ultra toestel beschikbaar; FPS en warmteontwikkeling zijn niet gemeten.
