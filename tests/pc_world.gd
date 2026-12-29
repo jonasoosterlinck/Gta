@@ -16,8 +16,8 @@ func run()->void:
 	assert(city.building_count>=10000)
 	assert(city.map_size==2800)
 	assert(city.contains(Vector3(-899,0,-1049)))
-	assert(city.contains(Vector3(-901,0,-1051))
-	assert(not city.contains(Vector3(-1301,0,-1451))))
+	assert(city.contains(Vector3(-901,0,-1051)))
+	assert(not city.contains(Vector3(-1301,0,-1451)))
 	var outer:=0
 	var tested:=0
 	var failures:=0
@@ -57,11 +57,13 @@ func run()->void:
 	var edge_total:=0
 	for row in audit.rows:
 		if row["return"]==null:continue
-		for pt in [row.exit,row["return"]]:
+		var route_points:Array=row.coordinates
+		var probes:Array=[row.exit,route_points[int(route_points.size()*.25)],route_points[int(route_points.size()*.50)],route_points[int(route_points.size()*.75)],row["return"]]
+		for pt in probes:
 			var p:=Vector3(float(pt[0])-126840.0,6.0,180950.0-float(pt[1]))
-			var ground:=city.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*30,p-Vector3.UP*25,1))
+			var ground:Dictionary=city.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*30,p-Vector3.UP*25,1))
 			edge_total+=1
-			if not ground.is_empty() and ground.normal.y>.65:
+			if not ground.is_empty() and ground.normal.y>.65 and absf(ground.position.y-p.y)<5.0:
 				p.y=ground.position.y+.09
 				if not city.safe_walk_position(p,[],[game.player.get_rid()]).is_empty():edge_good+=1
 	print("V11 EDGE ROAD PROBES: ",edge_good,"/",edge_total)
