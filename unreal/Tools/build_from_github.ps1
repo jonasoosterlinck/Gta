@@ -32,12 +32,7 @@ try {
   $Info = & gh run view $DataRunId --repo jonasoosterlinck/Gta --json headSha,conclusion
   if ($LASTEXITCODE -ne 0) { throw 'Could not verify the selected data workflow.' }
   $Run = $Info | ConvertFrom-Json
-  if ($Run.conclusion -ne 'success' -or $Run.headSha -notmatch '^[a-f0-9]{40}
-  & python -m pip install -r "$Root/Tools/requirements.txt"
-  if ($LASTEXITCODE -ne 0) { throw 'Python dependency installation failed.' }
-  & "$PSScriptRoot/build_windows.ps1" -UE $UE -Configuration $Configuration
-} finally { Pop-Location }
-) { throw 'Select a successful world data workflow.' }
+  if ($Run.conclusion -ne 'success' -or ([string]$Run.headSha).Length -ne 40) { throw 'Select a successful world data workflow.' }
   if ($Run.headSha -ne $Head) {
     # Permit reuse only when the one changed file is this download wrapper, never data generators or runtime.
     & git merge-base --is-ancestor $Run.headSha $Head
