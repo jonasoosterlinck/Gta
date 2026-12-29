@@ -32,11 +32,51 @@ try {
   $Info = & gh run view $DataRunId --repo jonasoosterlinck/Gta --json headSha,conclusion
   if ($LASTEXITCODE -ne 0) { throw 'Could not verify the selected data workflow.' }
   $Run = $Info | ConvertFrom-Json
-  if ($Run.headSha -ne $Head -or $Run.conclusion -ne 'success') { throw 'Data artifact must match this exact successful source commit.' }
-  & gh run download $DataRunId --repo jonasoosterlinck/Gta --name Aalst-UE5-world-data --dir "$Root"
-  if ($LASTEXITCODE -ne 0) { throw 'Failed to download generated world data.' }
-  & gh run download $DataRunId --repo jonasoosterlinck/Gta --name Aalst-UE5-CC0-people-import --dir "$Repo"
-  if ($LASTEXITCODE -ne 0) { throw 'Failed to download character data.' }
+  if ($Run.conclusion -ne 'success' -or $Run.headSha -notmatch '^[a-f0-9]{40}
+  & python -m pip install -r "$Root/Tools/requirements.txt"
+  if ($LASTEXITCODE -ne 0) { throw 'Python dependency installation failed.' }
+  & "$PSScriptRoot/build_windows.ps1" -UE $UE -Configuration $Configuration
+} finally { Pop-Location }
+) { throw 'Select a successful world data workflow.' }
+  if ($Run.headSha -ne $Head) {
+    # Permit reuse only when the one changed file is this download wrapper, never data generators or runtime.
+    & git merge-base --is-ancestor $Run.headSha $Head
+    if ($LASTEXITCODE -ne 0) { throw 'Data run is not an ancestor of this checkout.' }
+    $Changed = @(& git diff --name-only "$($Run.headSha)" "$Head")
+    if ($LASTEXITCODE -ne 0 -or @($Changed | Where-Object { $_ -ne 'unreal/Tools/build_from_github.ps1' }).Count -gt 0) {
+      throw 'Data run differs in project or generator files. Select an exact matching successful run.'
+    }
+    Write-Host "Reusing verified compatible data run $DataRunId (download wrapper only changed)."
+  }
+
+  # gh refuses to overwrite paths during extraction. Use fresh staging directories on every run.
+  $Stage = Join-Path ([System.IO.Path]::GetTempPath()) ("AalstData-" + [guid]::NewGuid().ToString("N"))
+  $WorldStage = Join-Path $Stage 'world'
+  $PeopleStage = Join-Path $Stage 'people'
+  New-Item -ItemType Directory -Path $WorldStage,$PeopleStage -Force | Out-Null
+  try {
+    & gh run download $DataRunId --repo jonasoosterlinck/Gta --name Aalst-UE5-world-data --dir "$WorldStage"
+    if ($LASTEXITCODE -ne 0) { throw 'Failed to download generated world data.' }
+    & gh run download $DataRunId --repo jonasoosterlinck/Gta --name Aalst-UE5-CC0-people-import --dir "$PeopleStage"
+    if ($LASTEXITCODE -ne 0) { throw 'Failed to download character data.' }
+    $PeopleSource = Join-Path $PeopleStage 'unreal/Data/People'
+    if (!(Test-Path (Join-Path $WorldStage 'Content/WorldData/report.json')) -or
+        !(Test-Path (Join-Path $WorldStage 'Data/Audio/music_day.wav')) -or
+        !(Test-Path (Join-Path $WorldStage 'Data/Surfaces/asphalt.png')) -or
+        @(Get-ChildItem $PeopleSource -Filter 'citizen*.glb' -ErrorAction SilentlyContinue).Count -ne 6) {
+      throw 'Downloaded artifacts lack expected world, soundtrack, textures or six character files.'
+    }
+    # Copy only generated build inputs; skip tracked reports and docs/credits.md.
+    foreach ($Relative in @('Content/WorldData','Data/Audio','Data/Surfaces')) {
+      $Dest = Join-Path $Root $Relative
+      New-Item -ItemType Directory -Path $Dest -Force | Out-Null
+      Copy-Item -Path (Join-Path (Join-Path $WorldStage $Relative) '*') -Destination $Dest -Recurse -Force
+    }
+    $PeopleDest = Join-Path $Root 'Data/People'
+    New-Item -ItemType Directory -Path $PeopleDest -Force | Out-Null
+    Copy-Item -Path (Join-Path $PeopleSource '*') -Destination $PeopleDest -Recurse -Force
+    Write-Host 'Generated world and character files prepared.'
+  } finally { Remove-Item -LiteralPath $Stage -Recurse -Force -ErrorAction SilentlyContinue }
   & python -m pip install -r "$Root/Tools/requirements.txt"
   if ($LASTEXITCODE -ne 0) { throw 'Python dependency installation failed.' }
   & "$PSScriptRoot/build_windows.ps1" -UE $UE -Configuration $Configuration
