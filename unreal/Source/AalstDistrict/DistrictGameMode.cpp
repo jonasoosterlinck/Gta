@@ -238,7 +238,12 @@ void ADistrictGameMode::BeginPlay(){Super::BeginPlay();for(int i=0;i<UE_ARRAY_CO
 void ADistrictGameMode::StartPlay(){
  Super::StartPlay();ProfileEnabled=FParse::Param(FCommandLine::Get(),TEXT("AalstProfile"));if(ProfileEnabled){IFileManager::Get().MakeDirectory(*(FPaths::ProjectSavedDir()/TEXT("Profiling")),true);FFileHelper::SaveStringToFile(TEXT("fps_avg,worst_frame_ms,process_ram_mib,loaded_tiles,quality\n"),*(FPaths::ProjectSavedDir()/TEXT("Profiling/aalst.csv")));}SmokeActive=FParse::Param(FCommandLine::Get(),TEXT("AalstSmoke"));if(Materials.IsEmpty())for(int i=0;i<UE_ARRAY_COUNT(Colors);i++)Materials.Add(Material(this,Colors[i],i));
  if(!SmokeActive&&!FParse::Param(FCommandLine::Get(),TEXT("AalstDriveQA"))){if(auto* Track=LoadObject<USoundWave>(nullptr,TEXT("/Game/Audio/music_day.music_day"))){Music=UGameplayStatics::SpawnSound2D(this,Track,MusicLevel*.10f,1.f,0.f,nullptr,false,false);ApplyMusic();}else UE_LOG(LogTemp,Error,TEXT("Aalst soundtrack missing"));}
+ UE_LOG(LogTemp,Display,TEXT("AALST CONTENT DIRECTORY: %s"),*FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir()));
  Simulation=GetWorld()->SpawnActor<ADistrictSimulation>();FVector Center=Simulation?Simulation->SpawnPoint:FVector(-13000,4000,0);UpdateTiles(Center,2);
+ UE_LOG(LogTemp,Display,TEXT("AALST STARTUP: tiles=%d routes=%d citizens=%d"),Tiles.Num(),Simulation?int32(Simulation->RouteReady):0,Simulation?Simulation->Citizens.Num():0);
+ if(Tiles.Num()<9||!Simulation||!Simulation->RouteReady||Simulation->Citizens.Num()!=6){
+  UE_LOG(LogTemp,Error,TEXT("AALST WORLD INCOMPLETE - check packaged Content/WorldData and cooked /Game/People assets"));
+ }
  auto* PC=UGameplayStatics::GetPlayerController(this,0);if(PC&&PC->GetPawn()){
   FHitResult H;if(GetWorld()->LineTraceSingleByChannel(H,Center+FVector(0,0,6000),Center-FVector(0,0,1000),ECC_Visibility))PC->GetPawn()->SetActorLocation(H.ImpactPoint+FVector(0,0,95),false);
   FVector Spot=Center+FVector(450,0,0);if(GetWorld()->LineTraceSingleByChannel(H,Spot+FVector(0,0,6000),Spot-FVector(0,0,1000),ECC_Visibility))Car=GetWorld()->SpawnActor<ADistrictCar>(H.ImpactPoint+FVector(0,0,105),FRotator::ZeroRotator);

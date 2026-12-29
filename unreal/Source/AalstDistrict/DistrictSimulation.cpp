@@ -22,8 +22,10 @@ TArray<FVector> ReadPath(const TArray<TSharedPtr<FJsonValue>>& Array){
  return Path;
 }
 bool ReadJson(const FString& Name,TSharedPtr<FJsonObject>& Out){
- FString T;if(!FFileHelper::LoadFileToString(T,*(FPaths::ProjectContentDir()/Name)))return false;
- return FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(T),Out)&&Out.IsValid();
+ FString Path=FPaths::ProjectContentDir()/Name;FString T;
+ if(!FFileHelper::LoadFileToString(T,*Path)){UE_LOG(LogTemp,Error,TEXT("Aalst missing runtime file: %s"),*Path);return false;}
+ if(!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(T),Out)||!Out.IsValid()){UE_LOG(LogTemp,Error,TEXT("Aalst invalid JSON: %s"),*Path);return false;}
+ return true;
 }
 USoundWave* LoadDistrictSound(const TCHAR* N){return LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Audio/%s.%s"),N,N));}
 }
@@ -57,6 +59,7 @@ void ADistrictSimulation::BeginPlay(){
    if(C.Mesh&&C.Idle&&C.Walk&&C.Run)Citizens.Add(C);
   }
  }
+ UE_LOG(LogTemp,Display,TEXT("AALST WORLD INPUT: routes=%d citizens=%d vehiclePaths=%d"),int32(RouteReady),Citizens.Num(),VehiclePaths.Num());
  if(auto* S=LoadDistrictSound(TEXT("wind"))){Wind->SetSound(S);Wind->SetVolumeMultiplier(.14f);Wind->Play();}
  if(auto* S=LoadDistrictSound(TEXT("rain"))){RainAudio->SetSound(S);RainAudio->SetVolumeMultiplier(0);RainAudio->Play();}
  // Persistent precipitation instances; no collision or gameplay effect.

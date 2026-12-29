@@ -50,17 +50,33 @@ $Exe | Select-Object FullName,Length
 $Launcher=$Exe | Sort-Object { $_.FullName.Length } | Select-Object -First 1
 $Game=Get-ChildItem $Output -Recurse -Filter "AalstDistrict*.exe" | Where-Object { $_.FullName -match "[\\/]Binaries[\\/]Win64[\\/]" } | Select-Object -First 1
 if (!$Game) { throw "Packaged game binary not found (only the launcher may exist)." }
+# Runtime reads custom ADW/JSON files via FFileHelper; require physical staged inputs.
+$PackagedProject=$Game.Directory.Parent.Parent.FullName
+$PackagedData=Join-Path $PackagedProject 'Content/WorldData'
+$SourceData=Join-Path $Root 'Content/WorldData'
+$Tiles=@(Get-ChildItem -LiteralPath $PackagedData -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^\d{2}_\d{2}\.adw$' })
+if ($Tiles.Count -ne 1444) { throw "Incomplete packaged world: $($Tiles.Count)/1444 ADW tiles in $PackagedData. Check DefaultGame.ini staging." }
+foreach ($Name in @('simulation.json','people-catalog.json','routes.json','drive-qa.json','report.json','car.adw','sedan.adw','suv.adw','van.adw')) {
+  $PackagedFile=Join-Path $PackagedData $Name
+  $SourceFile=Join-Path $SourceData $Name
+  if (!(Test-Path $PackagedFile) -or !(Test-Path $SourceFile) -or
+      (Get-FileHash $PackagedFile -Algorithm SHA256).Hash -ne (Get-FileHash $SourceFile -Algorithm SHA256).Hash) {
+    throw "Packaged world file missing or differs from source: $Name"
+  }
+}
+Write-Host "Packaged world confirmed: 1444 tiles and nine verified runtime files."
+
 $LogDir="$Output/QA"
 New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
 $SmokeLog="$LogDir/smoke.log"
 $DriveLog="$LogDir/drive.log"
-$Process=Start-Process -FilePath $Game.FullName -ArgumentList "-AalstSmoke -nullrhi -unattended -log -abslog=`"$SmokeLog`"" -PassThru
+$Process=Start-Process -FilePath $Game.FullName -WorkingDirectory $Game.Directory.FullName -ArgumentList "-AalstSmoke -nullrhi -unattended -log -abslog=`"$SmokeLog`"" -PassThru
 if (!$Process.WaitForExit(120000)) { $Process.Kill(); throw "Packaged smoke test timed out." }
 if ($Process.ExitCode -ne 0) { throw "Packaged smoke test failed: $($Process.ExitCode)" }
 if (!(Test-Path $SmokeLog) -or !(Select-String -Path $SmokeLog -SimpleMatch "AALST SMOKE PASS" -Quiet)) { throw "Missing explicit smoke test PASS marker." }
 Write-Host "Packaged executable completed the Aalst runtime smoke test."
 if (!(Test-Path "$Root/Content/WorldData/drive-qa.json")) { throw "Required measured drive QA scenarios not generated." }
-$Drive=Start-Process -FilePath $Game.FullName -ArgumentList "-AalstDriveQA -nullrhi -unattended -log -abslog=`"$DriveLog`"" -PassThru
+$Drive=Start-Process -FilePath $Game.FullName -WorkingDirectory $Game.Directory.FullName -ArgumentList "-AalstDriveQA -nullrhi -unattended -log -abslog=`"$DriveLog`"" -PassThru
 if (!$Drive.WaitForExit(900000)) { $Drive.Kill(); throw "Measured drive QA timed out." }
 if ($Drive.ExitCode -ne 0) { throw "Measured curb/bump/grass/slope/transition/bridge QA failed: $($Drive.ExitCode)" }
 Write-Host "Measured drive QA exited successfully."

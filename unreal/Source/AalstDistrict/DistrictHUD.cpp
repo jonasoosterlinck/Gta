@@ -26,6 +26,13 @@ void ADistrictHUD::DrawHUD(){
  Super::DrawHUD();APawn* Pawn=GetOwningPawn();if(!Canvas||!Pawn)return;
  auto* GM=GetWorld()->GetAuthGameMode<ADistrictGameMode>();if(GM&&GM->PhotoPawn&&!GM->MenuOpen)return;
  FLinearColor White(.92f,.94f,.96f,1),Panel(.015f,.025f,.04f,.86f),Road(.57f,.63f,.66f,.9f);
+ if(GM&&(!GM->Simulation||!GM->Simulation->RouteReady||GM->Simulation->Citizens.Num()!=6||GM->Tiles.Num()<9)){
+  float W=FMath::Min(660.f,Canvas->ClipX-30.f);float X=(Canvas->ClipX-W)/2.f;
+  DrawRect(FLinearColor(.04f,.05f,.07f,.96f),X,20,W,98);
+  DrawText(TEXT("Aalst District - wereld niet volledig geladen"),FLinearColor::White,X+16,33,GEngine->GetMediumFont(),1.f);
+  DrawText(FString::Printf(TEXT("Kaarttegels: %d | Personages: %d | Routes: %s"),GM->Tiles.Num(),GM->Simulation?GM->Simulation->Citizens.Num():0,GM->Simulation&&GM->Simulation->RouteReady?TEXT("OK"):TEXT("ontbreken")),FLinearColor::White,X+16,65,GEngine->GetSmallFont(),1.f);
+  return;
+ }
  FVector P=Pawn->GetActorLocation();FVector2D Center(P.X/100,P.Y/100);
  float x=26,y=Canvas->ClipY-225,sz=190,scale=.48;
  DrawRect(Panel,x-5,y-5,sz+10,sz+10);
