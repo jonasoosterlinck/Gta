@@ -11,19 +11,34 @@ class UStaticMeshComponent;
 class UMaterialInterface;
 class ADirectionalLight;
 class ASkyLight;
+class AExponentialHeightFog;
+class ADistrictSimulation;
+class UAudioComponent;
+class UAnimSequence;
+struct FDistrictCitizen;
 
 UCLASS()
 class ADistrictWalker : public ACharacter {
  GENERATED_BODY()
  public:
  ADistrictWalker();
+ virtual void BeginPlay() override;
  virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
  virtual void Tick(float Dt) override;
  void Drive(); void CameraMode(); void SprintOn(); void SprintOff(); void Forward(float V); void Right(float V);
  UPROPERTY() USpringArmComponent* Boom;
  UPROPERTY() UCameraComponent* Camera;
  UPROPERTY() TArray<UStaticMeshComponent*> Body;
- float Phase=0; bool bClose=false;
+ UPROPERTY() UAnimSequence* IdleAnim=nullptr;
+ UPROPERTY() UAnimSequence* WalkAnim=nullptr;
+ UPROPERTY() UAnimSequence* RunAnim=nullptr;
+ UPROPERTY() UAnimSequence* PedalAnim=nullptr;
+ UPROPERTY() UAnimSequence* ActiveAnim=nullptr;
+ UPROPERTY() TArray<UStaticMeshComponent*> BicycleParts;
+ void ApplyCitizen(const FDistrictCitizen& C);
+ TArray<FVector> Route; int32 RouteIndex=0;
+ bool Ambient=false,Cyclist=false,RouteFinished=false;
+ float Phase=0,StepClock=0; bool bClose=false;
 };
 
 UCLASS()
@@ -42,6 +57,16 @@ class ADistrictCar : public APawn {
  UPROPERTY() USpringArmComponent* Boom;
  UPROPERTY() UCameraComponent* Camera;
  UPROPERTY() TArray<UStaticMeshComponent*> Wheels;
+ UPROPERTY() TArray<UStaticMeshComponent*> Rims;
+ UPROPERTY() UAudioComponent* MotorAudio;
+ UPROPERTY() UMaterialInterface* TailMaterial;
+ UPROPERTY() UMaterialInterface* HeadMaterial;
+ TArray<FVector> Route; int32 RouteIndex=0,VehicleKind=0;
+ bool Autonomous=false,RouteFinished=false,Headlamps=false;
+ float WheelSpin=0.f;int32 WheelContacts=0;
+ float CosmeticDamage=0;
+ UFUNCTION() void OnImpact(UPrimitiveComponent* HitComponent,AActor* OtherActor,UPrimitiveComponent* OtherComp,FVector NormalImpulse,const FHitResult& Hit);
+ void ToggleLights();
  UPROPERTY() ADistrictWalker* Walker;
  float Gas=0,Steer=0; bool bBrake=false,bClose=false;
 };
@@ -58,9 +83,27 @@ class ADistrictGameMode : public AGameModeBase {
  UPROPERTY() ADistrictCar* Car;
  UPROPERTY() ADirectionalLight* Sun;
  UPROPERTY() ASkyLight* Sky;
+ UPROPERTY() AExponentialHeightFog* Fog;
+ UPROPERTY() ADistrictSimulation* Simulation;
+ UPROPERTY() APawn* PhotoPawn;
+ UPROPERTY() APawn* PreviousPawn;
  UPROPERTY() TArray<UMaterialInterface*> Materials;
  void UpdateTiles(FVector Center,int Radius);
  bool LoadTile(FIntPoint Key);
  void CyclePreset();void CycleWeather();void CycleTime();
- float Hour=14; int32 Preset=2; bool Wet=false;
+ void CycleTraffic();void CyclePeople();void CycleDestination();void CycleFov();void ToggleMotionBlur();
+ void SaveGame();void RestoreGame();void TogglePhoto();void Screenshot();void ToggleMenu();
+ void ApplyEnvironment();void RunSmoke(float Dt);
+ bool SmokeActive=false;int32 SmokeStage=0;float SmokeClock=0;FVector SmokeOrigin=FVector::ZeroVector;
+ float Hour=14,Fov=90; int32 Preset=2,WeatherMode=0,TrafficDensity=2,PeopleDensity=2; bool Wet=false,MenuOpen=false,MotionBlur=false;
+};
+
+UCLASS()
+class ADistrictPhotoPawn : public APawn {
+ GENERATED_BODY()
+ public:
+ ADistrictPhotoPawn();
+ virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+ UPROPERTY() UCameraComponent* Camera;
+ void Forward(float V);void Right(float V);void Up(float V);
 };

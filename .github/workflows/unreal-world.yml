@@ -9,7 +9,7 @@ permissions:
 jobs:
   world:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,6 +19,10 @@ jobs:
       - run: python unreal/Tools/fetch_geo.py
       - run: python unreal/Tools/compile_world.py
       - run: python unreal/Tools/make_car.py
+      - run: python unreal/Tools/make_surfaces.py
+      - run: python unreal/Tools/make_audio.py
+      - run: python unreal/Tools/prepare_simulation.py
+      - run: python unreal/Tools/validate_features.py
       - run: python unreal/Tools/validate.py
       - run: python unreal/Tools/audit_expansion.py
       - run: python unreal/Tools/preview_world.py
@@ -29,6 +33,8 @@ jobs:
             unreal/Content/WorldData/
             unreal/Data/raw/provenance.json
             unreal/Reports/map-2026-12-29.jpg
+            unreal/Data/Audio/
+            unreal/Data/Surfaces/
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:

@@ -46,3 +46,21 @@ V16: accessibility/settings UI, streaming profiling, launchable Windows build an
 
 ### Character migration
 Independent CI job `cc0_people` regenerates the six original V11 male/female MakeHuman-based rigs and eight original animation clips, embeds texture files in each GLB and validates the binary glTF layout. That artifact is for the UE Interchange importer; still requires importing skeletal meshes/animations and validating rig scale, foot lock and retargeting. The prototype walker intentionally falls back to simple geometry until real animation assets have been imported and bound.
+
+## V17 integration pass (29 December 2026)
+Read [the verified data report and outstanding engine tests](Reports/V17/README.md). The new acquisition also downloads the 1 m DSM and richer GRB detail sources. Generate in the following order:
+
+    python -m pip install -r unreal/Tools/requirements.txt
+    python unreal/Tools/fetch_geo.py
+    python unreal/Tools/compile_world.py
+    python unreal/Tools/make_car.py
+    python unreal/Tools/make_surfaces.py
+    python unreal/Tools/make_audio.py
+    python unreal/Tools/prepare_simulation.py
+    python unreal/Tools/validate.py
+    python unreal/Tools/validate_features.py
+    python unreal/Tools/audit_expansion.py
+
+Source-level controls: WASD, mouse, Shift sprint, Space jump/brake, E enter/leave nearest stopped car, C camera, L headlights, N GPS destination, Esc settings, F2 save, F3 restore, F5 quality, F6 weather, F7 time, F8 traffic density, F9 pedestrian/cyclist density, F10 photo camera, F11 screenshot, Space/Ctrl rise/lower during photo. The menu exposes quality, weather, time, densities, FOV, motion blur, destination and save/restore.
+
+The Windows script now requires all six CC0 character files, generates the original materials/audio, imports all six skeletal meshes/Idle/Walk/Run assets, runs UE data automation, packages and runs a real packaged walk/drive smoke check. It fails instead of passing if expected assets, a successful editor test report or a successfully exited executable are missing. Self-hosted workflow is provided but requires an authorized runner with UE 5.5 and Visual Studio installed. The previous description of missing systems is the historical V12 baseline; V17 includes source-level implementations as listed in the report. It does NOT mean verified in-engine gameplay. Real foot IK, full official traffic behavior, exact surface classes, complex parking, precise bridge/tunnel/curb physics, and performance profiling are still outstanding.

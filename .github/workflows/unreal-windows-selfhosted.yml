@@ -1,0 +1,47 @@
+name: Aalst UE 5.5 Windows package (self-hosted)
+on:
+  workflow_dispatch:
+    inputs:
+      data_run_id:
+        description: Successful Unreal world workflow run containing data and CC0 GLBs
+        required: true
+      ue_path:
+        description: Installed UE 5.5 root on self-hosted Windows runner
+        required: true
+        default: C:\Program Files\Epic Games\UE_5.5
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: [self-hosted, Windows, X64, unreal-5.5]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r unreal/Tools/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aalst-UE5-world-data
+          path: unreal
+          run-id: ${{ inputs.data_run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aalst-UE5-CC0-people-import
+          path: .
+          run-id: ${{ inputs.data_run_id }}
+          github-token: ${{ github.token }}
+      - name: Compile, import, test, cook and smoke-test actual Windows executable
+        shell: pwsh
+        env:
+          UE_PATH: ${{ inputs.ue_path }}
+        run: ./unreal/Tools/build_windows.ps1 -UE "$env:UE_PATH"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aalst-District-Unreal-Windows
+          path: unreal/Dist/
+          if-no-files-found: error
+          retention-days: 30

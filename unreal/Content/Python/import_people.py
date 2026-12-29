@@ -1,18 +1,26 @@
-"""Optional editor-only import step. Requires the CC0 people artifact extracted into Data/People.
-Import result paths are recorded; no assumptions about Interchange-generated asset names.
-"""
+"""Import original self-contained GLBs; discover actual skeletal mesh/animation paths."""
 import json,pathlib,unreal
-root=pathlib.Path(unreal.Paths.project_dir()).resolve()
-source=root/'Data'/'People'
-rows=[]
+root=pathlib.Path(unreal.Paths.project_dir()).resolve();source=root/'Data'/'People';rows=[];citizens=[]
 for file in sorted(source.glob('citizen*.glb')):
+    dest='/Game/People/'+file.stem
     task=unreal.AssetImportTask()
-    for k,v in dict(filename=str(file),destination_path='/Game/People/'+file.stem,automated=True,replace_existing=False,save=True).items():task.set_editor_property(k,v)
+    for k,v in dict(filename=str(file),destination_path=dest,automated=True,replace_existing=False,save=True).items():task.set_editor_property(k,v)
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-    paths=list(task.get_editor_property('imported_object_paths'))
-    classes=[str(unreal.EditorAssetLibrary.load_asset(p).get_class().get_name()) for p in paths if unreal.EditorAssetLibrary.does_asset_exist(p)]
-    rows.append(dict(file=file.name,paths=paths,classes=classes))
-    if 'SkeletalMesh' not in classes:unreal.log_warning('Skeletal mesh not found for '+file.name+'; inspect Interchange import settings.')
+    paths=list(set(task.get_editor_property('imported_object_paths'))|set(unreal.EditorAssetLibrary.list_assets(dest,recursive=True,include_folder=False)))
+    classes=[];citizen={}
+    for p in paths:
+        obj=unreal.EditorAssetLibrary.load_asset(p)
+        if not obj:continue
+        name=obj.get_name().lower();cls=str(obj.get_class().get_name());classes.append(cls)
+        if isinstance(obj,unreal.SkeletalMesh):citizen['mesh']=obj.get_path_name()
+        elif isinstance(obj,unreal.AnimSequence):
+            for clip in ('idle','walk','run','pedal'):
+                if clip in name:citizen[clip]=obj.get_path_name()
+    rows.append(dict(file=file.name,paths=paths,classes=classes,catalog=citizen))
+    if all(k in citizen for k in ('mesh','idle','walk','run')):citizens.append(citizen)
+    else:unreal.log_warning('Rig/animation import incomplete for '+file.name)
 if not rows:raise RuntimeError('No CC0 GLBs found.')
 (root/'Saved').mkdir(exist_ok=True)
 (root/'Saved'/'people-import-report.json').write_text(json.dumps(rows,indent=2))
+(root/'Content'/'WorldData'/'people-catalog.json').write_text(json.dumps(dict(citizens=citizens),indent=2))
+if len(citizens)!=len(rows):raise RuntimeError('Interchange did not import all expected skeletal assets and Idle/Walk/Run clips.')

@@ -8,6 +8,7 @@ class ADistrictHUD : public AHUD {
  public:
  virtual void BeginPlay() override;
  virtual void DrawHUD() override;
+ virtual void NotifyHitBoxClick(FName BoxName) override;
  private:
  struct FStreet { FString Name; TArray<FVector2D> Points; };
  TArray<FStreet> Streets;
