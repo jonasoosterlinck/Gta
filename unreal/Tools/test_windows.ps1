@@ -8,5 +8,5 @@ $Report="$Root/Saved/Automation/$(Get-Date -Format yyyyMMdd-HHmmss)"
 if ($LASTEXITCODE -ne 0) { throw "UE automation test exited with $LASTEXITCODE" }
 if (!(Test-Path "$Report/index.json")) { throw "No UE automation report." }
 $r=Get-Content "$Report/index.json" -Raw | ConvertFrom-Json
-if ($r.failed -gt 0 -or $r.succeeded -lt 1) { throw "UE data automation failed or no tests ran." }
+if ($r.failed -gt 0 -or $r.succeeded -lt 2) { throw "UE data automation failed or no tests ran." }
 Write-Host "UE automation report: $Report/index.json"

@@ -129,7 +129,7 @@ void ADistrictSimulation::UpdateWeather(FVector Center,float Dt){
 }
 void ADistrictSimulation::Tick(float Dt){
  Super::Tick(Dt);auto* P=UGameplayStatics::GetPlayerPawn(this,0);if(!P)return;FVector Center=P->GetActorLocation();
- UpdateTime+=Dt;NavTime+=Dt;if(UpdateTime>.65f){UpdateTime=0;UpdatePopulation(Center);UpdateLights(Center);}if(NavTime>1.5f){NavTime=0;UpdateNavigation(Center);}UpdateWeather(Center,Dt);
+ UpdateTime+=Dt;NavTime+=Dt;if(UpdateTime>.65f){UpdateTime=0;UpdatePopulation(Center);UpdateLights(Center);}if(NavTime>1.5f){NavTime=0;UpdateNavigation(Center);}WeatherUpdate+=Dt;if(WeatherUpdate>=1.f/30.f){UpdateWeather(Center,WeatherUpdate);WeatherUpdate=0.f;}
 }
 
 bool ADistrictSimulation::ShouldYield(FVector Location,FVector Forward) const {
@@ -145,5 +145,6 @@ void ADistrictSimulation::UpdateLights(FVector Center){
  if(GM->Hour>=7&&GM->Hour<=20){for(auto* L:Lights)if(IsValid(L))L->SetVisibility(false);return;}
  TArray<FVector> Nearby;for(auto P:LampPoints)if(FVector::Dist2D(P,Center)<9000)Nearby.Add(P);
  Nearby.Sort([&](const FVector& A,const FVector& B){return FVector::DistSquared2D(A,Center)<FVector::DistSquared2D(B,Center);});
- for(int32 i=0;i<FMath::Min(24,Nearby.Num());i++){UPointLightComponent* L=nullptr;if(Lights.IsValidIndex(i))L=Lights[i];else{L=NewObject<UPointLightComponent>(this);AddInstanceComponent(L);L->SetupAttachment(RootComponent);L->RegisterComponent();L->SetLightColor(FLinearColor(1.f,.74f,.46f));L->SetIntensity(2200);L->SetAttenuationRadius(1050);L->SetCastShadows(false);Lights.Add(L);}L->SetVisibility(true);L->SetWorldLocation(Nearby[i]+FVector(0,0,500));}for(int i=FMath::Min(24,Nearby.Num());i<Lights.Num();i++)Lights[i]->SetVisibility(false);
+ const int32 VisibleLights=FMath::Min(GM->Preset<=1?12:24,Nearby.Num());
+ for(int32 i=0;i<VisibleLights;i++){UPointLightComponent* L=nullptr;if(Lights.IsValidIndex(i))L=Lights[i];else{L=NewObject<UPointLightComponent>(this);AddInstanceComponent(L);L->SetupAttachment(RootComponent);L->RegisterComponent();L->SetLightColor(FLinearColor(1.f,.74f,.46f));L->SetIntensity(2200);L->SetAttenuationRadius(1050);L->SetCastShadows(false);Lights.Add(L);}L->SetVisibility(true);L->SetWorldLocation(Nearby[i]+FVector(0,0,500));}for(int i=VisibleLights;i<Lights.Num();i++)Lights[i]->SetVisibility(false);
 }

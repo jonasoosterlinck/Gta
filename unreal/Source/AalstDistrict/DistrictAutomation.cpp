@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
+#include "DistrictFacadePalette.h"
 #include "Sound/SoundWave.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -17,9 +18,9 @@ bool FDistrictWorldDataTest::RunTest(const FString& Parameters){
  for(const auto& Tile:Tiles){
   TArray<uint8> B;if(!FFileHelper::LoadFileToArray(B,*(Folder/Tile))||B.Num()<8){AddError(Tile);continue;}
   FMemoryReader R(B);uint32 Magic=0,N=0;R<<Magic<<N;
-  if(Magic!=0x31574441||N==0||N>19){AddError(Tile);continue;}
+  if(Magic!=0x31574441||N==0||N>AALST_TOTAL_MATERIAL_COUNT){AddError(Tile);continue;}
   bool Valid=true;
-  for(uint32 i=0;i<N;i++){uint32 Mat=0,V=0,I=0;R<<Mat<<V<<I;int64 Bytes=int64(V)*12+int64(I)*4;if(Mat>=19||V==0||I%3||Bytes>R.TotalSize()-R.Tell()){Valid=false;break;}R.Seek(R.Tell()+Bytes);}
+  for(uint32 i=0;i<N;i++){uint32 Mat=0,V=0,I=0;R<<Mat<<V<<I;int64 Bytes=int64(V)*12+int64(I)*4;if(Mat>=AALST_TOTAL_MATERIAL_COUNT||V==0||I%3||Bytes>R.TotalSize()-R.Tell()){Valid=false;break;}R.Seek(R.Tell()+Bytes);}
   if(Valid&&R.AtEnd())Meshes++;else AddError(TEXT("Invalid mesh: ")+Tile);
  }
  TestEqual(TEXT("Valid binary mesh files"),Meshes,1444);

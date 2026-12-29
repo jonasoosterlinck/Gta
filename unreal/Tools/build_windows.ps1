@@ -14,6 +14,8 @@ if (!(Test-Path "$Root/Data/Audio/music_day.wav")) { throw "Music WAV not prepar
 if (@(Get-ChildItem "$Root/Data/People" -Filter "citizen*.glb" -ErrorAction SilentlyContinue).Count -ne 6) { throw "Extract the six original CC0 character GLBs from CI into unreal/Data/People." }
 Push-Location (Split-Path $Root -Parent)
 try {
+  python unreal/Tools/test_menu_streaming.py
+  if ($LASTEXITCODE -ne 0) { throw 'Menu and spatial indexing preflight failed.' }
   python unreal/Tools/make_audio.py
   if ($LASTEXITCODE -ne 0) { throw "Audio generation failed." }
   if (!(Test-Path "$Root/Data/Surfaces/asphalt.png")) {
@@ -81,7 +83,10 @@ if (!$Drive.WaitForExit(900000)) { $Drive.Kill(); throw "Measured drive QA timed
 if ($Drive.ExitCode -ne 0) { throw "Measured curb/bump/grass/slope/transition/bridge QA failed: $($Drive.ExitCode)" }
 Write-Host "Measured drive QA exited successfully."
 
-if (!(Test-Path $DriveLog) -or !(Select-String -Path $DriveLog -SimpleMatch "AALST DRIVE QA: 24/24 passed" -Quiet)) { throw "Missing explicit 24/24 drive QA marker." }
+if (!(Test-Path $DriveLog) -or !(Select-String -Path $DriveLog -SimpleMatch "AALST DRIVE QA: 24/24 passed" -Quiet)) {
+  if (Test-Path $DriveLog) { Get-Content -LiteralPath $DriveLog -Tail 100 | Out-Host }
+  throw "Missing explicit 24/24 drive QA marker. See $DriveLog. The EXE exists but drive QA is not verified."
+}
 $Files=Get-ChildItem $Output -Recurse -File
 $Manifest=[ordered]@{
   packaged_bytes=($Files | Measure-Object Length -Sum).Sum

@@ -58,7 +58,7 @@ class ADistrictSimulation : public AActor {
  FString NavigationName;
  float NavigationDistance=0;
  int32 DestinationIndex=-1;
- float UpdateTime=0,NavTime=0,WeatherTime=0;
+ float UpdateTime=0,NavTime=0,WeatherTime=0,WeatherUpdate=0;
  bool RouteReady=false;
  void CycleDestination();
  void UpdateNavigation(FVector Center);

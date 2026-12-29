@@ -8,8 +8,12 @@ class ADistrictHUD : public AHUD {
  public:
  virtual void BeginPlay() override;
  virtual void DrawHUD() override;
- virtual void NotifyHitBoxClick(FName BoxName) override;
  private:
- struct FStreet { FString Name; TArray<FVector2D> Points; };
- TArray<FStreet> Streets;
+ struct FStreetSegment { FVector2D A,B; int32 Name=INDEX_NONE; };
+ TArray<FString> StreetNames;
+ TArray<FStreetSegment> Segments;
+ TMap<FIntPoint,TArray<int32>> SpatialIndex;
+ TArray<int32> NearbySegments;
+ FIntPoint LastMapCell=FIntPoint(-9999,-9999);
+ void RefreshMapCells(FVector2D Center);
 };

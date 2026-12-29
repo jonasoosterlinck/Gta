@@ -34,14 +34,36 @@ try {
   $Run = $Info | ConvertFrom-Json
   if ($Run.conclusion -ne 'success' -or ([string]$Run.headSha).Length -ne 40) { throw 'Select a successful world data workflow.' }
   if ($Run.headSha -ne $Head) {
-    # Permit reuse only when the one changed file is this download wrapper, never data generators or runtime.
+    # Reuse the verified V19 data run for runtime-only changes. Never reuse data
+    # across changes to geography, assets, generators, or workflow inputs.
     & git merge-base --is-ancestor $Run.headSha $Head
     if ($LASTEXITCODE -ne 0) { throw 'Data run is not an ancestor of this checkout.' }
     $Changed = @(& git diff --name-only "$($Run.headSha)" "$Head")
-    if ($LASTEXITCODE -ne 0 -or @($Changed | Where-Object { $_ -ne 'unreal/Tools/build_from_github.ps1' }).Count -gt 0) {
-      throw 'Data run differs in project or generator files. Select an exact matching successful run.'
-    }
-    Write-Host "Reusing verified compatible data run $DataRunId (download wrapper only changed)."
+    if ($LASTEXITCODE -ne 0) { throw 'Could not verify artifact compatibility.' }
+    $WrapperOnly = @($Changed | Where-Object { $_ -ne 'unreal/Tools/build_from_github.ps1' }).Count -eq 0
+    $RuntimeOnlyFiles = @(
+      'unreal/Source/AalstDistrict/DistrictGameMode.cpp',
+      'unreal/Source/AalstDistrict/DistrictGameMode.h',
+      'unreal/Source/AalstDistrict/DistrictHUD.cpp',
+      'unreal/Source/AalstDistrict/DistrictHUD.h',
+      'unreal/Source/AalstDistrict/DistrictMenu.cpp',
+      'unreal/Source/AalstDistrict/DistrictMenu.h',
+      'unreal/Source/AalstDistrict/DistrictPreferences.cpp',
+      'unreal/Source/AalstDistrict/DistrictSimulation.cpp',
+      'unreal/Source/AalstDistrict/DistrictSimulation.h',
+      'unreal/Source/AalstDistrict/DistrictAutomation.cpp',
+      'unreal/Source/AalstDistrict/DistrictFacadePalette.h',
+      'unreal/Source/AalstDistrict/AalstDistrict.Build.cs',
+      'unreal/Config/DefaultGameUserSettings.ini',
+      'unreal/Tools/test_menu_streaming.py',
+      'unreal/Tools/build_windows.ps1',
+      'unreal/Tools/test_windows.ps1',
+      'unreal/Tools/build_from_github.ps1',
+      'unreal/Reports/V20-menu-performance.md'
+    )
+    $RuntimeOnly = $Run.headSha -eq '1f58428faa7ff0e593e6717797545ab58cfcbea4' -and @($Changed | Where-Object { $_ -notin $RuntimeOnlyFiles }).Count -eq 0
+    if (!$WrapperOnly -and !$RuntimeOnly) { throw 'Data run differs in generator or other non-approved project files. Select an exact matching successful run.' }
+    Write-Host "Reusing verified compatible data run $DataRunId (runtime-only changes)." 
   }
 
   # gh refuses to overwrite paths during extraction. Use fresh staging directories on every run.

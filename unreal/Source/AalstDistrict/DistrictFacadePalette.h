@@ -158,3 +158,5 @@
  TEXT("plaster"), \
  TEXT("plaster")
 #define AALST_FACADE_SOLID_COUNT 11
+
+#define AALST_TOTAL_MATERIAL_COUNT 97

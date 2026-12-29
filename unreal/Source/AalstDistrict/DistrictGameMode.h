@@ -15,6 +15,7 @@ class AExponentialHeightFog;
 class ADistrictSimulation;
 class UAudioComponent;
 class UAnimSequence;
+class SWidget;
 struct FDistrictCitizen;
 
 UCLASS()
@@ -79,6 +80,7 @@ class ADistrictGameMode : public AGameModeBase {
  virtual void BeginPlay() override;
  virtual void Tick(float Dt) override;
  virtual void StartPlay() override;
+ virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
  UPROPERTY() TMap<FIntPoint,AActor*> Tiles;
  UPROPERTY() ADistrictCar* Car;
  UPROPERTY() ADirectionalLight* Sun;
@@ -89,8 +91,19 @@ class ADistrictGameMode : public AGameModeBase {
  UPROPERTY() APawn* PreviousPawn;
  UPROPERTY() TArray<UMaterialInterface*> Materials;
  void UpdateTiles(FVector Center,int Radius);
+ void StreamTiles(FVector Center,int Radius);
+ void TrimTiles(FIntPoint Center,int Radius);
+ FIntPoint StreamCenter=FIntPoint(-999,-999);int32 StreamRadius=-1;
+ TArray<FIntPoint> PendingTiles;
+ float EnvironmentClock=0.f;
  bool LoadTile(FIntPoint Key);
  void CyclePreset();void CycleWeather();void CycleTime();
+ void LoadPreferences();void SavePreferences();void ApplyVideoSettings();
+ void ChangeMenuSetting(FName Key,int32 Direction);FString MenuValue(FName Key) const;
+ void MenuAction(FName Key);FString MenuStatus;
+ TSharedPtr<SWidget> MenuWidget;
+ int32 WorldRadius=2;bool ShowFPS=false;bool ShowMinimap=true;
+ float FrameMs=0.f;bool PreferencesReady=false;
  void CycleMusic();void ApplyMusic();
  UPROPERTY() UAudioComponent* Music=nullptr;
  int32 MusicLevel=2;
@@ -106,7 +119,7 @@ class ADistrictGameMode : public AGameModeBase {
  int32 QAIndex=-1,QAFailed=0,QAFrames=0,QAContactFrames=0;
  float QAElapsed=0,QAMaxTilt=0;
  void StartDriveQA();void RunDriveQA(float Dt);void NextDriveCase();
- float Hour=14,Fov=90; int32 Preset=2,WeatherMode=0,TrafficDensity=2,PeopleDensity=2; bool Wet=false,MenuOpen=false,MotionBlur=false;
+ float Hour=14,Fov=90; int32 Preset=1,WeatherMode=0,TrafficDensity=1,PeopleDensity=1; bool Wet=false,MenuOpen=false,MotionBlur=false;
 };
 
 UCLASS()
