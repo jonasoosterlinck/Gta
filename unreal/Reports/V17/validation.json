@@ -1,0 +1,19 @@
+{
+  "tiles": 1444,
+  "triangles": 6380480,
+  "terrain_sample_error_m": 1.9073486328125e-06,
+  "mesh_index_and_finite_checks": "PASS",
+  "seams": "PASS",
+  "seam_pairs": 2812,
+  "car_mesh": "PASS (4 external variants)",
+  "route_topology": {
+    "probes": 1000,
+    "passed": 1000,
+    "largest_component_nodes": 1763,
+    "components": 29,
+    "median_route_m": 2264.3,
+    "scope": "undirected topology of largest component; not driving or NPC simulation"
+  },
+  "unreal_compilation": "NOT RUN",
+  "physics_playtests": "NOT RUN"
+}

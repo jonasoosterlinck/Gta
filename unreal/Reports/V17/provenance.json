@@ -1,0 +1,34 @@
+{
+  "bbox": [
+    125040,
+    179100,
+    128840,
+    182900
+  ],
+  "crs": "EPSG:31370",
+  "vertical": "TAW (DHMV II)",
+  "dtm": "DHMVII_DTM_1m, 2013\u20132015",
+  "source": [
+    "https://geo.api.vlaanderen.be/GRB/wfs",
+    "https://geo.api.vlaanderen.be/DHMV/wcs"
+  ],
+  "sha256": {
+    "GBA.json.gz": "094e7addcca6bc14e369980916944f4637b1115397b7eae2395c545f8f099b66",
+    "GBG.json.gz": "20b97c0e0c394f94cde4eba711d5e9346d2cf498439ee1967a310b3588d8d0c2",
+    "KNW.json.gz": "2eab257e369af28291951e73e3c1c1ee9570ef4946717bf1c67d5fd4611325d3",
+    "SBN.json.gz": "37bfe70a040d656f91d558ef68fe9acf467cfd8925aef9e862b831b231adc497",
+    "TRN.json.gz": "28a01cc9ba04f78e64bc591eadff3fb148abee09cf853bd8154eec12d54687bc",
+    "WBN.json.gz": "aa5ed5670e87bdc6b19d9b44f7b64eb8adb238518d2e64934522f1139aa8ca8a",
+    "WGA.json.gz": "dac237a8d1ec1623152995c1cd8b582c0bfa8ec5f3470d4bc5b2d92341bec8d2",
+    "WGO.json.gz": "53259bf87c301b1a426be4fc2ab9025b9b489657cea317050a2beca5719bfe7e",
+    "WLI.json.gz": "18295b3ac8125e792b1b4215ad9c5bf9c1c1de1782d338e3941aefa0953c7998",
+    "WPI.json.gz": "1424c5a01740c281cab39b65175f486b6f75193afa8a4de32621e6f357d921a3",
+    "WRI.json.gz": "498ae3b2457ecacf46b4f605bb34ebcbda150c2ac5476d1778a902333f439ba3",
+    "WTI.json.gz": "a8a313050e1345285794cab4409ee6c5b541f3c1ce4333bb228296752b6838e2",
+    "WTZ.json.gz": "17b2b6cd004e5d5d40c7a9369168d7ebe0c8c4dea464223fceb5c951ae1f6ff8",
+    "Wegsegment.json.gz": "6dc56193d8e646c69c674e3df0b21b23f019dcf635c2b6438dba9b94940a6196",
+    "dsm.tif": "b0feeaca6ff69992340f0a52482ee83bb60c17f2ef5f27ef8f0353dd47c05afc",
+    "dtm.tif": "fd5f591b97579219bc86b9f76924d5be501e02dbaa98ea725e9f1b8ac2ee4f23"
+  },
+  "dsm": "DHMVII_DSM_1m, 2013\u20132015"
+}

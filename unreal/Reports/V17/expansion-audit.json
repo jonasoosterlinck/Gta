@@ -1,0 +1,1658 @@
+{
+  "v11_boundary_exits": 103,
+  "reconnected_exits": 89,
+  "unique_return_pairs": 58,
+  "unconnected_exits": 14,
+  "outside_graph_edges": 991,
+  "scope": "undirected measured road graph incl. pedestrian paths; not verified drivable; no synthetic links",
+  "rows": [
+    {
+      "exit": [
+        125540.0,
+        179664.8
+      ],
+      "street": "Siesegemlaan",
+      "returned": [
+        125540.0,
+        180151.6
+      ],
+      "return_street": "Kwalestraat",
+      "length_m": 685.1,
+      "via": [
+        "Siesegemlaan",
+        "Kwalestraat"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        179686.0
+      ],
+      "street": "Siesegemlaan",
+      "returned": [
+        125540.0,
+        180151.6
+      ],
+      "return_street": "Kwalestraat",
+      "length_m": 655.9,
+      "via": [
+        "Siesegemlaan",
+        "Kwalestraat"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        179723.1
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        125540.0,
+        180151.6
+      ],
+      "return_street": "Kwalestraat",
+      "length_m": 604.7,
+      "via": [
+        "onbenoemd",
+        "Kwalestraat"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        179898.2
+      ],
+      "street": "onbenoemd",
+      "returned": null
+    },
+    {
+      "exit": [
+        125540.0,
+        180073.9
+      ],
+      "street": "onbenoemd",
+      "returned": null
+    },
+    {
+      "exit": [
+        125540.0,
+        180151.6
+      ],
+      "street": "Kwalestraat",
+      "returned": [
+        125540.0,
+        180339.2
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 247.3,
+      "via": [
+        "Kwalestraat",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        180339.2
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        125540.0,
+        180151.6
+      ],
+      "return_street": "Kwalestraat",
+      "length_m": 247.3,
+      "via": [
+        "onbenoemd",
+        "Kwalestraat"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        180427.8
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        125540.0,
+        180787.8
+      ],
+      "return_street": "Merestraat",
+      "length_m": 1027.5,
+      "via": [
+        "onbenoemd",
+        "Merestraat",
+        "Siesegemlaan",
+        "Merestraat"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        180557.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        125540.0,
+        180694.5
+      ],
+      "return_street": "Nette Coessensstraat",
+      "length_m": 176.7,
+      "via": [
+        "onbenoemd",
+        "Nette Coessensstraat"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        180694.5
+      ],
+      "street": "Nette Coessensstraat",
+      "returned": [
+        125540.0,
+        180787.8
+      ],
+      "return_street": "Merestraat",
+      "length_m": 162.6,
+      "via": [
+        "Nette Coessensstraat",
+        "onbenoemd",
+        "Merestraat"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        180787.8
+      ],
+      "street": "Merestraat",
+      "returned": [
+        125540.0,
+        180694.5
+      ],
+      "return_street": "Nette Coessensstraat",
+      "length_m": 162.6,
+      "via": [
+        "Merestraat",
+        "onbenoemd",
+        "Nette Coessensstraat"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        181012.2
+      ],
+      "street": "Gentse steenweg",
+      "returned": [
+        125540.0,
+        181102.7
+      ],
+      "return_street": "Korte Lindenstraat",
+      "length_m": 395.2,
+      "via": [
+        "Gentse steenweg",
+        "Oude Gentbaan",
+        "Welvaartstraat",
+        "Korte Lindenstraat"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        181102.7
+      ],
+      "street": "Korte Lindenstraat",
+      "returned": [
+        125540.0,
+        181176.1
+      ],
+      "return_street": "Naarstigheidstraat",
+      "length_m": 289.9,
+      "via": [
+        "Korte Lindenstraat",
+        "Welvaartstraat",
+        "Naarstigheidstraat"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        181176.1
+      ],
+      "street": "Naarstigheidstraat",
+      "returned": [
+        125540.0,
+        181301.4
+      ],
+      "return_street": "Welvaartstraat",
+      "length_m": 199.1,
+      "via": [
+        "Naarstigheidstraat",
+        "Welvaartstraat"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        181301.4
+      ],
+      "street": "Welvaartstraat",
+      "returned": [
+        125540.0,
+        181176.1
+      ],
+      "return_street": "Naarstigheidstraat",
+      "length_m": 199.1,
+      "via": [
+        "Welvaartstraat",
+        "Naarstigheidstraat"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        181474.7
+      ],
+      "street": "Boudewijnlaan",
+      "returned": [
+        125540.0,
+        181301.4
+      ],
+      "return_street": "Welvaartstraat",
+      "length_m": 342.8,
+      "via": [
+        "Boudewijnlaan",
+        "Lindenstraat",
+        "Welvaartstraat"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        181484.2
+      ],
+      "street": "Boudewijnlaan",
+      "returned": [
+        125540.0,
+        181486.1
+      ],
+      "return_street": "Boudewijnlaan",
+      "length_m": 2.1,
+      "via": [
+        "Boudewijnlaan"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        181486.1
+      ],
+      "street": "Boudewijnlaan",
+      "returned": [
+        125540.0,
+        181484.2
+      ],
+      "return_street": "Boudewijnlaan",
+      "length_m": 2.1,
+      "via": [
+        "Boudewijnlaan"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        181501.5
+      ],
+      "street": "Boudewijnlaan",
+      "returned": [
+        125540.0,
+        181705.4
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 424.0,
+      "via": [
+        "Boudewijnlaan",
+        "Korte Vooruitzichtstraat",
+        "Biekorfstraat",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        181705.4
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        125540.0,
+        181744.7
+      ],
+      "return_street": "Biekorfstraat",
+      "length_m": 56.0,
+      "via": [
+        "onbenoemd",
+        "Biekorfstraat"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        181744.7
+      ],
+      "street": "Biekorfstraat",
+      "returned": [
+        125540.0,
+        181705.4
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 56.0,
+      "via": [
+        "Biekorfstraat",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        181789.8
+      ],
+      "street": "Biekorfstraat",
+      "returned": [
+        125540.0,
+        181705.4
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 308.6,
+      "via": [
+        "Biekorfstraat",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        182289.6
+      ],
+      "street": "Ledebaan",
+      "returned": [
+        125540.0,
+        182342.3
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 144.5,
+      "via": [
+        "Ledebaan",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        125540.0,
+        182342.3
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        125540.0,
+        182289.6
+      ],
+      "return_street": "Ledebaan",
+      "length_m": 144.5,
+      "via": [
+        "onbenoemd",
+        "Ledebaan"
+      ]
+    },
+    {
+      "exit": [
+        125595.4,
+        179600.0
+      ],
+      "street": "Siesegemlaan",
+      "returned": [
+        125613.7,
+        179600.0
+      ],
+      "return_street": "Siesegemlaan",
+      "length_m": 1580.0,
+      "via": [
+        "Siesegemlaan",
+        "onbenoemd",
+        "Autosnelweg Oostende-Brussel",
+        "onbenoemd",
+        "Siesegemlaan"
+      ]
+    },
+    {
+      "exit": [
+        125613.7,
+        179600.0
+      ],
+      "street": "Siesegemlaan",
+      "returned": [
+        125595.4,
+        179600.0
+      ],
+      "return_street": "Siesegemlaan",
+      "length_m": 1580.0,
+      "via": [
+        "Siesegemlaan",
+        "onbenoemd",
+        "Autosnelweg Oostende-Brussel",
+        "onbenoemd",
+        "Siesegemlaan"
+      ]
+    },
+    {
+      "exit": [
+        125646.1,
+        182400.0
+      ],
+      "street": "onbenoemd",
+      "returned": null
+    },
+    {
+      "exit": [
+        125711.4,
+        179600.0
+      ],
+      "street": "onbenoemd",
+      "returned": null
+    },
+    {
+      "exit": [
+        125822.8,
+        182400.0
+      ],
+      "street": "onbenoemd",
+      "returned": null
+    },
+    {
+      "exit": [
+        125998.5,
+        179600.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        126236.5,
+        179600.0
+      ],
+      "return_street": "Kardoenstraat",
+      "length_m": 598.9,
+      "via": [
+        "onbenoemd",
+        "Hoezekouterdreef",
+        "Kardoenstraat"
+      ]
+    },
+    {
+      "exit": [
+        126009.6,
+        182400.0
+      ],
+      "street": "Zijpbeekstraat",
+      "returned": null
+    },
+    {
+      "exit": [
+        126027.6,
+        182400.0
+      ],
+      "street": "onbenoemd",
+      "returned": null
+    },
+    {
+      "exit": [
+        126039.9,
+        179600.0
+      ],
+      "street": "onbenoemd",
+      "returned": null
+    },
+    {
+      "exit": [
+        126140.0,
+        182400.0
+      ],
+      "street": "Steenweg op Dendermonde",
+      "returned": null
+    },
+    {
+      "exit": [
+        126152.8,
+        182400.0
+      ],
+      "street": "Steenweg op Dendermonde",
+      "returned": null
+    },
+    {
+      "exit": [
+        126171.0,
+        179600.0
+      ],
+      "street": "Molslastraat",
+      "returned": null
+    },
+    {
+      "exit": [
+        126236.5,
+        179600.0
+      ],
+      "street": "Kardoenstraat",
+      "returned": [
+        126348.7,
+        179600.0
+      ],
+      "return_street": "Hoezekouterdreef",
+      "length_m": 181.4,
+      "via": [
+        "Kardoenstraat",
+        "Hoezekouterdreef"
+      ]
+    },
+    {
+      "exit": [
+        126255.9,
+        182400.0
+      ],
+      "street": "Dendermondse steenweg",
+      "returned": [
+        126667.1,
+        182400.0
+      ],
+      "return_street": "Tragel",
+      "length_m": 1062.0,
+      "via": [
+        "Dendermondse steenweg",
+        "Steenweg op Aalst",
+        "Kammenstraat",
+        "Tragel"
+      ]
+    },
+    {
+      "exit": [
+        126337.3,
+        179600.0
+      ],
+      "street": "Kleine Hoezekouter",
+      "returned": [
+        126348.7,
+        179600.0
+      ],
+      "return_street": "Hoezekouterdreef",
+      "length_m": 21.2,
+      "via": [
+        "Kleine Hoezekouter",
+        "Hoezekouterdreef"
+      ]
+    },
+    {
+      "exit": [
+        126348.7,
+        179600.0
+      ],
+      "street": "Hoezekouterdreef",
+      "returned": [
+        126337.3,
+        179600.0
+      ],
+      "return_street": "Kleine Hoezekouter",
+      "length_m": 21.2,
+      "via": [
+        "Hoezekouterdreef",
+        "Kleine Hoezekouter"
+      ]
+    },
+    {
+      "exit": [
+        126372.4,
+        179600.0
+      ],
+      "street": "Geraardsbergsesteenweg",
+      "returned": [
+        126348.7,
+        179600.0
+      ],
+      "return_street": "Hoezekouterdreef",
+      "length_m": 175.0,
+      "via": [
+        "Geraardsbergsesteenweg",
+        "onbenoemd",
+        "Marcel De Bisschopstraat",
+        "Hoezekouterdreef"
+      ]
+    },
+    {
+      "exit": [
+        126389.0,
+        179600.0
+      ],
+      "street": "Geraardsbergsesteenweg",
+      "returned": null
+    },
+    {
+      "exit": [
+        126406.7,
+        179600.0
+      ],
+      "street": "Kareelstraat",
+      "returned": [
+        126525.2,
+        179600.0
+      ],
+      "return_street": "Lokerenveldstraat",
+      "length_m": 853.1,
+      "via": [
+        "Kareelstraat",
+        "Lokerenveldstraat"
+      ]
+    },
+    {
+      "exit": [
+        126525.2,
+        179600.0
+      ],
+      "street": "Lokerenveldstraat",
+      "returned": [
+        126406.7,
+        179600.0
+      ],
+      "return_street": "Kareelstraat",
+      "length_m": 853.1,
+      "via": [
+        "Lokerenveldstraat",
+        "Kareelstraat"
+      ]
+    },
+    {
+      "exit": [
+        126584.4,
+        179600.0
+      ],
+      "street": "Ninovesteenweg",
+      "returned": null
+    },
+    {
+      "exit": [
+        126667.1,
+        182400.0
+      ],
+      "street": "Tragel",
+      "returned": [
+        126255.9,
+        182400.0
+      ],
+      "return_street": "Dendermondse steenweg",
+      "length_m": 1062.0,
+      "via": [
+        "Tragel",
+        "Kammenstraat",
+        "Steenweg op Aalst",
+        "Dendermondse steenweg"
+      ]
+    },
+    {
+      "exit": [
+        126743.0,
+        179600.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        126803.4,
+        179600.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 354.1,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        126747.3,
+        182400.0
+      ],
+      "street": "Victor Bocquéstraat",
+      "returned": [
+        127002.6,
+        182400.0
+      ],
+      "return_street": "Verbrandhofstraat",
+      "length_m": 886.3,
+      "via": [
+        "Victor Bocquéstraat",
+        "Lion d'Orweg",
+        "onbenoemd",
+        "Verbrandhofstraat"
+      ]
+    },
+    {
+      "exit": [
+        126803.4,
+        179600.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        126743.0,
+        179600.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 354.1,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        126824.5,
+        179600.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        127012.2,
+        179600.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 254.4,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        126979.9,
+        179600.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        127012.2,
+        179600.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 48.7,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        127002.6,
+        182400.0
+      ],
+      "street": "Verbrandhofstraat",
+      "returned": [
+        127036.6,
+        182400.0
+      ],
+      "return_street": "Bredestraat",
+      "length_m": 71.5,
+      "via": [
+        "Verbrandhofstraat",
+        "Bredestraat"
+      ]
+    },
+    {
+      "exit": [
+        127012.2,
+        179600.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        126979.9,
+        179600.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 48.7,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        127034.5,
+        179600.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        127110.7,
+        179600.0
+      ],
+      "return_street": "Osbroekstraat",
+      "length_m": 104.5,
+      "via": [
+        "onbenoemd",
+        "Osbroekstraat"
+      ]
+    },
+    {
+      "exit": [
+        127036.6,
+        182400.0
+      ],
+      "street": "Bredestraat",
+      "returned": [
+        127002.6,
+        182400.0
+      ],
+      "return_street": "Verbrandhofstraat",
+      "length_m": 71.5,
+      "via": [
+        "Bredestraat",
+        "Verbrandhofstraat"
+      ]
+    },
+    {
+      "exit": [
+        127110.7,
+        179600.0
+      ],
+      "street": "Osbroekstraat",
+      "returned": [
+        127034.5,
+        179600.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 104.5,
+      "via": [
+        "Osbroekstraat",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        127114.6,
+        182400.0
+      ],
+      "street": "Jan Jeliestraat",
+      "returned": [
+        127036.6,
+        182400.0
+      ],
+      "return_street": "Bredestraat",
+      "length_m": 122.5,
+      "via": [
+        "Jan Jeliestraat",
+        "Engelstraat",
+        "onbenoemd",
+        "Bredestraat"
+      ]
+    },
+    {
+      "exit": [
+        127194.0,
+        182400.0
+      ],
+      "street": "Hoenderveld",
+      "returned": [
+        127384.2,
+        182400.0
+      ],
+      "return_street": "Prinsenveld",
+      "length_m": 254.4,
+      "via": [
+        "Hoenderveld",
+        "Park De Blieck",
+        "Prinsenveld"
+      ]
+    },
+    {
+      "exit": [
+        127384.2,
+        182400.0
+      ],
+      "street": "Prinsenveld",
+      "returned": [
+        127194.0,
+        182400.0
+      ],
+      "return_street": "Hoenderveld",
+      "length_m": 254.4,
+      "via": [
+        "Prinsenveld",
+        "Park De Blieck",
+        "Hoenderveld"
+      ]
+    },
+    {
+      "exit": [
+        127423.7,
+        182400.0
+      ],
+      "street": "Ouden Dendermondse steenweg",
+      "returned": [
+        127604.6,
+        182400.0
+      ],
+      "return_street": "Pieter De Bruynestraat",
+      "length_m": 248.5,
+      "via": [
+        "Ouden Dendermondse steenweg",
+        "Pieter De Bruynestraat"
+      ]
+    },
+    {
+      "exit": [
+        127604.6,
+        182400.0
+      ],
+      "street": "Pieter De Bruynestraat",
+      "returned": [
+        127423.7,
+        182400.0
+      ],
+      "return_street": "Ouden Dendermondse steenweg",
+      "length_m": 248.5,
+      "via": [
+        "Pieter De Bruynestraat",
+        "Ouden Dendermondse steenweg"
+      ]
+    },
+    {
+      "exit": [
+        127670.0,
+        179600.0
+      ],
+      "street": "Rooms-Hofstraat",
+      "returned": [
+        127677.9,
+        179600.0
+      ],
+      "return_street": "Kapellekensbaan",
+      "length_m": 971.5,
+      "via": [
+        "Rooms-Hofstraat",
+        "onbenoemd",
+        "Kapellekensbaan"
+      ]
+    },
+    {
+      "exit": [
+        127676.8,
+        182400.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        127696.6,
+        182400.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 26.1,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        127677.9,
+        179600.0
+      ],
+      "street": "Kapellekensbaan",
+      "returned": [
+        127670.0,
+        179600.0
+      ],
+      "return_street": "Rooms-Hofstraat",
+      "length_m": 971.5,
+      "via": [
+        "Kapellekensbaan",
+        "onbenoemd",
+        "Rooms-Hofstraat"
+      ]
+    },
+    {
+      "exit": [
+        127696.6,
+        182400.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        127676.8,
+        182400.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 26.1,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        127710.5,
+        182400.0
+      ],
+      "street": "Klaverstraat",
+      "returned": null
+    },
+    {
+      "exit": [
+        127767.6,
+        182400.0
+      ],
+      "street": "Dompelstraat",
+      "returned": [
+        127865.5,
+        182400.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 127.9,
+      "via": [
+        "Dompelstraat",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        127865.5,
+        182400.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        127767.6,
+        182400.0
+      ],
+      "return_street": "Dompelstraat",
+      "length_m": 127.9,
+      "via": [
+        "onbenoemd",
+        "Dompelstraat"
+      ]
+    },
+    {
+      "exit": [
+        127967.5,
+        179600.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128016.5,
+        179600.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 69.9,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        127981.8,
+        182400.0
+      ],
+      "street": "Dompelstraat",
+      "returned": [
+        127865.5,
+        182400.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 221.1,
+      "via": [
+        "Dompelstraat",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128016.5,
+        179600.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        127967.5,
+        179600.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 69.9,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128083.3,
+        179600.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        127967.5,
+        179600.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 144.2,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128141.3,
+        182400.0
+      ],
+      "street": "Binnenstraat",
+      "returned": [
+        128336.6,
+        182400.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 453.4,
+      "via": [
+        "Binnenstraat",
+        "Botermelkstraat",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128263.6,
+        179600.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128308.0,
+        179600.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 472.7,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128308.0,
+        179600.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128263.6,
+        179600.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 472.7,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128336.6,
+        182400.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128141.3,
+        182400.0
+      ],
+      "return_street": "Binnenstraat",
+      "length_m": 453.4,
+      "via": [
+        "onbenoemd",
+        "Botermelkstraat",
+        "Binnenstraat"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        179752.7
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128340.0,
+        179769.4
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 27.7,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        179769.4
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128340.0,
+        179752.7
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 27.7,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        179835.9
+      ],
+      "street": "Louis Camustraat",
+      "returned": [
+        128340.0,
+        179752.7
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 153.4,
+      "via": [
+        "Louis Camustraat",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        179901.5
+      ],
+      "street": "Louis Camustraat",
+      "returned": [
+        128340.0,
+        179752.7
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 343.9,
+      "via": [
+        "Louis Camustraat",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        180028.0
+      ],
+      "street": "Overhammedreef",
+      "returned": [
+        128340.0,
+        180105.7
+      ],
+      "return_street": "Brusselse steenweg",
+      "length_m": 157.6,
+      "via": [
+        "Overhammedreef",
+        "Brusselse steenweg"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        180105.7
+      ],
+      "street": "Brusselse steenweg",
+      "returned": [
+        128340.0,
+        180028.0
+      ],
+      "return_street": "Overhammedreef",
+      "length_m": 157.6,
+      "via": [
+        "Brusselse steenweg",
+        "Overhammedreef"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        180106.1
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128340.0,
+        180111.8
+      ],
+      "return_street": "Brusselse steenweg",
+      "length_m": 7.9,
+      "via": [
+        "onbenoemd",
+        "Brusselse steenweg"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        180111.8
+      ],
+      "street": "Brusselse steenweg",
+      "returned": [
+        128340.0,
+        180106.1
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 7.9,
+      "via": [
+        "Brusselse steenweg",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        180210.4
+      ],
+      "street": "Affligemdreef",
+      "returned": [
+        128340.0,
+        180257.1
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 65.8,
+      "via": [
+        "Affligemdreef",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        180257.1
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128340.0,
+        180210.4
+      ],
+      "return_street": "Affligemdreef",
+      "length_m": 65.8,
+      "via": [
+        "onbenoemd",
+        "Affligemdreef"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        180454.0
+      ],
+      "street": "Beukendreef",
+      "returned": [
+        128340.0,
+        180257.1
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 580.7,
+      "via": [
+        "Beukendreef",
+        "Affligemdreef",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        180771.5
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128340.0,
+        180873.4
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 197.6,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        180873.4
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128340.0,
+        180771.5
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 197.6,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        180964.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128340.0,
+        180980.3
+      ],
+      "return_street": "Zwembadlaan",
+      "length_m": 110.5,
+      "via": [
+        "onbenoemd",
+        "Bergekouter",
+        "Zwembadlaan"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        180980.3
+      ],
+      "street": "Zwembadlaan",
+      "returned": [
+        128340.0,
+        180991.6
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 84.2,
+      "via": [
+        "Zwembadlaan",
+        "Bergekouter",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        180991.6
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128340.0,
+        180980.3
+      ],
+      "return_street": "Zwembadlaan",
+      "length_m": 84.2,
+      "via": [
+        "onbenoemd",
+        "Bergekouter",
+        "Zwembadlaan"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        181058.6
+      ],
+      "street": "Bergekouter",
+      "returned": [
+        128340.0,
+        180991.6
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 94.2,
+      "via": [
+        "Bergekouter",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        181235.5
+      ],
+      "street": "Grotstraat",
+      "returned": [
+        128340.0,
+        181271.9
+      ],
+      "return_street": "Langestraat",
+      "length_m": 43.9,
+      "via": [
+        "Grotstraat",
+        "Langestraat"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        181271.9
+      ],
+      "street": "Langestraat",
+      "returned": [
+        128340.0,
+        181283.2
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 40.5,
+      "via": [
+        "Langestraat",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        181283.2
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128340.0,
+        181271.9
+      ],
+      "return_street": "Langestraat",
+      "length_m": 40.5,
+      "via": [
+        "onbenoemd",
+        "Langestraat"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        181293.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128340.0,
+        181283.2
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 42.0,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        181431.1
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128340.0,
+        181293.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 197.9,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        181529.7
+      ],
+      "street": "Moorselbaan",
+      "returned": [
+        128340.0,
+        181735.9
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 351.5,
+      "via": [
+        "Moorselbaan",
+        "Brakelstraat",
+        "Jozef Borremanstraat",
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        181726.0
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128340.0,
+        181735.9
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 99.1,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        181735.9
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128340.0,
+        181726.0
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 99.1,
+      "via": [
+        "onbenoemd"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        181920.8
+      ],
+      "street": "onbenoemd",
+      "returned": [
+        128340.0,
+        182141.0
+      ],
+      "return_street": "Rozendreef",
+      "length_m": 635.2,
+      "via": [
+        "onbenoemd",
+        "Doornstraat",
+        "onbenoemd",
+        "Hoogveld",
+        "Rozendreef"
+      ]
+    },
+    {
+      "exit": [
+        128340.0,
+        182141.0
+      ],
+      "street": "Rozendreef",
+      "returned": [
+        128340.0,
+        181920.8
+      ],
+      "return_street": "onbenoemd",
+      "length_m": 635.2,
+      "via": [
+        "Rozendreef",
+        "Hoogveld",
+        "onbenoemd",
+        "Doornstraat",
+        "onbenoemd"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "vehicle_paths": 3284,
+  "pedestrian_paths": 2430,
+  "bicycle_paths": 271,
+  "gps_nodes": 1518,
+  "gps_edges": 1783,
+  "destinations": [
+    {
+      "name": "Grote Markt",
+      "reachable": 1110
+    },
+    {
+      "name": "Stadspark",
+      "reachable": 1110
+    },
+    {
+      "name": "Station Aalst",
+      "reachable": 1110
+    },
+    {
+      "name": "Utopia",
+      "reachable": 1110
+    }
+  ],
+  "excluded_unverified_crossing_ids": 25,
+  "modeled_signal_nodes": 80,
+  "estimated_lamps": 2418,
+  "spawn": [
+    -128.79,
+    45.08,
+    14.11
+  ],
+  "scope": "offline route generation; not engine AI or legal traffic routing"
+}

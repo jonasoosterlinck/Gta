@@ -1,0 +1,24 @@
+{
+  "crossings_modeled": 34,
+  "low_confidence_crossings": 25,
+  "vehicle_variants": 4,
+  "vehicle_paths": 3284,
+  "walking_paths": 2430,
+  "cycling_paths": 271,
+  "gps_destinations": 4,
+  "gps_next_hops": "PASS",
+  "modeled_signals": 80,
+  "estimated_lamps": 2418,
+  "original_sfx": [
+    "bird.wav",
+    "engine.wav",
+    "rain.wav",
+    "step_asphalt.wav",
+    "step_cobbles.wav",
+    "step_grass.wav",
+    "step_gravel.wav",
+    "wind.wav"
+  ],
+  "original_material_maps": 20,
+  "ue_runtime": "NOT RUN"
+}

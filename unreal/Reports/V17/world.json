@@ -1,0 +1,599 @@
+{
+  "bbox": [
+    125040,
+    179100,
+    128840,
+    182900
+  ],
+  "dimension_m": 3800,
+  "source_resolution_m": 1,
+  "mesh_step_m": 5,
+  "vertical": "TAW",
+  "height_min": 5.610000133514404,
+  "height_max": 30.690000534057617,
+  "nodata": 0,
+  "source_counts": {
+    "GBG": 23393,
+    "WBN": 1552,
+    "WTZ": 209,
+    "SBN": 13,
+    "Wegsegment": 2483,
+    "KNW": 314,
+    "WGO": 10832,
+    "WLI": 3042,
+    "WTI": 243,
+    "TRN": 19,
+    "WGA": 76,
+    "WRI": 4908,
+    "WPI": 4273,
+    "GBA": 2583
+  },
+  "counts": {
+    "WBN": 3604,
+    "paving_tile_sections": 5520,
+    "curb_tile_sections": 2973,
+    "bump_tile_sections": 263,
+    "manhole": 4634,
+    "post": 4070,
+    "fallback_roof_estimates": 1575,
+    "buildings": 23399,
+    "dsm_roof_estimates": 21824,
+    "triangles": 6380480,
+    "WTZ": 572,
+    "barrier_tile_sections": 770,
+    "shelter": 76,
+    "path_tile_sections": 1436,
+    "hydrant": 202,
+    "SBN": 115,
+    "bridge_tile_sections": 41,
+    "park_trees": 1213
+  },
+  "road_audit": {
+    "segments": 2480,
+    "nodes": 1839,
+    "components": 29,
+    "largest_component": 1763,
+    "v11_boundary_intersections": 97,
+    "possible_grade_issues": 46
+  },
+  "market_profile_matches": 26,
+  "estimated_bridge_decks": 34,
+  "dsm_nodata": 0,
+  "crossing_assessments": [
+    {
+      "max_surface_delta": 13.92,
+      "id": "Wegsegment.136147",
+      "name": "nvt",
+      "length": 7.56,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 21.11,
+      "id": "Wegsegment.159253",
+      "name": "nvt",
+      "length": 7.27,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 24.84,
+      "id": "Wegsegment.164498",
+      "name": "nvt",
+      "length": 11.78,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 22.06,
+      "id": "Wegsegment.1588732",
+      "name": "nvt",
+      "length": 6.42,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 9.42,
+      "id": "Wegsegment.154207",
+      "name": "nvt",
+      "length": 4.23,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 0.95,
+      "id": "Wegsegment.166961",
+      "name": "nvt",
+      "length": 4.49,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 16.94,
+      "id": "Wegsegment.1617245",
+      "name": "nvt",
+      "length": 3.06,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 28.67,
+      "id": "Wegsegment.165697",
+      "name": "nvt",
+      "length": 14.42,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 2.71,
+      "id": "Wegsegment.1599079",
+      "name": "Denderstraat",
+      "length": 23.6,
+      "road_coverage": 0.0,
+      "bridge_features": 1,
+      "classification": "GRB bridge + DSM profile"
+    },
+    {
+      "max_surface_delta": 8.49,
+      "id": "Wegsegment.2086368",
+      "name": "Heilig Hartlaan",
+      "length": 34.81,
+      "road_coverage": 0.0,
+      "bridge_features": 1,
+      "classification": "GRB bridge + DSM profile"
+    },
+    {
+      "max_surface_delta": 8.36,
+      "id": "Wegsegment.1376336",
+      "name": "Heilig Hartlaan",
+      "length": 32.57,
+      "road_coverage": 0.0,
+      "bridge_features": 1,
+      "classification": "GRB bridge + DSM profile"
+    },
+    {
+      "max_surface_delta": 24.54,
+      "id": "Wegsegment.134751",
+      "name": "nvt",
+      "length": 6.13,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 18.01,
+      "id": "Wegsegment.136077",
+      "name": "nvt",
+      "length": 12.46,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 8.9,
+      "id": "Wegsegment.136798",
+      "name": "nvt",
+      "length": 4.35,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 3.7,
+      "id": "Wegsegment.146440",
+      "name": "nvt",
+      "length": 15.14,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 29.8,
+      "id": "Wegsegment.154210",
+      "name": "nvt",
+      "length": 17.13,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 28.33,
+      "id": "Wegsegment.154868",
+      "name": "nvt",
+      "length": 6.41,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 4.14,
+      "id": "Wegsegment.1132968",
+      "name": "nvt",
+      "length": 8.56,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 9.14,
+      "id": "Wegsegment.1587524",
+      "name": "nvt",
+      "length": 11.98,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 13.51,
+      "id": "Wegsegment.1833674",
+      "name": "nvt",
+      "length": 16.95,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 2.32,
+      "id": "Wegsegment.136034",
+      "name": "nvt",
+      "length": 4.39,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 2.34,
+      "id": "Wegsegment.1348953",
+      "name": "Alfred Nichelsstraat",
+      "length": 13.8,
+      "road_coverage": 0.0,
+      "bridge_features": 1,
+      "classification": "GRB bridge + DSM profile"
+    },
+    {
+      "max_surface_delta": 2.12,
+      "id": "Wegsegment.1348954",
+      "name": "Brusselse steenweg",
+      "length": 6.56,
+      "road_coverage": 0.0,
+      "bridge_features": 1,
+      "classification": "GRB bridge + DSM profile"
+    },
+    {
+      "max_surface_delta": 2.35,
+      "id": "Wegsegment.1349330",
+      "name": "Alfred Nichelsstraat",
+      "length": 13.55,
+      "road_coverage": 0.0,
+      "bridge_features": 1,
+      "classification": "GRB bridge + DSM profile"
+    },
+    {
+      "max_surface_delta": 2.28,
+      "id": "Wegsegment.1349331",
+      "name": "Brusselse steenweg",
+      "length": 6.69,
+      "road_coverage": 0.0,
+      "bridge_features": 1,
+      "classification": "GRB bridge + DSM profile"
+    },
+    {
+      "max_surface_delta": 0.05,
+      "id": "Wegsegment.160630",
+      "name": "nvt",
+      "length": 24.28,
+      "road_coverage": 0.008,
+      "bridge_features": 0,
+      "classification": "modeled crossing along measured centerline with DSM profile; structure not surveyed"
+    },
+    {
+      "max_surface_delta": 0.05,
+      "id": "Wegsegment.1961680",
+      "name": "nvt",
+      "length": 14.89,
+      "road_coverage": 0.0,
+      "bridge_features": 1,
+      "classification": "GRB bridge + DSM profile"
+    },
+    {
+      "max_surface_delta": 13.02,
+      "id": "Wegsegment.136069",
+      "name": "nvt",
+      "length": 4.47,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 12.11,
+      "id": "Wegsegment.147510",
+      "name": "nvt",
+      "length": 3.09,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 3.61,
+      "id": "Wegsegment.166894",
+      "name": "nvt",
+      "length": 3.56,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 14.58,
+      "id": "Wegsegment.133734",
+      "name": "nvt",
+      "length": 7.29,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 20.37,
+      "id": "Wegsegment.138472",
+      "name": "nvt",
+      "length": 7.7,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 13.67,
+      "id": "Wegsegment.149152",
+      "name": "nvt",
+      "length": 7.95,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 16.12,
+      "id": "Wegsegment.160348",
+      "name": "nvt",
+      "length": 5.98,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    }
+  ],
+  "unverified_water_crossings": [
+    {
+      "max_surface_delta": 13.92,
+      "id": "Wegsegment.136147",
+      "name": "nvt",
+      "length": 7.56,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 21.11,
+      "id": "Wegsegment.159253",
+      "name": "nvt",
+      "length": 7.27,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 24.84,
+      "id": "Wegsegment.164498",
+      "name": "nvt",
+      "length": 11.78,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 22.06,
+      "id": "Wegsegment.1588732",
+      "name": "nvt",
+      "length": 6.42,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 9.42,
+      "id": "Wegsegment.154207",
+      "name": "nvt",
+      "length": 4.23,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 0.95,
+      "id": "Wegsegment.166961",
+      "name": "nvt",
+      "length": 4.49,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 16.94,
+      "id": "Wegsegment.1617245",
+      "name": "nvt",
+      "length": 3.06,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 28.67,
+      "id": "Wegsegment.165697",
+      "name": "nvt",
+      "length": 14.42,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 24.54,
+      "id": "Wegsegment.134751",
+      "name": "nvt",
+      "length": 6.13,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 18.01,
+      "id": "Wegsegment.136077",
+      "name": "nvt",
+      "length": 12.46,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 8.9,
+      "id": "Wegsegment.136798",
+      "name": "nvt",
+      "length": 4.35,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 3.7,
+      "id": "Wegsegment.146440",
+      "name": "nvt",
+      "length": 15.14,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 29.8,
+      "id": "Wegsegment.154210",
+      "name": "nvt",
+      "length": 17.13,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 28.33,
+      "id": "Wegsegment.154868",
+      "name": "nvt",
+      "length": 6.41,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 4.14,
+      "id": "Wegsegment.1132968",
+      "name": "nvt",
+      "length": 8.56,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 9.14,
+      "id": "Wegsegment.1587524",
+      "name": "nvt",
+      "length": 11.98,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 13.51,
+      "id": "Wegsegment.1833674",
+      "name": "nvt",
+      "length": 16.95,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 2.32,
+      "id": "Wegsegment.136034",
+      "name": "nvt",
+      "length": 4.39,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 13.02,
+      "id": "Wegsegment.136069",
+      "name": "nvt",
+      "length": 4.47,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 12.11,
+      "id": "Wegsegment.147510",
+      "name": "nvt",
+      "length": 3.09,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 3.61,
+      "id": "Wegsegment.166894",
+      "name": "nvt",
+      "length": 3.56,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 14.58,
+      "id": "Wegsegment.133734",
+      "name": "nvt",
+      "length": 7.29,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 20.37,
+      "id": "Wegsegment.138472",
+      "name": "nvt",
+      "length": 7.7,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 13.67,
+      "id": "Wegsegment.149152",
+      "name": "nvt",
+      "length": 7.95,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    },
+    {
+      "max_surface_delta": 16.12,
+      "id": "Wegsegment.160348",
+      "name": "nvt",
+      "length": 5.98,
+      "road_coverage": 0.0,
+      "bridge_features": 0,
+      "classification": "modeled bank-to-bank crossing on measured centerline; exact deck unverified"
+    }
+  ],
+  "tiles": 1444,
+  "mesh_bytes": 306412436
+}

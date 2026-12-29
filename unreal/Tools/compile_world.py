@@ -12,7 +12,7 @@ from shapely.ops import unary_union
 from shapely.strtree import STRtree
 from fetch_geo import BBOX
 TILE=100; STEP=5; SIDE=38; E0,N0=126940,181000
-MATS=['grass','asphalt','paving','water','rail','brick','cream','roof','glass','trim','tree','trunk','gravel','cobbles']
+MATS=['grass','asphalt','paving','water','rail','brick','cream','roof','glass','trim','tree','trunk','gravel','cobbles','barrier','lamp_red','lamp_white','rubber','metal']
 AREA=box(*BBOX)
 def parts(g,kind):
     if g.geom_type==kind and not g.is_empty:yield g
@@ -76,11 +76,12 @@ class Mesh:
             for mat,(v,idx) in sorted(self.sections.items()):
                 f.write(struct.pack('<III',mat,len(v),len(idx)));f.write(np.asarray(v,dtype='<f4').tobytes());f.write(np.asarray(idx,dtype='<u4').tobytes())
         return sum(len(x[1])//3 for x in self.sections.values())
-def building(m,p,f,z,profile=None):
+def building(m,p,f,z,profile=None,roof_measure=None):
     rng=random.Random(f['id']);p=p.simplify(.12,preserve_topology=True)
     if p.geom_type!='Polygon' or p.area<4:return
     verts=list(p.exterior.coords);base=min(z(x,y) for x,y in verts)-.25;top=max(z(x,y) for x,y in verts)+(3.1 if f['properties'].get('TYPE')==2 else (6.4 if p.area<105 else 9.2))
     if profile:top=max(z(x,y) for x,y in verts)+float(profile.get('floors',3))*3.05
+    if roof_measure:top=max(z(x,y) for x,y in verts)+roof_measure[0]
     wall='cream' if profile and profile.get('style') not in ('brick','brick_gable') or rng.random()<.30 else 'brick'
     # A pitched roof on small main structures, fitted to the measured footprint.
     rectangle=p.minimum_rotated_rectangle;rc=list(rectangle.exterior.coords)[:4]
@@ -88,6 +89,7 @@ def building(m,p,f,z,profile=None):
     norm=math.hypot(dx,dy);nx,ny=-dy/max(norm,.01),dx/max(norm,.01)
     low,high=min(x*nx+y*ny for x,y in verts),max(x*nx+y*ny for x,y in verts)
     mid=(low+high)/2;rise=min(3.,(high-low)*.27) if f['properties'].get('TYPE')==1 and p.area<240 else 0
+    if roof_measure:rise=max(0,min(8.,roof_measure[1]-roof_measure[0]))
     def roofz(x,y):return top+rise*max(0,1-abs(x*nx+y*ny-mid)/max(.1,(high-low)/2))
     if rise:
         from shapely.ops import split
@@ -149,9 +151,13 @@ def road_audit(roads,z):
     return rows,dict(segments=len(rows),nodes=len(graph),components=len(sizes),largest_component=max(sizes,default=0),v11_boundary_intersections=len(crossing),possible_grade_issues=sum(r['max_grade']>.20 for r in rows))
 def compile(raw,out,parkpath):
     out.mkdir(parents=True,exist_ok=True); t=Terrain(raw/'dtm.tif');z=t.z
-    layers={n:list(read_layer(raw,n)) for n in ('GBG','WBN','WTZ','SBN','Wegsegment')}
+    layers={n:list(read_layer(raw,n)) for n in ('GBG','WBN','WTZ','SBN','Wegsegment','KNW','WGO','WLI','WTI','TRN','WGA','WRI','WPI','GBA')}
     trees={n:STRtree([g for f,g in v]) for n,v in layers.items()}
-    water=unary_union([g for _,g in layers['WTZ']]);cross=[];roadrows,audit=road_audit(layers['Wegsegment'],z)
+    water=unary_union([g for _,g in layers['WTZ']]);cross=[]
+    from geo_details import SurfaceRaster,Details
+    dsm=SurfaceRaster(raw/'dsm.tif',raw/'dtm.tif',BBOX)
+    detail=Details(layers,water,z,dsm,parts);print('DETAILS',len(detail.details),'CROSSINGS',len(detail.crossings),'BRIDGES',len(detail.bridges),flush=True)
+    roadrows,audit=road_audit(layers['Wegsegment'],detail.road_height)
     for f,g in layers['Wegsegment']:
         if g.intersection(water).length>3:cross.append(dict(id=f['id'],name=f['properties'].get('LSTRNM'),length_m=round(g.intersection(water).length,2)))
     park=json.loads(parkpath.read_text()); px=lambda p:(park['bbox'][0]+p[0]*.5,park['bbox'][3]-p[1]*.5)
@@ -176,25 +182,6 @@ def compile(raw,out,parkpath):
     for f,g in layers['WBN']:
         k=int(trees['Wegsegment'].nearest(g.representative_point()));prop=layers['Wegsegment'][k][0]['properties']
         roadmat[f['id']]='gravel' if prop.get('VERH')==2 else 'asphalt'
-    # Sample actual water-crossing centerlines. Estimated bridge decks only for clear bank-to-bank geometry.
-    bridges=[];resolved=set()
-    for f,g in layers['Wegsegment']:
-        prop=f['properties']
-        if prop.get('STATUS')!=4 or 'aardeweg' in prop.get('LBLMORF',''):continue
-        for line in parts(g,'LineString'):
-            if water.covers(Point(line.coords[0])) or water.covers(Point(line.coords[-1])):continue
-            for span in parts(line.intersection(water),'LineString'):
-                if not 4<span.length<100:continue
-                a,b=sorted([line.project(Point(span.coords[0])),line.project(Point(span.coords[-1]))])
-                if a<3 or line.length-b<3:continue
-                p,q=line.interpolate(a-3),line.interpolate(b+3);z1,z2=z(p.x,p.y)+.08,z(q.x,q.y)+.08
-                if abs(z1-z2)/max(p.distance(q),1)>.15:continue
-                mid=span.interpolate(.5,normalized=True)
-                if min(z1,z2)<z(mid.x,mid.y)+.55:continue
-                axis=LineString([p,q]);width=1.6 if 'wandel' in prop.get('LBLMORF','') else 3.2
-                deck=axis.buffer(width,cap_style=2)
-                bridges.append((deck,axis,z1,z2));resolved.add(f['id'])
-    bridge_tree=STRtree([x[0] for x in bridges])
     for i in range(SIDE):
         for j in range(SIDE):
             m=Mesh(i,j);x,y,X,Y=bounds(i,j);b=box(x,y,X,Y)
@@ -219,10 +206,7 @@ def compile(raw,out,parkpath):
                         m.surface(roadmat[f['id']],h.difference(market),lambda a,b:z(a,b)+height,True)
                     else:m.surface(mat,h,lambda a,b:z(a,b)+height,True)
                     counts[layer]+=1
-            for k in bridge_tree.query(b,predicate='intersects'):
-                deck,axis,z1,z2=bridges[k]
-                m.surface('asphalt',deck.intersection(b),lambda x,y:z1+(z2-z1)*axis.project(Point(x,y),normalized=True),True)
-                counts['bridge_tile_sections']+=1
+            detail.render(m,b,counts)
             pp=parkpaths.intersection(b).difference(water)
             m.surface('gravel',pp,lambda a,b:z(a,b)+.09,True)
             for x1,y1,r in treesby[i,j]:tree(m,x1,y1,z(x1,y1),r,0);counts['park_trees']+=1
@@ -231,10 +215,11 @@ def compile(raw,out,parkpath):
                 for p in parts(g,'Polygon'):
                     c=p.representative_point()
                     if tile(c.x,c.y)!=(i,j):continue
-                    building(m,p,f,z,matched.get(f['id']));counts['buildings']+=1
+                    measure=dsm.roof(p);counts['dsm_roof_estimates' if measure else 'fallback_roof_estimates']+=1
+                    building(m,p,f,z,matched.get(f['id']),measure);counts['buildings']+=1
             p=out/f'{i:02}_{j:02}.adw';counts['triangles']+=m.save(p);files[p.name]=p.stat().st_size
         print('tile column',i,flush=True)
-    report=dict(bbox=BBOX,dimension_m=3800,source_resolution_m=1,mesh_step_m=STEP,vertical='TAW',height_min=t.min,height_max=t.max,nodata=0,source_counts={k:len(v) for k,v in layers.items()},counts=dict(counts),road_audit=audit,market_profile_matches=len(matched),estimated_bridge_decks=len(bridges),unverified_water_crossings=[r for r in cross if r['id'] not in resolved],tiles=len(files),mesh_bytes=sum(files.values()))
+    report=dict(bbox=BBOX,dimension_m=3800,source_resolution_m=1,mesh_step_m=STEP,vertical='TAW',height_min=t.min,height_max=t.max,nodata=0,source_counts={k:len(v) for k,v in layers.items()},counts=dict(counts),road_audit=audit,market_profile_matches=len(matched),estimated_bridge_decks=len(detail.bridges),dsm_nodata=dsm.invalid,crossing_assessments=detail.crossings,unverified_water_crossings=[r for r in detail.crossings if 'unverified' in r['classification']],tiles=len(files),mesh_bytes=sum(files.values()))
     (out/'report.json').write_text(json.dumps(report,indent=2,ensure_ascii=False))
     (out/'routes.json').write_text(json.dumps(roadrows,separators=(',',':'),ensure_ascii=False))
     print(json.dumps(report,ensure_ascii=False))

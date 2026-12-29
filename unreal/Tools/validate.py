@@ -4,7 +4,7 @@ import numpy as np
 from compile_world import BBOX,TILE,SIDE,MATS,Terrain,bounds
 def inspect(p):
     data=p.read_bytes()
-    magic,n=struct.unpack_from('<4sI',data);assert magic==b'ADW1' and 0<n<=14,p
+    magic,n=struct.unpack_from('<4sI',data);assert magic==b'ADW1' and 0<n<=len(MATS),p
     pos=8;result={};total=0
     for _ in range(n):
         mat,v,i=struct.unpack_from('<III',data,pos);pos+=12
@@ -69,8 +69,8 @@ def main():
                 assert edges[i,j][2]==edges[i,j-1][3],(i,j,'north/south')
                 comparisons+=1
     report=json.loads((a.world/'report.json').read_text());assert count==report['tiles'] and tri==report['counts']['triangles']
-    inspect(a.world/'car.adw')
+    for name in ('car','sedan','suv','van'):inspect(a.world/(name+'.adw'))
     routes=json.loads((a.world/'routes.json').read_text());g=graph_probe(routes)
-    result=dict(tiles=count,triangles=tri,terrain_sample_error_m=float(worst),mesh_index_and_finite_checks='PASS',seams='PASS',seam_pairs=comparisons,car_mesh='PASS',route_topology=g,unreal_compilation='NOT RUN',physics_playtests='NOT RUN')
+    result=dict(tiles=count,triangles=tri,terrain_sample_error_m=float(worst),mesh_index_and_finite_checks='PASS',seams='PASS',seam_pairs=comparisons,car_mesh='PASS (4 external variants)',route_topology=g,unreal_compilation='NOT RUN',physics_playtests='NOT RUN')
     (a.world/'validation.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))
 if __name__=='__main__':main()

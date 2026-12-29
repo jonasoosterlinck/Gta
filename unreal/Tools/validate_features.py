@@ -1,0 +1,35 @@
+"""Asset and simulation-data checks. Does not claim UE gameplay or vehicle tests."""
+import json,pathlib,hashlib,math,wave
+from PIL import Image
+import numpy as np
+W=pathlib.Path('unreal/Content/WorldData');D=pathlib.Path('unreal/Data')
+r=json.loads((W/'report.json').read_text());s=json.loads((W/'simulation.json').read_text())
+assert r['source_counts']['WLI']>2000 and r['counts']['curb_tile_sections']>0
+assert r['source_counts']['WTI']>200 and r['counts']['bump_tile_sections']>0
+assert r['counts']['manhole']>4000 and r['counts']['dsm_roof_estimates']>20000
+assert r['estimated_bridge_decks']==len(r['crossing_assessments'])
+assert all('classification' in x for x in r['crossing_assessments'])
+assert len({hashlib.sha256((W/(n+'.adw')).read_bytes()).digest() for n in ('car','sedan','suv','van')})==4
+for k in ('vehicles','pedestrians','bicycles'):
+    assert s[k],k
+    for route in s[k]:
+        assert len(route)>1 and all(len(p)==3 and all(math.isfinite(x) for x in p) for p in route)
+        assert all(abs(p[0])<=1905 and abs(p[1])<=1905 for p in route)
+for dest in s['destinations']:
+    assert len(dest['next'])==len(s['nodes'])
+    for start,e in enumerate(dest['next']):
+        if e<0:continue
+        seen=set();u=start
+        while u!=dest['node']:
+            assert u not in seen;seen.add(u);i=dest['next'][u];assert 0<=i<len(s['edges'])
+            edge=s['edges'][i];assert u in (edge['a'],edge['b']);u=edge['b'] if edge['a']==u else edge['a']
+sounds=[]
+for p in sorted((D/'Audio').glob('*.wav')):
+    with wave.open(str(p)) as f:assert f.getframerate()==24000 and f.getsampwidth()==2 and f.getnframes()>0
+    sounds.append(p.name)
+textures=[]
+for p in sorted((D/'Surfaces').glob('*.png')):
+    im=Image.open(p);im.verify();textures.append(p.name)
+assert len(sounds)>=8 and len(textures)>=20
+result=dict(crossings_modeled=r['estimated_bridge_decks'],low_confidence_crossings=len(r['unverified_water_crossings']),vehicle_variants=4,vehicle_paths=len(s['vehicles']),walking_paths=len(s['pedestrians']),cycling_paths=len(s['bicycles']),gps_destinations=len(s['destinations']),gps_next_hops='PASS',modeled_signals=len(s['signals']),estimated_lamps=len(s['lamps']),original_sfx=sounds,original_material_maps=len(textures),ue_runtime='NOT RUN')
+(W/'feature-validation.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))
