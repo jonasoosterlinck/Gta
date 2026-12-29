@@ -91,3 +91,29 @@ Zie `docs/ARCHITECTUUR.md` voor uitbreidingspunten.
 De eerder goedgekeurde kaart is de speelwereld: 711.554 m² met een onregelmatige grens, op een 1 km² achtergrond. 2.554 footprint-onderdelen uit de geografische bron, 124 tegels, 313 straatsegmenten, LiDAR-terrein en boomlocaties. De overige architectonische gevels en inrichting zijn benaderingen, geen fotogrammetrische scans. De 42 voetgangers volgen routes op de geografische kaart. De 18-botten personages met kleding en drie in-place animaties zijn gebaseerd op het CC0 MakeHuman mesh en gewichten. Stadspark valt buiten het speelgebied.
 
 Build: `python tools/make_materials.py && python tools/build_world.py && python tools/build_people.py` (numpy en Pillow), vervolgens Godot import, smoke-test en Android-export. De `*.part*` bestanden zijn de gecomprimeerde brondata; de build voegt ze automatisch samen. V3 gebruikt een eigen savebestand vanwege de gewijzigde coördinaten.
+
+## V7 — City Life (V4–V7 integration)
+The geographic V3 map and boundary are unchanged. This is a more playable free-roam
+vertical slice, not a finished production-scale open-world game.
+- V4: tiled HD original window/shop interior-reflection atlases, emissive window masks,
+  separate plaster PBR textures, continuous clock, three weather modes, rain and locally
+  pooled street/vehicle lights; eight skeletal action clips.
+- V5: traffic signals/crossing interactions, traffic following and spacing/yielding,
+  more pedestrians, seated café visitors, phone/talk/idle stops, taxis, buses, bikes and
+  municipal patrol models. Signals and shop signs are invented game scenery, not surveyed.
+- V6: braking, reverse, inertia and wet grip, fuel and condition indicators, simulated
+  gears/RPM, horn, handbrake, indicators, lights, first-person camera and bicycle riding.
+  Vehicles remain kinematic approximations, not a full suspension/tire simulation.
+- V7: six accessible instanced interior rooms attached to verified real facade
+  positions: café, store, wardrobe, repair garage, apartment, station waiting room.
+  They contain furnishings, collision, interactive service points and exits. Interiors
+  and fictional shop names are artistic approximations; no actual private interiors.
+- Saved locally: time, weather, clothing, energy, visited buildings, vehicle status,
+  current exterior location. Previous V3 save locations are not migrated.
+- Touch: ACTIE to enter vehicles/rooms or use counters. RUN and jump; CAM cycles
+  three perspectives; vehicle HUD includes lights, horn and handbrake. Pause provides
+  weather, day/night, graphics, reset and map. Map markers show accessible rooms.
+- Build: `python tools/make_materials.py && python tools/make_facade_textures.py && python tools/build_world.py && python tools/build_people.py`.
+- Headless smoke tests verify the core systems. Actual S25 Ultra FPS and thermal
+  behavior require physical device testing. Future V8+ economy/missions/story/park are
+  intentionally not included.

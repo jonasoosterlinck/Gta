@@ -16,10 +16,10 @@ with zipfile.ZipFile(io.BytesIO(raw)) as z:
 # Approved render palette, original procedural PBR maps. Color factors use linear sRGB conversion.
 M={
  'limestone':('c8c0ab','limestone',.82,0),'brick_red':('ac735c','brick',.82,0),'brick_brown':('917365','brick',.82,0),'brick_buff':('c1a28b','brick',.82,0),
- 'plaster_cream':('e3dac6','limestone',.83,0),'plaster_white':('e6e1d8','limestone',.83,0),'plaster_sand':('c1b09c','limestone',.82,0),
+ 'plaster_cream':('e3dac6','plaster',.83,0),'plaster_white':('e6e1d8','plaster',.83,0),'plaster_sand':('c1b09c','plaster',.82,0),
  'roof_red':('a56551','slate',.77,0),'roof_slate':('5b6065','slate',.77,0),'roof_brown':('80665f','slate',.77,0),'roof_gray':('7f8386','slate',.78,0),
  'cobble':('c0b9a9','cobble',.80,0),'asphalt':('a29f98','asphalt',.86,0),'rail':('8f8580','ground',.89,0),
- 'trim':('c6baaa','limestone',.80,0),'window_dark':('35434b',None,.22,.16),'window_frame':('918c7e',None,.38,.07),'shop_glass':('52616a',None,.18,.12),'door':('755542','wood',.66,0),
+ 'trim':('c6baaa','limestone',.80,0),'window_dark':('dadfe2',None,.25,.13),'window_frame':('918c7e',None,.38,.07),'shop_glass':('e3e3da',None,.24,.13),'door':('755542','wood',.66,0),
  'water':('567d88',None,.21,.15),'terrain':('ffffff','TERRAIN',.94,0),'gold':('c0a463',None,.40,.65),'bronze':('52785c',None,.40,.65)}
 DETAIL={'trim','window_dark','window_frame','shop_glass','door','gold'}
 COL={'terrain','asphalt','cobble','rail','water','limestone','brick_red','brick_brown','brick_buff','plaster_cream','plaster_white','plaster_sand','roof_slate','roof_red','roof_brown','roof_gray'}
@@ -42,6 +42,11 @@ class GLB:
  def material(self,name):
   if name in self.mat:return self.mat[name]
   h,tex,r,m=M[name];p={'baseColorFactor':linear(h),'roughnessFactor':r,'metallicFactor':m};ma={'name':name,'pbrMetallicRoughness':p,'doubleSided':True}
+  if name in ('window_dark','shop_glass'):
+   kind='window' if name=='window_dark' else 'shop'
+   p['baseColorTexture']={'index':self.texture('../materials/'+kind+'_atlas.jpg')}
+   ma['emissiveTexture']={'index':self.texture('../materials/'+kind+'_emissive.jpg')}
+   ma['emissiveFactor']=[.44,.36,.25]
   if tex:
    p['baseColorTexture']={'index':self.texture('terrain_color.jpg' if tex=='TERRAIN' else '../materials/'+tex+'.jpg')}
    if tex!='TERRAIN':
@@ -74,6 +79,22 @@ for (x,y),gr in sorted(groups.items()):
   a=v[f];cross=np.cross(a[:,1]-a[:,0],a[:,2]-a[:,0]);keep=np.linalg.norm(cross,axis=1)>1e-8;f=f[keep];cross=cross[keep]
   if not len(f):continue
   used,inv=np.unique(f.ravel(),return_inverse=True);f=inv.reshape(-1,3).astype(np.int32);v=v[used];uv=uv[used]
+  if name in ('window_dark','shop_glass'):
+   # UV islands correspond to individual panes; group connected indices to assign consistent atlas tile.
+   parent=np.arange(len(v),dtype=np.int32)
+   def find(a):
+    while parent[a]!=a:
+     parent[a]=parent[parent[a]];a=parent[a]
+    return a
+   for tri in f:
+    a=find(tri[0])
+    for b in tri[1:]:
+     b=find(b)
+     if a!=b:parent[b]=a
+   root=np.array([find(i) for i in range(len(v))])
+   tile=(root*37+x*13+y*7+(root//4)*5)%16
+   uv=np.clip(uv,0,1)*.243+.0035
+   uv[:,0]+=tile%4*.25;uv[:,1]+=tile//4*.25
   normals=np.zeros_like(v)
   for s in range(3):np.add.at(normals,f[:,s],cross)
   norm=np.linalg.norm(normals,axis=1);normals/=np.maximum(norm[:,None],1e-9);normals[norm<1e-8]=[0,1,0]

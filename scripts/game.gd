@@ -7,7 +7,10 @@ const City = preload("res://scripts/city.gd")
 const Person = preload("res://scripts/person.gd")
 const Car = preload("res://scripts/car.gd")
 const Hud = preload("res://scripts/hud.gd")
-const SAVE_PATH = "user://aalst_progress_v3.json"
+const Atmosphere=preload("res://scripts/atmosphere.gd")
+const Traffic=preload("res://scripts/traffic.gd")
+const Interiors=preload("res://scripts/interiors.gd")
+const SAVE_PATH = "user://aalst_progress_v7.json"
 const START_YAW = 1.30
 var city
 var player
@@ -32,6 +35,11 @@ var auto_save := 0.0
 var last_area := ""
 var street_update := 0.0
 var smoke_test := false
+var atmosphere
+var traffic
+var interiors
+var last_vehicle
+var ready_to_play:=false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -48,8 +56,15 @@ func _ready() -> void:
 	player.setup(true,Color("#384656"),Color("#39404b"),Color("#c9916d"))
 	player.position=city.spawn
 	player.model.rotation.y=START_YAW
+	atmosphere=Atmosphere.new()
+	add_child(atmosphere)
+	atmosphere.setup(self)
 	create_vehicles()
 	create_pedestrians()
+	traffic=Traffic.new()
+	add_child(traffic)
+	interiors=Interiors.new()
+	add_child(interiors)
 	camera=Camera3D.new()
 	camera.name="FollowCamera"
 	camera.fov=63
@@ -63,11 +78,17 @@ func _ready() -> void:
 	hud=Hud.new()
 	hud.game=self
 	canvas.add_child(hud)
+	# Defer physics-dependent facade and junction placement until collision world is ready.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	traffic.setup(self)
+	interiors.setup(self)
 	if not smoke_test: load_progress()
 	apply_graphics()
 	update_camera(1)
-	if smoke_test: call_deferred("run_smoke_test")
-	else: hud.notify("Welkom in Aalst — verken de stad")
+	ready_to_play=true
+	if smoke_test:call_deferred("run_smoke_test")
+	else:hud.notify("Welkom in Aalst • ontdek de zes ingangen")
 
 func create_lighting() -> void:
 	var world := WorldEnvironment.new()
@@ -116,40 +137,57 @@ func create_vehicles() -> void:
 		car.name="ParkedCar_%02d"%i
 		car.process_mode=Node.PROCESS_MODE_PAUSABLE
 		add_child(car)
-		car.setup(colors[i%colors.size()],false,i%3)
+		car.setup(colors[i%colors.size()],false,5 if i%11==8 else (3 if i%7==5 else i%3))
 		car.position=entry.p
 		car.rotation.y=entry.yaw
 		cars.append(car)
 	for j in city.traffic_routes.size():
 		var route: Array = city.traffic_routes[j]
-		for k in range(1):
+		for k in range(2 if j in [2,3,7,9] else 1):
 			var car = Car.new()
 			car.name="Traffic_%d_%d"%[j,k]
 			car.process_mode=Node.PROCESS_MODE_PAUSABLE
 			add_child(car)
-			car.setup(colors[(j+k+3)%colors.size()],true,(j+k)%3)
+			var profile:int=4 if j in [2,7] and k==0 else (5 if k==1 and j in [3,9] else (6 if j==5 else (3 if j in [1,6] else j%3)))
+			car.setup(colors[(j+k+3)%colors.size()],true,profile)
 			car.route=route.duplicate()
-			car.route_index=(k*2+1)%route.size()
-			car.position=route[0]
+			var begin:=floori(route.size()*.42*k)
+			car.route_index=(begin+1)%route.size()
+			car.position=route[begin]
 			var d: Vector3 = route[car.route_index]-car.position
 			car.rotation.y=atan2(-d.x,-d.z)
-			car.cruise=5.5+float(j%4)*0.7
+			car.cruise=(4.5 if profile==5 else 6.0)+float(j%4)*0.45
 			cars.append(car)
 
 func create_pedestrians() -> void:
 	var shirts := [Color("#923d3c"),Color("#5e7d6a"),Color("#c4a36a"),Color("#696b79"),Color("#a6aeb2"),Color("#56647f")]
 	for j in city.pedestrian_routes.size():
 		var route: Array = city.pedestrian_routes[j]
-		for k in range(1):
+		for k in range(2 if j<7 or j%5==0 else 1):
 			var npc = Person.new()
 			npc.name="Pedestrian_%d_%d"%[j,k]
 			npc.process_mode=Node.PROCESS_MODE_PAUSABLE
 			add_child(npc)
 			npc.setup(false,shirts[(j+k)%shirts.size()],Color("#45484a"),[Color("#c9916d"),Color("#e0b59b"),Color("#8b583e"),Color("#ae8061"),Color("#d6aa8a")][j%5])
 			npc.route=route.duplicate()
-			npc.route_index=(k+1)%route.size()
-			npc.position=route[k%route.size()].lerp(route[npc.route_index],0.25+0.12*k)
+			var begin:=mini(route.size()-2,floori(k*route.size()*.38))
+			npc.route_index=(begin+1)%route.size()
+			npc.position=route[begin].lerp(route[npc.route_index],0.24+0.55*k)
 			npc.walking_speed=1.20+float(j%6)*0.095
+			pedestrians.append(npc)
+	for j in city.terrace_positions.size():
+		var p:Vector3=city.terrace_positions[j]
+		for k in range(2):
+			var npc=Person.new()
+			npc.name="Terrace_%d_%d"%[j,k]
+			npc.process_mode=Node.PROCESS_MODE_PAUSABLE
+			add_child(npc)
+			npc.setup(false,shirts[(j+k)%shirts.size()],Color("#45484a"),Color("#bd9277"))
+			npc.position=p+Vector3((-.84 if k==0 else .84),.02,0)
+			npc.model.rotation.y=-PI/2 if k==0 else PI/2
+			npc.seated=true
+			npc.collision_layer=0
+			npc.collision_mask=0
 			pedestrians.append(npc)
 
 func focus_position() -> Vector3:
@@ -172,30 +210,10 @@ func apply_graphics() -> void:
 	get_viewport().scaling_3d_scale=[0.60,0.80,1.0][quality]
 	Engine.max_fps=60 if quality>0 else 30
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if quality==0 else Viewport.MSAA_2X if quality==1 else Viewport.MSAA_4X
-	# Evening is intentionally still bright enough to explore without per-lamp costly lights.
-	if evening:
-		sun.rotation_degrees=Vector3(-15,-60,0)
-		sun.light_color=Color("#ffc291")
-		sun.light_energy=0.66
-		environment.ambient_light_color=Color("#8292ba")
-		environment.ambient_light_energy=0.82
-		environment.fog_light_color=Color("#8c879c")
-		sky_material.sky_top_color=Color("#48536f")
-		sky_material.sky_horizon_color=Color("#d19d81")
-		sky_material.sky_cover_modulate=Color(0.9,0.55,0.37,0.40)
-	else:
-		sun.rotation_degrees=Vector3(-36,-47,0)
-		sun.light_color=Color("#fff0d4")
-		sun.light_energy=1.42
-		environment.ambient_light_color=Color("#b7c8cf")
-		environment.ambient_light_energy=0.66
-		environment.fog_light_color=Color("#b8c5c6")
-		sky_material.sky_top_color=Color("#5d87bf")
-		sky_material.sky_horizon_color=Color("#d9e3eb")
-		sky_material.sky_cover_modulate=Color(1,1,1,0.65)
+	if is_instance_valid(atmosphere):atmosphere.apply()
 
 func _process(delta: float) -> void:
-	if not is_instance_valid(hud): return
+	if not is_instance_valid(hud) or not ready_to_play:return
 	if paused or map_open: return
 	var look: Vector2 = hud.consume_look()
 	if look.length()>0.0:
@@ -210,11 +228,13 @@ func _process(delta: float) -> void:
 		yaw=lerp_angle(yaw,current_car.rotation.y,minf(delta*3.1,1.0))
 	update_camera(delta)
 	var near_car = nearest_car()
-	hud.hint="Tik AUTO om in te stappen" if near_car!=null and current_car==null else ""
+	var place_hint:String=interiors.hint(player.position) if current_car==null else ""
+	hud.hint=place_hint if place_hint!="" else ("Tik ACTIE om in te stappen" if near_car!=null and current_car==null else "")
+	if interiors.transition>0:interiors.transition=maxf(0,interiors.transition-delta)
 	street_update-=delta
 	if street_update<=0:
 		street_update=0.45
-		var area:String=city.street_name(focus_position())
+		var area:String=interiors.locations[interiors.active_index].name if interiors.active_index>=0 else city.street_name(focus_position())
 		if area!=last_area:
 			last_area=area
 			district_changed.emit(area)
@@ -225,7 +245,7 @@ func _process(delta: float) -> void:
 		save_progress()
 
 func _physics_process(_delta: float) -> void:
-	if not is_instance_valid(hud) or paused or map_open: return
+	if not is_instance_valid(hud) or not ready_to_play or paused or map_open:return
 	var v: Vector2 = hud.movement
 	var keyboard := Vector2(
 		float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),
@@ -235,6 +255,7 @@ func _physics_process(_delta: float) -> void:
 		current_car.steer=v.x
 		current_car.throttle=1.0 if hud.button_held("accelerate") or Input.is_physical_key_pressed(KEY_W) else maxf(0,-v.y)*0.75
 		current_car.brake=1.0 if hud.button_held("brake") or Input.is_physical_key_pressed(KEY_S) else maxf(0,v.y)*0.75
+		current_car.handbrake=hud.button_held("handbrake") or Input.is_physical_key_pressed(KEY_SPACE)
 	else:
 		player.move_input=v
 		player.camera_yaw=yaw
@@ -242,8 +263,18 @@ func _physics_process(_delta: float) -> void:
 
 func update_camera(delta: float) -> void:
 	var in_car := current_car!=null
-	var distance := (7.4 if in_car else 3.9) if camera_mode==0 else (11.7 if in_car else 7.7)
-	var height := (1.2 if in_car else 1.28)
+	var distance := (6.7 if in_car else 3.9) if camera_mode==0 else (10.4 if in_car else 6.5)
+	if interiors!=null and interiors.active_index>=0:distance=minf(distance,2.4)
+	var height := (1.2 if in_car else 1.35)
+	if camera_mode==2:
+		var forward:=-Vector3(sin(yaw),0,cos(yaw))
+		var pos:=focus_position()+Vector3.UP*(1.55 if in_car else 1.63)
+		if in_car:pos+=forward*.25
+		camera.position=pos
+		camera.look_at(pos+forward*8-Vector3.UP*pitch*3,Vector3.UP)
+		if not in_car:player.model.visible=false
+		return
+	if not in_car:player.model.visible=player.active
 	var focus := focus_position()+Vector3.UP*height
 	var arm := Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*distance
 	var intended := focus+arm
@@ -259,13 +290,15 @@ func update_camera(delta: float) -> void:
 	camera.look_at(focus+Vector3.UP*0.48,Vector3.UP)
 
 func nearest_car():
-	if current_car!=null or not is_instance_valid(player): return null
+	if current_car!=null or not is_instance_valid(player) or (is_instance_valid(interiors) and interiors.active_index>=0): return null
 	var found = null
 	var dist := 4.2
 	for car in cars:
 		if not car.available or absf(car.speed)>0.5: continue
 		var d: float = car.position.distance_to(player.position)
 		if d<dist:
+			var ray:=PhysicsRayQueryParameters3D.create(player.position+Vector3.UP*.9,car.position+Vector3.UP*.8,1)
+			if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():continue
 			dist=d
 			found=car
 	return found
@@ -273,6 +306,7 @@ func nearest_car():
 func enter_vehicle(car) -> void:
 	if car==null or current_car!=null or not car.available: return
 	current_car=car
+	last_vehicle=car
 	player.set_active(false)
 	car.set_control(true)
 	yaw=car.rotation.y
@@ -287,6 +321,7 @@ func exit_vehicle() -> bool:
 		hud.notify("Stop eerst om uit te stappen")
 		return false
 	var car = current_car
+	last_vehicle=car
 	var found := false
 	var candidate := Vector3.ZERO
 	var shape := CapsuleShape3D.new()
@@ -331,18 +366,31 @@ func action(key: String) -> void:
 		"interact":
 			if paused or map_open: return
 			if current_car!=null: exit_vehicle()
+			elif interiors.use(player.position):pass
 			else:
 				var car=nearest_car()
 				if car!=null: enter_vehicle(car)
-				else: hud.notify("Loop dichter naar een geparkeerde auto")
+				else: hud.notify("Benader een voertuig of gemarkeerde ingang")
 		"jump":
 			if current_car==null and not paused and not map_open: player.jump_requested=true
 		"camera":
-			camera_mode=(camera_mode+1)%2
+			camera_mode=(camera_mode+1)%3
+			camera_ready=false
 		"day":
-			evening=not evening
-			apply_graphics()
+			atmosphere.clock=13.0 if atmosphere.is_dark() else 22.0
+			atmosphere.apply()
 			save_progress()
+		"weather":
+			atmosphere.cycle_weather()
+			hud.notify("Weer: "+str(atmosphere.weather_names[atmosphere.weather]))
+		"horn":
+			if current_car!=null:current_car.horn()
+		"lights":
+			if current_car!=null:
+				current_car.lights_manual=0 if current_car.lights_on else 1
+				current_car.set_lights(bool(current_car.lights_manual))
+		"indicator":
+			if current_car!=null:current_car.indicator=([-1,0,1].find(current_car.indicator)+1)%3-1
 		"quality":
 			quality=(quality+1)%3
 			apply_graphics()
@@ -362,6 +410,7 @@ func refresh_pause() -> void:
 	if not smoke_test: save_progress()
 
 func reset_spawn() -> void:
+	if is_instance_valid(interiors) and interiors.active_index>=0:interiors.leave()
 	if current_car!=null:
 		current_car.set_control(false)
 		current_car.speed=0
@@ -383,11 +432,14 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			KEY_M: action("map")
 			KEY_ESCAPE: action("pause")
 			KEY_R: action("reset")
+			KEY_H: action("horn")
+			KEY_L: action("lights")
+			KEY_T: action("weather")
 
 func save_progress() -> void:
-	if not is_instance_valid(player) or smoke_test: return
-	var p := focus_position()
-	var data := {"version":3,"position":[p.x,p.y,p.z],"yaw":yaw,"heading":focus_heading(),"evening":evening,"quality":quality,"vehicle":cars.find(current_car) if current_car!=null else -1}
+	if not is_instance_valid(player) or smoke_test or not ready_to_play:return
+	var p:Vector3=interiors.map_position() if is_instance_valid(interiors) else focus_position()
+	var data := {"version":7,"position":[p.x,p.y,p.z],"yaw":yaw,"heading":focus_heading(),"evening":evening,"quality":quality,"vehicle":cars.find(current_car) if current_car!=null else -1,"clock":atmosphere.clock,"weather":atmosphere.weather,"visited":interiors.visited,"outfit":interiors.outfit,"actions_done":interiors.actions_done,"stamina":player.stamina,"vehicle_stats":vehicle_stats()}
 	var f := FileAccess.open(SAVE_PATH+".tmp",FileAccess.WRITE)
 	if f==null: return
 	f.store_string(JSON.stringify(data))
@@ -397,13 +449,24 @@ func save_progress() -> void:
 func load_progress() -> void:
 	if not FileAccess.file_exists(SAVE_PATH): return
 	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	if not data is Dictionary or data.get("version",0)!=3: return
+	if not data is Dictionary or data.get("version",0)!=7: return
 	var pos = data.get("position",[])
 	if not pos is Array or pos.size()!=3: return
 	var p := Vector3(float(pos[0]),float(pos[1]),float(pos[2]))
 	if not p.is_finite() or not city.contains(p) or p.y < -2 or p.y>50: return
 	quality=clampi(int(data.get("quality",2)),0,2)
-	evening=bool(data.get("evening",false))
+	atmosphere.clock=fposmod(float(data.get("clock",13.5)),24.0)
+	atmosphere.weather=clampi(int(data.get("weather",0)),0,2)
+	player.stamina=clampf(float(data.get("stamina",100)),0,100)
+	interiors.outfit=clampi(int(data.get("outfit",0)),0,4)
+	player.change_outfit(interiors.outfit)
+	for k in data.get("visited",[]):interiors.visited.append(str(k))
+	interiors.actions_done=int(data.get("actions_done",0))
+	var stats:Array=data.get("vehicle_stats",[])
+	for i in mini(stats.size(),cars.size()):
+		if stats[i] is Array and stats[i].size()==2:
+			cars[i].health=clampf(float(stats[i][0]),12,100)
+			cars[i].fuel=clampf(float(stats[i][1]),0,100)
 	yaw=float(data.get("yaw",0))
 	var index := int(data.get("vehicle",-1))
 	if index>=0 and index<cars.size() and cars[index].available:
@@ -411,11 +474,17 @@ func load_progress() -> void:
 		car.position=p
 		car.rotation.y=float(data.get("heading",0))
 		current_car=car
+		last_vehicle=car
 		player.set_active(false)
 		car.set_control(true)
 	else:
 		player.position=p
 		player.model.rotation.y=float(data.get("heading",0))
+
+func vehicle_stats()->Array:
+	var stats:Array=[]
+	for car in cars:stats.append([car.health,car.fuel])
+	return stats
 
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_WM_CLOSE_REQUEST:
@@ -429,7 +498,10 @@ func run_smoke_test() -> void:
 	assert(city.collision_count>=90,"geographic collisions")
 	assert(city.building_count==2554 and city.playable_area==711554)
 	assert(city.map_texture!=null)
-	assert(cars.size()>30 and pedestrians.size()>30)
+	assert(cars.size()>40 and pedestrians.size()>50)
+	assert(interiors.locations.size()==6,"six facade-matched rooms")
+	assert(traffic.junctions.size()>=4,"working traffic signals")
+	assert(player.animation_player.has_animation("Phone") and player.animation_player.has_animation("Sit") and player.animation_player.has_animation("Jump"))
 	assert(player.animation_player!=null)
 	assert(player.animation_player.has_animation("Idle") and player.animation_player.has_animation("Walk") and player.animation_player.has_animation("Run"))
 	assert(city.contains(player.position))
@@ -457,7 +529,7 @@ func run_smoke_test() -> void:
 	assert(not wall.is_empty(),"real building wall collision")
 	var selected = null
 	for car in cars:
-		if not car.available: continue
+		if not car.available or car.vehicle_kind==5: continue
 		var candidate:Vector3=car.position+Vector3(-2,0,0).rotated(Vector3.UP,car.rotation.y)
 		candidate.y=city.ground_at(candidate)
 		var query:=PhysicsRayQueryParameters3D.create(car.position+Vector3.UP*0.7,car.position+Vector3.UP*0.7-car.transform.basis.z*5,1|4,[car.get_rid()])
@@ -489,5 +561,32 @@ func run_smoke_test() -> void:
 	action("day")
 	action("quality")
 	reset_spawn()
+	atmosphere.weather=2
+	atmosphere.apply()
+	assert(atmosphere.rain.visible,"rain effect")
+	atmosphere.clock=22.0
+	atmosphere.apply()
+	assert(atmosphere.is_dark())
+	var entered:=0
+	for i in interiors.locations.size():
+		var e:Dictionary=interiors.locations[i]
+		player.position=e.outside
+		interiors.enter(i)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		assert(interiors.active_index==i and atmosphere.interior)
+		assert(player.position.distance_to(e.spawn)<1.0)
+		player.position=e.counter
+		await get_tree().physics_frame
+		assert(interiors.use(player.position))
+		assert(interiors.actions_done==i+1)
+		player.position=e.exit
+		assert(interiors.use(player.position))
+		assert(interiors.active_index==-1 and not atmosphere.interior)
+		entered+=1
+	assert(entered==6 and interiors.visited.size()==6)
+	assert(is_instance_valid(last_vehicle) and last_vehicle.health==100)
+	print("V7 PASS: 6 entrances, interiors, actions, weather, traffic, new clips, vehicles")
+	print("V7 INVENTORY: ",cars.size()," vehicles; ",pedestrians.size()," people; ",traffic.junctions.size()," signals; ",city.window_materials.size()," window materials; ",city.wet_materials.size()," ground materials")
 	print("SMOKE PASS: geographic city, skeletal pedestrians, multitouch logic, walking, building collision, entering, driving, exiting, pause, map, graphics, reset")
 	get_tree().quit(0)

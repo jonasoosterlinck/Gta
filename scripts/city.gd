@@ -21,6 +21,12 @@ var boundary := PackedVector2Array()
 var landmarks: Array = []
 var streets: Array = []
 var detail_nodes: Array[GeometryInstance3D] = []
+var lamp_positions: Array[Vector3] = []
+var wet_materials: Dictionary = {}
+var window_materials: Dictionary = {}
+var last_night := -1.0
+var terrace_positions: Array[Vector3] = []
+var last_wetness := -1.0
 
 func v3(a: Array) -> Vector3:
 	return Vector3(float(a[0]),float(a[1]),float(a[2]))
@@ -98,8 +104,11 @@ func build() -> void:
 		else: tree_background(pos,float(a[3]))
 	for a in data.lamps:
 		var pos:=v3(a)
-		if contains(pos): streetlamp(pos)
-	for a in data.terraces: terrace_table(v3(a),int(a[3]))
+		if contains(pos):
+			lamp_positions.append(pos)
+			streetlamp(pos)
+	for a in data.terraces:
+		terrrace_detail(v3(a),int(a[3]))
 	for a in data.banks:
 		var p:=v3(a[0])
 		var q:=v3(a[1])
@@ -118,6 +127,13 @@ func inspect_tile(n:Node) -> void:
 		n.collision_mask=0
 		collision_count+=1
 	elif n is MeshInstance3D:
+		if n.mesh!=null:
+			for i in n.mesh.get_surface_count():
+				var mat:Material=n.mesh.surface_get_material(i)
+				if mat is StandardMaterial3D and ("window_dark" in str(mat.resource_name).to_lower() or "shop_glass" in str(mat.resource_name).to_lower()):
+					window_materials[mat]=true
+				if mat is StandardMaterial3D and (("cobble" in str(mat.resource_name).to_lower()) or ("asphalt" in str(mat.resource_name).to_lower()) or ("terrain" in str(mat.resource_name).to_lower())):
+					wet_materials[mat]=mat.roughness
 		if "ollision" in str(n.name):
 			n.create_trimesh_collision()
 			n.visible=false
@@ -312,3 +328,26 @@ func terrace_table(p: Vector3,variant: int) -> void:
 		piece("cylinder",p+Vector3.UP*2.55,Vector3(3.18,0.11,3.18),Color("#d9c6a9") if variant%4==0 else Color("#914d36"),0,"fabric")
 	solid(p+Vector3.UP*0.43,Vector3(0.84,0.86,0.84))
 
+
+func terrrace_detail(p:Vector3,variant:int)->void:
+	terrace_positions.append(p)
+	terrace_table(p,variant)
+	# Small tabletop details, planters and a menu board.
+	box(p+Vector3(-0.2,.87,-.13),Vector3(.18,.026,.13),Color("#c9bb9e"),0,"wood")
+	box(p+Vector3(0.1,.88,.20),Vector3(.1,.13,.1),Color("#dce8df"),0,"glass")
+
+func set_wetness(value:float)->void:
+	if absf(value-last_wetness)<.045:return
+	last_wetness=value
+	for m in wet_materials:
+		if is_instance_valid(m):
+			m.roughness=lerpf(float(wet_materials[m]),.20,value*.76)
+			m.metallic_specular=lerpf(.5,.8,value)
+
+func set_night(value:float)->void:
+	if absf(value-last_night)<.07:return
+	last_night=value
+	for m in window_materials:
+		if is_instance_valid(m):
+			m.emission_enabled=value>.04
+			m.emission_energy_multiplier=value*.92

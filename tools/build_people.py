@@ -205,13 +205,15 @@ def align(a,b):
 def qvec(q,v):return qmul(qmul(q,np.r_[v,0]),qi(q))[:3]
 I=np.array([0.,0.,0.,1.])
 animations=[]
-for clip,length,step,stance,amp in [('Idle',2.4,.0,.63,0.),('Walk',1.03,.39,.60,1.),('Run',.74,.50,.46,1.0)]:
+for clip,length,step,stance,amp in [('Idle',2.4,.0,.63,0.),('Walk',1.03,.39,.60,1.),('Run',.74,.50,.46,1.0),('Phone',3.4,0.,.63,0.),('Talk',2.8,0.,.63,0.),('Sit',3.0,0.,.63,0.),('Pedal',1.0,0.,.63,0.),('Jump',.85,0.,.63,0.)]:
  frames=33;ts=np.linspace(0,length,frames,dtype='<f4');ti=acc(ts,'SCALAR',limits=True);local={n:[] for n in names};hips=[]
  for it,t in enumerate(ts):
   c=t/length;ss=math.sin(2*math.pi*c);cc=math.cos(2*math.pi*c)
-  running=clip=='Run';idle=clip=='Idle'
+  running=clip=='Run';idle=clip not in ('Walk','Run');seated=clip in ('Sit','Pedal')
   bob=(-.014 if idle else (-.070 if running else -.037)) + (.004 if idle else .019 if not running else .045)*(1-math.cos(4*math.pi*c))/2
-  hip_t=J[1]-J[0]+np.array([.008*ss*(not idle),bob,0]);hips.append(hip_t)
+  hip_t=J[1]-J[0]+np.array([.008*ss*(not idle),bob,0]);
+  if seated:hip_t[1]-=.43 if clip=='Sit' else .17
+  hips.append(hip_t)
   global_q=[I.copy() for n in names];global_q[1]=qrot([0,1,0],.024*ss*amp);global_q[2]=qrot([1,0,0],.02 if not running else -.13);global_q[3]=qmul(qrot([0,1,0],-.04*ss*amp),qrot([1,0,0],-.025 if idle else -.05 if not running else -.17));global_q[4]=qrot([0,0,1],.012*ss);global_q[5]=qrot([0,1,0],.022*ss)
   # Compute world centers after torso motion using actual skin rest skeletal offsets.
   world=[J[0].copy(),hip_t.copy()]
@@ -225,7 +227,10 @@ for clip,length,step,stance,amp in [('Idle',2.4,.0,.63,0.),('Walk',1.03,.39,.60,
     q=phase/stance;zz=-step+2*step*q;lift=0.;pitch=.17*(1-q)-.26*max(0,(q-.75)/.25)
    else:
     q=(phase-stance)/(1-stance);ease=q*q*(3-2*q);zz=step-2*step*ease;lift=(.24 if running else .115)*math.sin(math.pi*q);pitch=-.19*math.sin(math.pi*q)+.17*q
-   ankle=np.array([sign*(.105 if idle else .105),J[ft,1]+lift,zz+J[ft,2]])
+   ankle=np.array([sign*.105,J[ft,1]+lift,zz+J[ft,2]])
+   if clip=='Sit':ankle=np.array([sign*.125,J[ft,1]+.01,-.40])
+   if clip=='Pedal':ankle=np.array([sign*.14,.38+.155*math.sin(2*math.pi*phase),-.05+.17*math.cos(2*math.pi*phase)])
+   if clip=='Jump':ankle[1]+=.14*math.sin(math.pi*c);ankle[2]-=.08*math.sin(math.pi*c)
    delta=ankle-hip;dist=np.clip(np.linalg.norm(delta),abs(L1-L2)+.002,L1+L2-.002);direction=norm(delta);ankle=hip+direction*dist;l=(L1*L1-L2*L2+dist*dist)/(2*dist);height=math.sqrt(max(0,L1*L1-l*l));forward=np.array([0,0,-1.]);bend=norm(forward-direction*np.dot(forward,direction));knee=hip+direction*l+bend*height
    global_q[th]=align(J[ca]-J[th],knee-hip);global_q[ca]=align(J[ft]-J[ca],ankle-knee);global_q[ft]=qrot([1,0,0],pitch)
    # relaxed swing, opposed to the leg; shoulders lower from MakeHuman A-pose.
@@ -233,6 +238,16 @@ for clip,length,step,stance,amp in [('Idle',2.4,.0,.63,0.),('Walk',1.03,.39,.60,
    armz=(.11 if not running else .22)*math.cos(2*math.pi*(phase-.05))*amp
    ve=np.array([np.sign(J[ua,0])*.055,-math.sqrt(max(.0001,L3*L3-.055**2-armz**2)),armz])
    vf=np.array([np.sign(J[ua,0])*.010,-.065 if running else -L4*.95,-L4*.92 if running else -L4*.29])
+   if clip=='Phone' and si==1:
+    ve=np.array([np.sign(J[ua,0])*.055,-L3*.77,-L3*.62]);vf=np.array([-np.sign(J[ua,0])*.07,L4*.94,-L4*.28]);global_q[5]=qrot([0,1,0],.08)
+   elif clip=='Talk':
+    ve=np.array([np.sign(J[ua,0])*.08,-L3*.84,-L3*.52]);vf=np.array([np.sign(J[ua,0])*.08,-L4*.20,-L4*(.8+.12*ss)])
+   elif clip=='Sit':
+    ve=np.array([np.sign(J[ua,0])*.045,-L3*.96,-L3*.10]);vf=np.array([0,-L4*.50,-L4*.86])
+   elif clip=='Pedal':
+    ve=np.array([np.sign(J[ua,0])*.05,-L3*.57,-L3*.82]);vf=np.array([0,-L4*.33,-L4*.94])
+   elif clip=='Jump':
+    ve=np.array([np.sign(J[ua,0])*.12,-L3*.75,-L3*.45]);vf=np.array([0,-L4*.32,-L4*.91])
    global_q[ua]=align(J[fa]-J[ua],ve);global_q[fa]=align(J[ha]-J[fa],norm(vf)*L4);global_q[ha]=global_q[fa]
   for k,n in enumerate(names):
    q=global_q[k] if parents[k]<0 else qmul(qi(global_q[parents[k]]),global_q[k]);q=norm(q)
