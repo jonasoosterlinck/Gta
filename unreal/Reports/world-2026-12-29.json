@@ -1,0 +1,190 @@
+{
+  "bbox": [
+    125040,
+    179100,
+    128840,
+    182900
+  ],
+  "dimension_m": 3800,
+  "source_resolution_m": 1,
+  "mesh_step_m": 5,
+  "vertical": "TAW",
+  "height_min": 5.610000133514404,
+  "height_max": 30.690000534057617,
+  "nodata": 0,
+  "source_counts": {
+    "GBG": 23393,
+    "WBN": 1552,
+    "WTZ": 209,
+    "SBN": 13,
+    "Wegsegment": 2483
+  },
+  "counts": {
+    "WBN": 3604,
+    "buildings": 23399,
+    "triangles": 6176636,
+    "WTZ": 572,
+    "SBN": 115,
+    "bridge_tile_sections": 6,
+    "park_trees": 1213
+  },
+  "road_audit": {
+    "segments": 2480,
+    "nodes": 1839,
+    "components": 29,
+    "largest_component": 1763,
+    "v11_boundary_intersections": 97,
+    "possible_grade_issues": 48
+  },
+  "market_profile_matches": 26,
+  "estimated_bridge_decks": 5,
+  "unverified_water_crossings": [
+    {
+      "id": "Wegsegment.136147",
+      "name": "nvt",
+      "length_m": 7.56
+    },
+    {
+      "id": "Wegsegment.159253",
+      "name": "nvt",
+      "length_m": 7.27
+    },
+    {
+      "id": "Wegsegment.1588732",
+      "name": "nvt",
+      "length_m": 6.42
+    },
+    {
+      "id": "Wegsegment.154207",
+      "name": "nvt",
+      "length_m": 4.23
+    },
+    {
+      "id": "Wegsegment.166961",
+      "name": "nvt",
+      "length_m": 4.49
+    },
+    {
+      "id": "Wegsegment.1617245",
+      "name": "nvt",
+      "length_m": 3.06
+    },
+    {
+      "id": "Wegsegment.165697",
+      "name": "nvt",
+      "length_m": 14.42
+    },
+    {
+      "id": "Wegsegment.1599079",
+      "name": "Denderstraat",
+      "length_m": 23.6
+    },
+    {
+      "id": "Wegsegment.2086368",
+      "name": "Heilig Hartlaan",
+      "length_m": 34.81
+    },
+    {
+      "id": "Wegsegment.1376336",
+      "name": "Heilig Hartlaan",
+      "length_m": 32.57
+    },
+    {
+      "id": "Wegsegment.134751",
+      "name": "nvt",
+      "length_m": 6.13
+    },
+    {
+      "id": "Wegsegment.136798",
+      "name": "nvt",
+      "length_m": 4.35
+    },
+    {
+      "id": "Wegsegment.146440",
+      "name": "nvt",
+      "length_m": 15.14
+    },
+    {
+      "id": "Wegsegment.154210",
+      "name": "nvt",
+      "length_m": 17.13
+    },
+    {
+      "id": "Wegsegment.154868",
+      "name": "nvt",
+      "length_m": 6.41
+    },
+    {
+      "id": "Wegsegment.1132968",
+      "name": "nvt",
+      "length_m": 8.56
+    },
+    {
+      "id": "Wegsegment.136034",
+      "name": "nvt",
+      "length_m": 4.39
+    },
+    {
+      "id": "Wegsegment.1348953",
+      "name": "Alfred Nichelsstraat",
+      "length_m": 13.8
+    },
+    {
+      "id": "Wegsegment.1348954",
+      "name": "Brusselse steenweg",
+      "length_m": 6.56
+    },
+    {
+      "id": "Wegsegment.1349330",
+      "name": "Alfred Nichelsstraat",
+      "length_m": 13.55
+    },
+    {
+      "id": "Wegsegment.1349331",
+      "name": "Brusselse steenweg",
+      "length_m": 6.69
+    },
+    {
+      "id": "Wegsegment.1961680",
+      "name": "nvt",
+      "length_m": 14.89
+    },
+    {
+      "id": "Wegsegment.136069",
+      "name": "nvt",
+      "length_m": 4.47
+    },
+    {
+      "id": "Wegsegment.147510",
+      "name": "nvt",
+      "length_m": 3.09
+    },
+    {
+      "id": "Wegsegment.166894",
+      "name": "nvt",
+      "length_m": 3.56
+    },
+    {
+      "id": "Wegsegment.133734",
+      "name": "nvt",
+      "length_m": 7.29
+    },
+    {
+      "id": "Wegsegment.138472",
+      "name": "nvt",
+      "length_m": 7.7
+    },
+    {
+      "id": "Wegsegment.149152",
+      "name": "nvt",
+      "length_m": 7.95
+    },
+    {
+      "id": "Wegsegment.160348",
+      "name": "nvt",
+      "length_m": 5.98
+    }
+  ],
+  "tiles": 1444,
+  "mesh_bytes": 296589032
+}

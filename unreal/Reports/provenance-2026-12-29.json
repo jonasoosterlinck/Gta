@@ -1,0 +1,24 @@
+{
+  "bbox": [
+    125040,
+    179100,
+    128840,
+    182900
+  ],
+  "crs": "EPSG:31370",
+  "vertical": "TAW (DHMV II)",
+  "dtm": "DHMVII_DTM_1m, 2013\u20132015",
+  "source": [
+    "https://geo.api.vlaanderen.be/GRB/wfs",
+    "https://geo.api.vlaanderen.be/DHMV/wcs"
+  ],
+  "sha256": {
+    "dtm.tif": "fd5f591b97579219bc86b9f76924d5be501e02dbaa98ea725e9f1b8ac2ee4f23",
+    "GBG.json.gz": "20b97c0e0c394f94cde4eba711d5e9346d2cf498439ee1967a310b3588d8d0c2",
+    "Wegsegment.json.gz": "6dc56193d8e646c69c674e3df0b21b23f019dcf635c2b6438dba9b94940a6196",
+    "WPI.json.gz": "1424c5a01740c281cab39b65175f486b6f75193afa8a4de32621e6f357d921a3",
+    "WBN.json.gz": "aa5ed5670e87bdc6b19d9b44f7b64eb8adb238518d2e64934522f1139aa8ca8a",
+    "SBN.json.gz": "37bfe70a040d656f91d558ef68fe9acf467cfd8925aef9e862b831b231adc497",
+    "WTZ.json.gz": "17b2b6cd004e5d5d40c7a9369168d7ebe0c8c4dea464223fceb5c951ae1f6ff8"
+  }
+}
