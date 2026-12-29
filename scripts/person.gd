@@ -36,12 +36,15 @@ func setup(is_player: bool, shirt: Color, trousers: Color, skin_: Color) -> void
 	model = Node3D.new()
 	add_child(model)
 	# Original faceted character: torso, articulated limbs, shoes, hair.
-	G.mesh_profile(model,Vector3(0,1.23,0),Vector3(0.55,0.68,0.35),top_color,1.08)
+	G.mesh_profile(model,Vector3(0,1.23,0),Vector3(0.56,0.68,0.35),top_color,1.08)
 	G.mesh_profile(model,Vector3(0,0.92,0),Vector3(0.44,0.28,0.31),pants_color,0.96)
 	G.mesh_cylinder(model,Vector3(0,1.58,0),0.105,0.15,skin,Vector3.ZERO,8)
 	var head := G.mesh_faceted_sphere(model,Vector3(0,1.72,-0.01),Vector3(0.29,0.33,0.28),skin)
 	head.rotation.z = 0.035
-	G.mesh_faceted_sphere(model,Vector3(0,1.83,0.039),Vector3(0.30,0.20,0.30),Color("#352a26"))
+	G.mesh_faceted_sphere(model,Vector3(0,1.82,0.024),Vector3(0.296,0.18,0.30),Color("#322820"))
+	for k in range(9):
+		var angle:=TAU*k/9.0
+		G.mesh_faceted_sphere(model,Vector3(cos(angle)*0.08,1.886+sin(angle*2.0)*0.015,sin(angle)*0.084),Vector3(0.088,0.075,0.106),Color("#3c3028"))
 	G.mesh_faceted_sphere(model,Vector3(0,1.75,0.094),Vector3(0.27,0.23,0.15),Color("#352a26"))
 	for s in [-1,1]:
 		G.mesh_faceted_sphere(model,Vector3(s*0.143,1.72,0.006),Vector3(0.052,0.085,0.053),skin)
@@ -51,26 +54,28 @@ func setup(is_player: bool, shirt: Color, trousers: Color, skin_: Color) -> void
 		leg.position = Vector3(s*0.13,0.90,0)
 		model.add_child(leg)
 		legs.append(leg)
-		G.mesh_profile(leg,Vector3(0,-0.20,0),Vector3(0.23,0.46,0.25),pants_color,1.1)
+		G.mesh_profile(leg,Vector3(0,-0.19,0),Vector3(0.22,0.49,0.24),pants_color,1.1)
 		var knee:=Node3D.new()
 		knee.position=Vector3(0,-0.40,0)
 		leg.add_child(knee)
 		knees.append(knee)
-		G.mesh_profile(knee,Vector3(0,-0.20,0),Vector3(0.19,0.42,0.21),pants_color.lightened(0.04),1.09)
+		G.mesh_faceted_sphere(knee,Vector3(0,0,0),Vector3(0.18,0.19,0.19),pants_color)
+		G.mesh_profile(knee,Vector3(0,-0.19,0),Vector3(0.19,0.45,0.21),pants_color.lightened(0.04),1.09)
 		G.mesh_rounded(knee,Vector3(0,-0.43,-0.066),Vector3(0.22,0.14,0.34),Color("#3a3632"))
 		G.mesh_rounded(knee,Vector3(0,-0.486,-0.066),Vector3(0.22,0.035,0.34),Color("#b9ac96"))
 		G.mesh_box(knee,Vector3(0,-0.40,-0.145),Vector3(0.14,0.026,0.11),Color("#b5aaa0"))
 		var arm := Node3D.new()
-		arm.position = Vector3(s*0.35,1.44,0)
-		arm.rotation.z = s*0.07
+		arm.position = Vector3(s*0.268,1.43,0)
+		arm.rotation.z = s*0.13
 		model.add_child(arm)
 		arms.append(arm)
-		G.mesh_profile(arm,Vector3(0,-0.12,0),Vector3(0.20,0.29,0.22),top_color.darkened(0.06),1.12)
+		G.mesh_profile(arm,Vector3(0,-0.105,0),Vector3(0.19,0.32,0.20),top_color.darkened(0.06),1.12)
 		var elbow:=Node3D.new()
 		elbow.position=Vector3(0,-0.25,0)
 		arm.add_child(elbow)
 		elbows.append(elbow)
-		G.mesh_profile(elbow,Vector3(0,-0.12,0),Vector3(0.16,0.28,0.17),top_color if controlled else skin,1.16)
+		G.mesh_faceted_sphere(elbow,Vector3(0,0,0),Vector3(0.14,0.15,0.15),top_color if controlled else skin)
+		G.mesh_profile(elbow,Vector3(0,-0.12,0),Vector3(0.145,0.31,0.15),top_color if controlled else skin,1.16)
 		G.mesh_faceted_sphere(elbow,Vector3(0,-0.27,0),Vector3(0.13,0.16,0.13),skin)
 		G.mesh_faceted_sphere(elbow,Vector3(-s*0.048,-0.23,-0.025),Vector3(0.043,0.086,0.05),skin)
 	# Distinct back detail on the player jacket.

@@ -1,4 +1,4 @@
-# Aalst District — V2.0: Ultra
+# Aalst District — V2.1: Ultra
 
 Een **origineel, volledig offline 3D free-roam-spel voor Android**, in een gedetailleerde, stilistisch realistische stadsstijl. De fictief gecomprimeerde stad is geïnspireerd op Aalst: Grote Markt, Belfort, Sint-Martinus, omliggende stadsstraten en de Dender. De kaart is handmatig/procedureel ontworpen en is **geen** geodata- of 1:1-reconstructie van Aalst.
 
@@ -27,7 +27,7 @@ Rijd langzaam of stop voor je uitstapt. Loop dicht bij een stilstaande geparkeer
 1. Maak een **nieuwe GitHub-repository** (bij voorkeur privé).
 2. Pak de ZIP uit en zet de **inhoud** ervan in de hoofdmap van de repository: `project.godot`, `scripts/`, `scenes/`, `assets/`, `export_presets.cfg` en vooral de verborgen map `.github/workflows/`.
 3. Commit/push naar `main` of `master`, of open **Actions → Build Aalst District APK → Run workflow**.
-4. Wanneer de job groen is: open de run, klik op het artifact **Aalst_District_V2_Build_…**, pak het uit en installeer de APK.
+4. Wanneer de job groen is: open de run, klik op het artifact **Aalst_District_V2_1_Build_…**, pak het uit en installeer de APK.
 5. Android kan vragen om toestemming om APK's buiten Play Store te installeren.
 
 De workflow genereert 22 1024px kleur- en normalmaps plus een 2048px panorama voor wolken, en installeert Godot **4.4.1-stable**, de bijpassende exporttemplates, Java 17 en Android SDK 34. De eerste build downloadt veel data. Het resultaat is voor ARM64-Android-toestellen. Er worden geen internetmachtigingen gevraagd door het spel.
@@ -78,7 +78,7 @@ De positie, kijkrichting, geselecteerde auto, dag/avond en kwaliteitsinstelling 
 
 ## Status / bekende beperkingen
 
-- V2 bevat 70.755 scenery-instanties, 302 gebouw-footprints, nieuwe gevels, bogen, klokdetails, planten, terrassen, afgeronde auto’s en gearticuleerde personages. Eigen gestileerd-realistische 3D-geometrie; geen 1:1 fotorealistische scan of bestaande game-assets.
+- V2 bevat 74.973 scenery-instanties, 313 gebouw-footprints, compactere historische winkelstraten, monumentale hal, nieuwe gevels, bogen, klokdetails, planten, terrassen, afgeronde auto’s en gearticuleerde personages. Eigen gestileerd-realistische 3D-geometrie; geen 1:1 fotorealistische scan of bestaande game-assets.
 - Godot 4.8 headless V2 gameplaytest geslaagd; Godot 4.4.1 wordt in de workflow opnieuw geïmporteerd en getest. Op fysiek Android-toestel nog niet getest.
 - De workflow en exportpreset zitten in het pakket; de daadwerkelijke Android APK-export en installatie moeten nog via GitHub worden getest. Er is hier geen Android SDK/emulator of fysiek toestel voor het testen van GPU-beeld, multitouch, geluid en FPS.
 - 3D-voorbeelden zijn offline renders van de gegenereerde spelgeometrie (Blender-belichting), geen echte Android-screenshots.

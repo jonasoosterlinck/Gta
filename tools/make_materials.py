@@ -44,10 +44,10 @@ def block(name,nx,ny,gap,base,mortar,shape=5,warp=.02):
     h=f*(.48+(n2-.5)*.16+(n3-.5)*.07)+detail*.22
     c=np.asarray([1.0,.98,.95])[None,None,:]*(mortar+(lit-mortar)*f)[:,:,None]
     save(name,c,h)
-block('brick',8,20,.022,.78,.39,10,.06)
-block('limestone',5,9,.016,.83,.44,13,.035)
+block('brick',8,20,.018,.82,.52,10,.065)
+block('limestone',5,9,.012,.89,.65,13,.065)
 block('flagstone',4,5,.018,.83,.37,9,.04)
-block('cobble',10,12,.046,.73,.28,5,.18)
+block('cobble',11,13,.025,.78,.47,7,.23)
 # Interleaving slate courses: subtle tile overlaps, horizontal striations.
 f,v,fx,fy=grid(6,14,.019,True,12,.025)
 c=(.47+.28*f+v+detail+.06*fy)*np.ones_like(X)

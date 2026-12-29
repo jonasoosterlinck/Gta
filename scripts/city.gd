@@ -378,7 +378,7 @@ func make_square() -> void:
 	# Low planters and original city street furniture along the pedestrian zone.
 	for side in [-1,1]:
 		for z in [-22.0,2.0,26.0,50.0]:
-			var p := Vector3(side*39.0,0.25,z)
+			var p := Vector3(side*31.5,0.25,z)
 			box(p+Vector3.UP*0.29,Vector3(2.4,0.58,1.08),Color("#7f695a"))
 			box(p+Vector3.UP*0.60,Vector3(2.24,0.09,0.94),Color("#5e734a"))
 			for k in range(5):
@@ -402,6 +402,7 @@ func make_square() -> void:
 	car_spawns.push_front({"p":Vector3(4.8,0.25,20.0),"yaw":0.0})
 	car_spawns.push_front({"p":Vector3(-6.0,0.25,36.0),"yaw":PI})
 	car_spawns.append({"p":Vector3(12,0.25,45),"yaw":PI/2})
+	car_spawns.append({"p":Vector3(-19.0,0.25,25),"yaw":0.0})
 	belfry(Vector3(-19,0.23,-42))
 	church(Vector3(31,0.23,-38))
 	# Market monument.
@@ -601,11 +602,17 @@ func make_streetscape() -> void:
 	# Hand-built pedestrian-scale landmark details and outdoor commercial frontage.
 	for side in [-1,1]:
 		for z in [4.0,12.0,20.0,28.0,36.0,44.0]:
-			terrace_table(Vector3(side*39.0,0.25,z),(int(z)+side)%5)
+			terrace_table(Vector3(side*36.0,0.25,z),(int(z)+side)%5)
 			if side==-1:
-				flower_box(Vector3(-43.0,0.62,z),1.25,PI/2)
+				flower_box(Vector3(-39.25,0.62,z),1.25,PI/2)
 		for z in [0.0,18.0,40.0]:
 			flower_box(Vector3(side*25.0,0.75,z),1.2,PI/2)
+			var planter:=Vector3(side*35.0,0.25,z)
+			piece("cylinder",planter+Vector3.UP*0.28,Vector3(0.65,0.57,0.65),Color("#857266"),0,"limestone")
+			for k in range(9):
+				var t:=TAU*k/9.0
+				piece("tree",planter+Vector3(cos(t)*0.21,0.72,sin(t)*0.21),Vector3(0.28,0.38,0.28),Color("#52713a"),0,"foliage")
+				piece("tree",planter+Vector3(cos(t)*0.22,0.94,sin(t)*0.22),Vector3(0.19,0.16,0.19),Color("#d26365") if k%2==0 else Color("#f0c2ae"))
 		bollard_row(Vector3(side*23,0.25,49.5),6,1.55,PI/2)
 		# Narrow central walking routes stay unobstructed.
 		for x in [-13.0,-6.0,7.0,15.0]:
@@ -622,6 +629,24 @@ func make_streetscape() -> void:
 			box(Vector3(x+5.73,0.016,z+12),Vector3(0.34,0.025,0.50),Color("#343635"),0,"metal")
 			for k in range(6):
 				box(Vector3(x+5.73,0.032,z+11.8+k*0.08),Vector3(0.28,0.016,0.025),Color("#676a64"),0,"metal")
+	# Closer historic frontages define more intimate pedestrian streets around the square.
+	for side in [-1,1]:
+		for i in range(5):
+			var z:=8.0+i*10.0
+			var h:=12.5+float((i*3+side+6)%5)*0.95
+			var yaw_:=PI/2 if side==1 else -PI/2
+			var palette:Array[Color]=[Color("#b77958"),Color("#c59b80"),Color("#d4c7b0"),Color("#aa6d52"),Color("#c8b296")]
+			house(Vector3(side*45.5,0.23,z),9.78,8.5,h,yaw_,palette[(i+2+side)%5],true)
+			var face_x: float=side*41.11
+			for floor_ in range(2):
+				for off in [-2.4,2.4]:
+					flower_box(Vector3(face_x,3.8+floor_*2.2,z+off),1.42,PI/2)
+			# Visible steep roof dormer and ironwork.
+			for off in [-2.4,2.4]:
+				box(Vector3(side*43.2,h+0.93,z+off),Vector3(1.25,1.65,1.32),palette[(i+2+side)%5],yaw_,"brick")
+				piece("roof",Vector3(side*43.2,h+2.01,z+off),Vector3(1.6,0.68,1.6),Color("#635d57"),yaw_)
+	# Ornate hall joining the Belfort square with the church district.
+	make_historical_hall(Vector3(5,0.23,-43))
 	# Flagpoles and carved stone finials at the Belfort.
 	var t:=Vector3(-19,0.23,-42)
 	for side in [-1,1]:
@@ -644,6 +669,49 @@ func make_streetscape() -> void:
 		piece("cone",church_p+Vector3(x,20.2,12.48),Vector3(0.80,2.3,0.80),STONE,0,"limestone")
 	# Church central door, actual semicircular masonry arch.
 	arch_window(church_p+Vector3(0,3.55,12.91),PI,2.55,5.62)
+
+func make_historical_hall(p:Vector3)->void:
+	var stone:=Color("#cdbcaa")
+	var pale:=Color("#e0d1b8")
+	var roof_c:=Color("#595c61")
+	var width:=23.0
+	map_blocks.append(Rect2(Vector2(p.x-width/2,p.z-7.5),Vector2(width,15)))
+	box(p+Vector3.UP*7.5,Vector3(width,15,15),stone,0,"limestone")
+	solid(p+Vector3.UP*7.5,Vector3(width,15,15))
+	piece("roof",p+Vector3.UP*18.0,Vector3(width+0.5,6.1,15.7),roof_c)
+	var front:=p+Vector3(0,0,7.65)
+	for y in [0.7,5.2,10.2,14.9]:
+		box(front+Vector3.UP*y,Vector3(width+0.26,0.26,0.48),pale,0,"limestone")
+	for x in [-10.8,-7.2,-3.6,0.0,3.6,7.2,10.8]:
+		box(front+Vector3(x,7.35,0.12),Vector3(0.35,14.7,0.52),pale,0,"limestone")
+		for y in [2.4,5.7,10.7,13.7]:
+			box(front+Vector3(x,y,0.23),Vector3(0.71,0.28,0.70),pale,0,"limestone")
+		if absf(x)>0.1:
+			piece("cone",front+Vector3(x,16.0,0.15),Vector3(0.72,2.0,0.72),pale,0,"limestone")
+			piece("tree",front+Vector3(x,17.1,0.15),Vector3(0.19,0.29,0.19),Color("#968a6d"),0,"metal")
+	for x in [-9.0,-5.4,-1.8,1.8,5.4,9.0]:
+		arch_window(front+Vector3(x,8.0,0.20),PI,2.35,3.9)
+		arch_window(front+Vector3(x,12.2,0.18),PI,1.75,2.8)
+		if absf(x)>2.0: arch_window(front+Vector3(x,2.55,0.17),PI,1.6,3.15)
+		flower_box(front+Vector3(x,5.52,0.55),2.52,0)
+		# Decorative stone gable with a rising roofline and tracery.
+		for j in range(5):
+			box(front+Vector3(x,15.28+j*0.46,0.04),Vector3(3.20-j*0.60,0.50,0.64),stone,0,"limestone")
+			box(front+Vector3(x,15.51+j*0.46,0.12),Vector3(3.35-j*0.60,0.12,0.75),pale,0,"limestone")
+	# Entry set behind a semicircular arch, steps and stone balustrades.
+	arch_window(front+Vector3(0,2.4,0.40),PI,3.0,5.0)
+	for step in range(5):
+		box(front+Vector3(0,0.14+step*0.17,0.6+(4-step)*0.28),Vector3(5.2,0.22,0.44),stone,0,"limestone")
+	for side in [-1,1]:
+		box(front+Vector3(side*2.7,0.67,1.4),Vector3(0.4,0.84,2.3),pale,0,"limestone")
+		for q in range(5):
+			piece("cylinder",front+Vector3(side*2.7,0.98,0.7+q*0.43),Vector3(0.16,0.65,0.16),pale,0,"limestone")
+		box(front+Vector3(side*2.7,1.34,1.53),Vector3(0.32,0.18,2.4),pale,0,"limestone")
+	# Sculptural relief discs and subtle civic signage.
+	for x in [-7.2,0.0,7.2]:
+		piece_basis("disk",front+Vector3(x,11.0,0.49),Vector3(0.55,0.12,0.55),pale,Basis(Vector3.RIGHT,PI/2),"limestone")
+	flag(front+Vector3(-2.2,4.1,0.65),0,[Color("#202223"),Color("#ebc237"),Color("#b93933")])
+	flag(front+Vector3(3.6,4.1,0.65),0,[Color("#e7c13e"),Color("#444039"),Color("#e7c13e")])
 
 func make_routes() -> void:
 	# Loops on outer road grid; clockwise one-way demo traffic.

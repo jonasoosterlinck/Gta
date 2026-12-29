@@ -101,6 +101,36 @@ static func cabin_mesh() -> ArrayMesh:
 	st.generate_normals()
 	return st.commit()
 
+static func car_shell_mesh() -> ArrayMesh:
+	if smooth_meshes.has("car_shell"): return smooth_meshes["car_shell"]
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var zs:Array[float]=[-0.50,-0.47,-0.40,-0.30,-0.18,0.0,0.18,0.32,0.43,0.48,0.50]
+	var ws:Array[float]=[0.36,0.43,0.48,0.5,0.495,0.48,0.49,0.5,0.47,0.42,0.35]
+	var hi:Array[float]=[0.22,0.32,0.42,0.47,0.5,0.5,0.48,0.43,0.37,0.30,0.21]
+	var ring:=PackedVector2Array([Vector2(-0.74,-0.5),Vector2(-0.96,-0.30),Vector2(-1,0.07),Vector2(-0.94,0.29),Vector2(-0.75,0.45),Vector2(-0.44,0.50),Vector2(0.44,0.50),Vector2(0.75,0.45),Vector2(0.94,0.29),Vector2(1,0.07),Vector2(0.96,-0.30),Vector2(0.74,-0.5)])
+	for i in range(zs.size()-1):
+		for j in range(ring.size()):
+			var j2:=(j+1)%ring.size()
+			for q in [Vector2i(i,j),Vector2i(i+1,j+1 if j2!=0 else 0),Vector2i(i+1,j),Vector2i(i,j),Vector2i(i,j2),Vector2i(i+1,j2)]:
+				var x:float=ring[q.y].x*ws[q.x]
+				var y:float=ring[q.y].y if ring[q.y].y<0 else ring[q.y].y*hi[q.x]*2.0
+				st.set_uv(Vector2(float(q.y)/ring.size(),float(q.x)/(zs.size()-1)))
+				st.add_vertex(Vector3(x,y,zs[q.x]))
+	for ri in [0,zs.size()-1]:
+		for j in range(ring.size()):
+			var k:=(j+1)%ring.size()
+			var a:=Vector3(ring[j].x*ws[ri],ring[j].y if ring[j].y<0 else ring[j].y*hi[ri]*2.0,zs[ri])
+			var b:=Vector3(ring[k].x*ws[ri],ring[k].y if ring[k].y<0 else ring[k].y*hi[ri]*2.0,zs[ri])
+			for q in ([Vector3(0,-0.03,zs[ri]),a,b] if ri==0 else [Vector3(0,-0.03,zs[ri]),b,a]):
+				st.set_uv(Vector2(q.x+0.5,q.y+0.5))
+				st.add_vertex(q)
+	st.index()
+	st.generate_normals()
+	var result:=st.commit()
+	smooth_meshes["car_shell"]=result
+	return result
+
 static func profile_mesh(taper:float) -> ArrayMesh:
 	var key:="profile_"+str(taper)
 	if smooth_meshes.has(key): return smooth_meshes[key]
@@ -116,6 +146,16 @@ static func profile_mesh(taper:float) -> ArrayMesh:
 				var t:=TAU*q.y/steps
 				st.set_uv(Vector2(float(q.y)/steps,float(q.x)/(ring_y.size()-1)))
 				st.add_vertex(Vector3(cos(t)*ring_r[q.x],ring_y[q.x],sin(t)*ring_r[q.x]))
+	for ri in [0,ring_y.size()-1]:
+		for j in range(steps):
+			var t0:=TAU*j/steps
+			var t1:=TAU*(j+1)/steps
+			var a:=Vector3(cos(t0)*ring_r[ri],ring_y[ri],sin(t0)*ring_r[ri])
+			var b:=Vector3(cos(t1)*ring_r[ri],ring_y[ri],sin(t1)*ring_r[ri])
+			var c:=Vector3(0,ring_y[ri],0)
+			for q in ([c,b,a] if ri==0 else [c,a,b]):
+				st.set_uv(Vector2(0.5+q.x,0.5+q.z))
+				st.add_vertex(q)
 	st.index()
 	st.generate_normals()
 	var result:=st.commit()

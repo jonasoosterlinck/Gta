@@ -8,7 +8,7 @@ const Person = preload("res://scripts/person.gd")
 const Car = preload("res://scripts/car.gd")
 const Hud = preload("res://scripts/hud.gd")
 const SAVE_PATH = "user://aalst_progress_v1.json"
-const SPAWN = Vector3(0,0.30,27)
+const SPAWN = Vector3(-29,0.30,27)
 var city
 var player
 var cars: Array = []
@@ -19,7 +19,7 @@ var camera: Camera3D
 var environment: Environment
 var sky_material: ProceduralSkyMaterial
 var sun: DirectionalLight3D
-var yaw := 0.0
+var yaw := -0.13
 var pitch := 0.10
 var camera_mode := 0
 var camera_ready := false
@@ -44,7 +44,7 @@ func _ready() -> void:
 	player.name="Player"
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(player)
-	player.setup(true,Color("#4d6574"),Color("#3b434e"),Color("#c9916d"))
+	player.setup(true,Color("#384656"),Color("#39404b"),Color("#c9916d"))
 	player.position=SPAWN
 	create_vehicles()
 	create_pedestrians()
@@ -366,8 +366,8 @@ func reset_spawn() -> void:
 		current_car=null
 	player.position=SPAWN
 	player.set_active(true)
-	player.model.rotation.y=0
-	yaw=0
+	player.model.rotation.y=-0.13
+	yaw=-0.13
 	pitch=0.10
 	camera_ready=false
 	if not smoke_test: save_progress()
@@ -423,7 +423,7 @@ func _notification(what: int) -> void:
 func run_smoke_test() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	assert(city.instance_count>65000,"V2 detailed city must be present")
+	assert(city.instance_count>73000,"V2 detailed city must be present")
 	assert(ResourceLoader.exists("res://assets/materials/cobble.jpg"),"V2 PBR materials must be generated")
 	assert(ResourceLoader.exists("res://assets/materials/cobble_n.jpg"),"V2 normal map must be generated")
 	assert(city.ROADS.size()==5)

@@ -1,5 +1,5 @@
-# V2 grafische upgrade — testresultaten
-- Godot 4.8 headless: 70.755 scenery-instanties, 302 kaart-footprints, 15 geparkeerde auto's.
+# V2.1 grafische upgrade — testresultaten
+- Godot 4.8 headless: 74.973 scenery-instanties, 313 kaart-footprints, 16 geparkeerde auto's.
 - Gameplay-smoketest: simultane bediening, lopen, botsen, rijden, parkeren, kaart, dag/avond en kwaliteitsstand geslaagd.
 - 23 originele, reproduceerbare textuurassets gegenereerd. 22 PBR-kleur/normalmaps + wolkenpanorama.
 - Android CI herhaalt import, tests, export en cryptografische handtekeningcontrole.
