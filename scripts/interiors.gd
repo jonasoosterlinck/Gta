@@ -43,6 +43,9 @@ func find_door(route_id:int,index:int)->Dictionary:
 	var routes:Array=game.city.pedestrian_routes
 	var state:=get_world_3d().direct_space_state
 	var order:Array=[route_id]
+	if route_id<7:
+		for n in range(7):
+			if n!=route_id:order.append(n)
 	for n in range(7,routes.size()):
 		if n!=route_id:order.append(n)
 	for rid in order:
@@ -55,13 +58,33 @@ func find_door(route_id:int,index:int)->Dictionary:
 				var angle:=TAU*float(a)/16+float(index)*.11
 				var direction:=Vector3(sin(angle),0,cos(angle))
 				var from:=q+Vector3.UP*.95
-				var ray:=PhysicsRayQueryParameters3D.create(from,from+direction*13,1)
+				var ray:=PhysicsRayQueryParameters3D.create(from,from+direction*(42.0 if rid<7 else 17.0),1)
 				var hit:=state.intersect_ray(ray)
 				if hit.is_empty() or absf(hit.normal.y)>.25 or hit.position.distance_to(from)<1.9:continue
+				# Reject lamps, garden walls, terrace obstacles and railings: only imported
+				# geographic geometry with continuous wall at door-head height may host an entry.
+				if not "Tile_" in str(hit.collider.get_path()):continue
+				var high:=PhysicsRayQueryParameters3D.create(from+Vector3.UP*1.65,hit.position+direction*.60+Vector3.UP*1.65,1)
+				var high_hit:=state.intersect_ray(high)
+				if high_hit.is_empty() or not "Tile_" in str(high_hit.collider.get_path()) or high_hit.position.distance_to(hit.position+Vector3.UP*1.65)>1.2:continue
+				if rid<7 and hit.position.distance_to(Vector3(-50,8.8,-23))<11:continue
 				var normal:=Vector3(hit.normal.x,0,hit.normal.z).normalized()
 				var marker:Vector3=hit.position+normal*1.35
 				marker.y=game.city.ground_at(Vector3(marker.x,q.y,marker.z))
 				if not game.city.contains(marker) or absf(marker.y-q.y)>1.2:continue
+				if rid<7 and marker.distance_to(game.city.spawn)>85:continue
+				var facade_top:=Vector3(hit.position.x,marker.y+2.55,hit.position.z)
+				var top_ray:=PhysicsRayQueryParameters3D.create(marker+Vector3.UP*2.55,facade_top-normal*.4,1)
+				var top_hit:=state.intersect_ray(top_ray)
+				if top_hit.is_empty() or not "Tile_" in str(top_hit.collider.get_path()):continue
+				var tangent:=Vector3(normal.z,0,-normal.x)
+				var wide:=true
+				for sign_ in [-1,1]:
+					var side:Vector3=tangent*.65*float(sign_)
+					var side_ray:=PhysicsRayQueryParameters3D.create(marker+side+Vector3.UP*1.55,Vector3(hit.position.x,marker.y+1.55,hit.position.z)+side-normal*.45,1)
+					var side_hit:=state.intersect_ray(side_ray)
+					if side_hit.is_empty() or not "Tile_" in str(side_hit.collider.get_path()):wide=false
+				if not wide:continue
 				var close:=false
 				for e in locations:
 					if e.outside.distance_to(marker)<12:close=true

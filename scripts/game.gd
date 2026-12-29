@@ -500,6 +500,7 @@ func run_smoke_test() -> void:
 	assert(city.map_texture!=null)
 	assert(cars.size()>40 and pedestrians.size()>50)
 	assert(interiors.locations.size()==6,"six facade-matched rooms")
+	assert(interiors.locations[0].outside.distance_to(city.spawn)<85,"accessible cafe close to marketplace")
 	assert(traffic.junctions.size()>=4,"working traffic signals")
 	assert(player.animation_player.has_animation("Phone") and player.animation_player.has_animation("Sit") and player.animation_player.has_animation("Jump"))
 	assert(player.animation_player!=null)
