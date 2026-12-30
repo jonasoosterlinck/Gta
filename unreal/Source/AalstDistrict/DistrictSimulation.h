@@ -18,6 +18,8 @@ struct FDistrictCitizen {
  UPROPERTY() UAnimSequence* Walk=nullptr;
  UPROPERTY() UAnimSequence* Run=nullptr;
  UPROPERTY() UAnimSequence* Pedal=nullptr;
+ UPROPERTY() UAnimSequence* Jump=nullptr;
+ float WalkSpeedCm=107.3f,RunSpeedCm=268.6f;
 };
 UCLASS()
 class UDistrictSave : public USaveGame {
@@ -67,3 +69,4 @@ class ADistrictSimulation : public AActor {
  bool ShouldYield(FVector Location,FVector Forward) const;
  void UpdateLights(FVector Center);
 };
+

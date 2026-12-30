@@ -3,6 +3,7 @@
 #include "DistrictHUD.h"
 #include "DistrictSimulation.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Components/AudioComponent.h"
@@ -54,7 +55,7 @@ UMaterialInterface* Material(UObject* Outer,FLinearColor Color,int32 Index=-1){
  if(!Base)return nullptr;auto* M=UMaterialInstanceDynamic::Create(Base,Outer);M->SetVectorParameterValue(TEXT("Color"),Color);
  if(Index==8||Index==30||Index==32){M->SetScalarParameterValue(TEXT("Roughness"),.23f);}
  const TCHAR* Tex[]={TEXT("grass"),TEXT("asphalt"),TEXT("paving"),TEXT("white"),TEXT("metal"),TEXT("brick"),TEXT("plaster"),TEXT("roof"),TEXT("white"),TEXT("plaster"),TEXT("grass"),TEXT("brick"),TEXT("gravel"),TEXT("cobbles"),TEXT("plaster"),TEXT("white"),TEXT("white"),TEXT("white"),TEXT("metal"), AALST_FACADE_TEXTURES};
- if(Index>=0&&Index<UE_ARRAY_COUNT(Tex)){FString Name=Tex[Index];if(auto* T=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Surfaces/%s.%s"),*Name,*Name)))M->SetTextureParameterValue(TEXT("Albedo"),T);FString N=Name+TEXT("_normal");if(auto* T=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Surfaces/%s.%s"),*N,*N)))M->SetTextureParameterValue(TEXT("NormalMap"),T);}
+ if(Index>=0&&Index<UE_ARRAY_COUNT(Tex)){FString Name=Tex[Index];if(auto* T=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Surfaces/%s.%s"),*Name,*Name)))M->SetTextureParameterValue(TEXT("Albedo"),T);else UE_LOG(LogTemp,Error,TEXT("Aalst surface texture missing: %s"),*Name);FString N=Name+TEXT("_normal");if(auto* T=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Surfaces/%s.%s"),*N,*N)))M->SetTextureParameterValue(TEXT("NormalMap"),T);}
  return M;
 }
 bool ReadMesh(UProceduralMeshComponent* Mesh,const FString& File,const TArray<UMaterialInterface*>& Materials,bool Collision){
@@ -86,7 +87,7 @@ void BindOptions(UInputComponent* Input,ADistrictGameMode* GM){
 }
 ADistrictWalker::ADistrictWalker(){
  PrimaryActorTick.bCanEverTick=true;GetCapsuleComponent()->InitCapsuleSize(34,90);
- GetCharacterMovement()->MaxWalkSpeed=155;GetCharacterMovement()->bRunPhysicsWithNoController=true;GetCharacterMovement()->MaxStepHeight=35;GetCharacterMovement()->SetWalkableFloorAngle(48);GetCharacterMovement()->bOrientRotationToMovement=true;bUseControllerRotationYaw=false;
+ GetCharacterMovement()->MaxWalkSpeed=135;GetCharacterMovement()->MaxAcceleration=850;GetCharacterMovement()->BrakingDecelerationWalking=900;GetCharacterMovement()->RotationRate=FRotator(0,540,0);GetCharacterMovement()->bRunPhysicsWithNoController=true;GetCharacterMovement()->MaxStepHeight=35;GetCharacterMovement()->SetWalkableFloorAngle(48);GetCharacterMovement()->bOrientRotationToMovement=true;bUseControllerRotationYaw=false;
  Boom=CreateDefaultSubobject<USpringArmComponent>("Boom");Boom->SetupAttachment(RootComponent);Boom->TargetArmLength=340;Boom->SocketOffset=FVector(0,45,65);Boom->bUsePawnControlRotation=true;
  Camera=CreateDefaultSubobject<UCameraComponent>("Camera");Camera->SetupAttachment(Boom);
  const FVector Pos[]={ {0,0,22},{0,0,67},{0,-24,18},{0,24,18},{0,-12,-45},{0,12,-45},{0,-12,-76},{0,12,-76} };
@@ -95,9 +96,19 @@ ADistrictWalker::ADistrictWalker(){
 }
 void ADistrictWalker::ApplyCitizen(const FDistrictCitizen& C){
  if(!C.Mesh||!C.Walk||!C.Run||!C.Idle)return;
- GetMesh()->SetSkeletalMeshAsset(C.Mesh);GetMesh()->SetRelativeLocation(FVector(0,0,-90));// V11 GLB faces opposite the old -90 degree offset in UE 5.9. Rotate only the mesh, never input/collision.
- GetMesh()->SetRelativeRotation(FRotator(0,90,0));
- GetMesh()->SetAnimationMode(EAnimationMode::AnimationSingleNode);IdleAnim=C.Idle;WalkAnim=C.Walk;RunAnim=C.Run;PedalAnim=C.Pedal;ActiveAnim=nullptr;
+ GetMesh()->SetSkeletalMeshAsset(C.Mesh);
+ // Determine actual imported forward from a reference bone, independent of UE's glTF axis conversion.
+ const auto& Ref=C.Mesh->GetRefSkeleton();const int32 Marker=Ref.FindBoneIndex(FName(TEXT("AalstForward")));
+ auto RefComponent=[&](int32 Bone){FTransform Pose=Ref.GetRefBonePose()[Bone];for(int32 Parent=Ref.GetParentIndex(Bone);Parent!=INDEX_NONE;Parent=Ref.GetParentIndex(Parent))Pose=Pose*Ref.GetRefBonePose()[Parent];return Pose;};
+ float MeshYaw=90.f;bFacingCalibrated=false;
+ if(Marker!=INDEX_NONE&&Ref.GetParentIndex(Marker)!=INDEX_NONE){
+  const FVector D=RefComponent(Marker).GetLocation()-RefComponent(Ref.GetParentIndex(Marker)).GetLocation();
+  if(D.Size2D()>1.f){MeshYaw=-D.Rotation().Yaw;bFacingCalibrated=true;}
+ }
+ if(!bFacingCalibrated)UE_LOG(LogTemp,Error,TEXT("Aalst forward marker missing from imported citizen mesh"));
+ const FBoxSphereBounds Bounds=C.Mesh->GetBounds();const float FootZ=FMath::Clamp(float(Bounds.Origin.Z-Bounds.BoxExtent.Z),-12.f,12.f);
+ GetMesh()->SetRelativeLocation(FVector(0,0,-90-FootZ));GetMesh()->SetRelativeRotation(FRotator(0,MeshYaw,0));
+ GetMesh()->SetAnimationMode(EAnimationMode::AnimationSingleNode);IdleAnim=C.Idle;WalkAnim=C.Walk;RunAnim=C.Run;PedalAnim=C.Pedal;JumpAnim=C.Jump;ActiveAnim=nullptr;CurrentAnimRate=1.f;WalkClipSpeed=C.WalkSpeedCm;RunClipSpeed=C.RunSpeedCm;
  for(auto* P:Body)P->SetVisibility(false);GetMesh()->SetVisibility(!bClose);
 }
 void ADistrictWalker::BeginPlay(){
@@ -116,8 +127,8 @@ void ADistrictWalker::SetupPlayerInputComponent(UInputComponent* I){
 }
 void ADistrictWalker::Forward(float V){if(Controller)AddMovementInput(FRotationMatrix(FRotator(0,Controller->GetControlRotation().Yaw,0)).GetUnitAxis(EAxis::X),V);}
 void ADistrictWalker::Right(float V){if(Controller)AddMovementInput(FRotationMatrix(FRotator(0,Controller->GetControlRotation().Yaw,0)).GetUnitAxis(EAxis::Y),V);}
-void ADistrictWalker::SprintOn(){GetCharacterMovement()->MaxWalkSpeed=420;}
-void ADistrictWalker::SprintOff(){GetCharacterMovement()->MaxWalkSpeed=155;}
+void ADistrictWalker::SprintOn(){GetCharacterMovement()->MaxWalkSpeed=320;}
+void ADistrictWalker::SprintOff(){GetCharacterMovement()->MaxWalkSpeed=135;}
 void ADistrictWalker::CameraMode(){bClose=!bClose;Boom->TargetArmLength=bClose?0:340;Boom->SocketOffset=bClose?FVector(0,0,65):FVector(0,45,65);for(auto* P:Body)P->SetVisibility(!bClose&&!GetMesh()->GetSkeletalMeshAsset());GetMesh()->SetVisibility(!bClose);}
 void ADistrictWalker::Tick(float Dt){
  Super::Tick(Dt);
@@ -126,11 +137,21 @@ void ADistrictWalker::Tick(float Dt){
   if(Delta.Size()<160){RouteIndex++;if(!Route.IsValidIndex(RouteIndex))RouteFinished=true;}
   else{FHitResult H;FCollisionQueryParams Q(SCENE_QUERY_STAT(PedAvoid),false,this);bool Block=GetWorld()->LineTraceSingleByChannel(H,GetActorLocation(),GetActorLocation()+Delta.GetSafeNormal()*110,ECC_Pawn,Q);if(!Block)AddMovementInput(Delta.GetSafeNormal(),1,true);}
  }
- float Speed=GetVelocity().Size2D();float Amp=FMath::Clamp(Speed/155.f,0.f,1.f);Phase+=Dt*Speed/55.f;
+ float Speed=GetVelocity().Size2D();float Amp=FMath::Clamp(Speed/135.f,0.f,1.f);Phase+=Dt*Speed/55.f;
  if(GetMesh()->GetSkeletalMeshAsset()){
-  UAnimSequence* Target=Cyclist&&PedalAnim?PedalAnim:(Speed<12?IdleAnim:(Speed>230?RunAnim:WalkAnim));
-  if(Target&&Target!=ActiveAnim){GetMesh()->PlayAnimation(Target,true);ActiveAnim=Target;}
-  if(auto* I=GetMesh()->GetSingleNodeInstance())I->SetPlayRate(Target==WalkAnim?FMath::Clamp(Speed/155.f,.45f,1.9f):Target==RunAnim?FMath::Clamp(Speed/420.f,.6f,1.6f):1.f);
+  const bool bMoving=Speed>(ActiveAnim==IdleAnim?18.f:9.f);
+  const bool bRunning=Speed>(ActiveAnim==RunAnim?185.f:220.f);
+  UAnimSequence* Target=Cyclist&&PedalAnim?PedalAnim:(GetCharacterMovement()->IsFalling()&&JumpAnim?JumpAnim:(!bMoving?IdleAnim:(bRunning?RunAnim:WalkAnim)));
+  const float Desired=Target==WalkAnim?FMath::Clamp(Speed/WalkClipSpeed,.12f,2.1f):Target==RunAnim?FMath::Clamp(Speed/RunClipSpeed,.55f,1.65f):1.f;
+  if(Target&&Target!=ActiveAnim){
+   float Phase01=0;
+   if((ActiveAnim==WalkAnim||ActiveAnim==RunAnim)&&(Target==WalkAnim||Target==RunAnim))
+    if(auto* Prev=GetMesh()->GetSingleNodeInstance())Phase01=Prev->GetCurrentTime()/FMath::Max(.01f,ActiveAnim->GetPlayLength());
+   GetMesh()->PlayAnimation(Target,Target!=JumpAnim);ActiveAnim=Target;CurrentAnimRate=Desired;
+   if(auto* Inst=GetMesh()->GetSingleNodeInstance())Inst->SetPosition(Phase01*Target->GetPlayLength(),false);
+  }
+  CurrentAnimRate=FMath::FInterpTo(CurrentAnimRate,Desired,Dt,12.f);
+  if(auto* Inst=GetMesh()->GetSingleNodeInstance())Inst->SetPlayRate(CurrentAnimRate);
  }else for(int i=2;i<6;i++)Body[i]->SetRelativeRotation(FRotator(FMath::Sin(Phase+(i%2?PI:0)+(i<4?PI:0))*30*Amp,0,0));
  if(IsPlayerControlled()&&GetCharacterMovement()->IsMovingOnGround()&&Speed>30){StepClock+=Dt*Speed;if(StepClock>68){StepClock=0;FHitResult H;FCollisionQueryParams Q(SCENE_QUERY_STAT(StepSound),true,this);Q.bReturnFaceIndex=true;const TCHAR* Name=TEXT("step_asphalt");auto* GM=GetWorld()->GetAuthGameMode<ADistrictGameMode>();if(GM&&GetWorld()->LineTraceSingleByChannel(H,GetActorLocation(),GetActorLocation()-FVector(0,0,140),ECC_Visibility,Q)&&H.GetComponent()){int32 S=0;auto* M=H.GetComponent()->GetMaterialFromCollisionFaceIndex(H.FaceIndex,S);if(GM->Materials.IsValidIndex(0)&&M==GM->Materials[0])Name=TEXT("step_grass");else if(GM->Materials.IsValidIndex(12)&&M==GM->Materials[12])Name=TEXT("step_gravel");else if(GM->Materials.IsValidIndex(13)&&M==GM->Materials[13])Name=TEXT("step_cobbles");}if(auto* W=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Audio/%s.%s"),Name,Name)))UGameplayStatics::PlaySoundAtLocation(this,W,GetActorLocation(),.35f,FMath::FRandRange(.92f,1.08f));}}
 
@@ -373,7 +394,7 @@ void ADistrictGameMode::RunSmoke(float Dt){
  if(SmokeStage==1){
   if(auto* W=Cast<ADistrictWalker>(P))W->AddMovementInput(W->GetActorForwardVector(),1,true);else{Finish(false,TEXT("walker spawn failed"));return;}
   if(SmokeClock>2){
-   if(FVector::Dist2D(P->GetActorLocation(),SmokeOrigin)<70||!Car||Car->WheelContacts<2){Finish(false,TEXT("walk movement or initial wheel contacts failed"));return;}
+   if(!Cast<ADistrictWalker>(P)||!Cast<ADistrictWalker>(P)->bFacingCalibrated||FVector::Dist2D(P->GetActorLocation(),SmokeOrigin)<70||!Car||Car->WheelContacts<2){Finish(false,TEXT("walk movement or initial wheel contacts failed"));return;}
    Car->Walker=Cast<ADistrictWalker>(P);P->SetActorHiddenInGame(true);P->SetActorEnableCollision(false);PC->Possess(Car);SmokeStage=2;SmokeClock=0;SmokeOrigin=Car->GetActorLocation();
   }
  }else if(SmokeStage==2&&SmokeClock>4){

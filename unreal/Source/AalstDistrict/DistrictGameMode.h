@@ -34,12 +34,13 @@ class ADistrictWalker : public ACharacter {
  UPROPERTY() UAnimSequence* WalkAnim=nullptr;
  UPROPERTY() UAnimSequence* RunAnim=nullptr;
  UPROPERTY() UAnimSequence* PedalAnim=nullptr;
+ UPROPERTY() UAnimSequence* JumpAnim=nullptr;
  UPROPERTY() UAnimSequence* ActiveAnim=nullptr;
  UPROPERTY() TArray<UStaticMeshComponent*> BicycleParts;
  void ApplyCitizen(const FDistrictCitizen& C);
  TArray<FVector> Route; int32 RouteIndex=0;
  bool Ambient=false,Cyclist=false,RouteFinished=false;
- float Phase=0,StepClock=0; bool bClose=false;
+ float Phase=0,StepClock=0,CurrentAnimRate=1.f,WalkClipSpeed=107.3f,RunClipSpeed=268.6f; bool bClose=false,bFacingCalibrated=false;
 };
 
 UCLASS()
@@ -131,3 +132,4 @@ class ADistrictPhotoPawn : public APawn {
  UPROPERTY() UCameraComponent* Camera;
  void Forward(float V);void Right(float V);void Up(float V);
 };
+

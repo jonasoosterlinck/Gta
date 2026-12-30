@@ -15,6 +15,7 @@ from fetch_geo import BBOX
 from facade_palette import PALETTE
 from legacy_buildings import load_legacy
 from market_facades import render_market
+from centre_facades import load_profiles,render_profiles
 TILE=100; STEP=5; SIDE=38; E0,N0=126940,181000
 MATS=['grass','asphalt','paving','water','rail','brick','cream','roof','glass','trim','tree','trunk','gravel','cobbles','barrier','lamp_red','lamp_white','rubber','metal']
 MATS += [name for name,_,_,_ in PALETTE]
@@ -218,13 +219,15 @@ def compile(raw,out,parkpath):
     legacy_tiles,legacy_ids,legacy_report=load_legacy(parkpath.parent.parent/'world_source',layers['GBG'],tile)
     print('V11 RESTORE',json.dumps(legacy_report),flush=True)
     market_roads=unary_union([g.intersection(box(126670,180855,126930,181055)) for _,g in layers['WBN'] if g.intersects(box(126670,180855,126930,181055))])
+    centre_profiles,centre_audit=load_profiles(pathlib.Path(__file__).resolve().parents[1]/'Data'/'Source',layers['GBG'],layers['Wegsegment'])
+    centre_rendered=[]
     counts=collections.Counter(); files={}
     # Road surface classification from measured centerline hardness; central cobbles are interpreted.
     market=box(126690,180875,126910,181035)
     roadmat={}
     for f,g in layers['WBN']:
         k=int(trees['Wegsegment'].nearest(g.representative_point()));prop=layers['Wegsegment'][k][0]['properties']
-        roadmat[f['id']]='gravel' if prop.get('VERH')==2 else 'asphalt'
+        roadmat[f['id']]='gravel' if prop.get('VERH')==2 else ('cobbles' if 'Grote Markt' in (prop.get('LSTRNM'),prop.get('RSTRNM')) or any(x in prop.get('LBLMORF','') for x in ('wandel','fiets')) else 'asphalt')
     for i in range(SIDE):
         for j in range(SIDE):
             m=Mesh(i,j);x,y,X,Y=bounds(i,j);b=box(x,y,X,Y)
@@ -247,9 +250,7 @@ def compile(raw,out,parkpath):
                             level=float(np.quantile(levels,.35))+.04
                             m.surface(mat,p,lambda a,b:level)
                     elif layer=='WBN':
-                        core=h.intersection(market)
-                        m.surface('cobbles',core,lambda a,b:z(a,b)+height,True)
-                        m.surface(roadmat[f['id']],h.difference(market),lambda a,b:z(a,b)+height,True)
+                        m.surface(roadmat[f['id']],h,lambda a,b:z(a,b)+height,True)
                     else:m.surface(mat,h,lambda a,b:z(a,b)+height,True)
                     counts[layer]+=1
             detail.tile_sidewalk=sw;detail.tile_ramps=within(streets.ramps,b)
@@ -272,10 +273,16 @@ def compile(raw,out,parkpath):
                         top=restored['top'] if restored else max(z(*q) for q in p.exterior.coords)+(measure[0] if measure else profile['floors']*3.05)
                         panels=render_market(m,p,profile,profile_keys[fid],market_addresses[fid],z,top,market_roads)
                         if panels:counts['market_detailed_facades']+=1;counts['market_detail_panels']+=panels
+                    if fid in centre_profiles and not profile:
+                        top=restored['top'] if restored else max(z(*q) for q in p.exterior.coords)+(measure[0] if measure else 9.2)
+                        rendered=render_profiles(m,p,centre_profiles[fid],z,top)
+                        centre_rendered.extend(dict(row,building_id=fid) for row in rendered)
+                        counts['centre_documented_facades']+=len(rendered)
+                        counts['centre_facade_panels']+=sum(row['panels'] for row in rendered)
                     counts['buildings']+=1
             p=out/f'{i:02}_{j:02}.adw';counts['triangles']+=m.save(p);files[p.name]=p.stat().st_size
         print('tile column',i,flush=True)
-    report=dict(street_realism=streets.report,legacy_restore=legacy_report,bbox=BBOX,dimension_m=3800,source_resolution_m=1,mesh_step_m=STEP,vertical='TAW',height_min=t.min,height_max=t.max,nodata=0,source_counts={k:len(v) for k,v in layers.items()},counts=dict(counts),road_audit=audit,market_profile_matches=len(matched),estimated_bridge_decks=len(detail.bridges),dsm_nodata=dsm.invalid,crossing_assessments=detail.crossings,unverified_water_crossings=[r for r in detail.crossings if 'unverified' in r['classification']],tiles=len(files),mesh_bytes=sum(files.values()))
+    report=dict(centre_facades=dict(address_matching=centre_audit,rendered=centre_rendered,scope='Historic source descriptions plus measured footprints and modeled detail; not a modern scan'),street_realism=streets.report,legacy_restore=legacy_report,bbox=BBOX,dimension_m=3800,source_resolution_m=1,mesh_step_m=STEP,vertical='TAW',height_min=t.min,height_max=t.max,nodata=0,source_counts={k:len(v) for k,v in layers.items()},counts=dict(counts),road_audit=audit,market_profile_matches=len(matched),estimated_bridge_decks=len(detail.bridges),dsm_nodata=dsm.invalid,crossing_assessments=detail.crossings,unverified_water_crossings=[r for r in detail.crossings if 'unverified' in r['classification']],tiles=len(files),mesh_bytes=sum(files.values()))
     (out/'report.json').write_text(json.dumps(report,indent=2,ensure_ascii=False))
     (out/'routes.json').write_text(json.dumps(roadrows,separators=(',',':'),ensure_ascii=False))
     print(json.dumps(report,ensure_ascii=False))

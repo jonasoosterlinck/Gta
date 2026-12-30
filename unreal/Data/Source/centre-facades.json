@@ -1,0 +1,421 @@
+{
+  "description": "Original exterior model profiles based on factual inventory characteristics; exact present-day ground floors, heights, and details require field survey. Some bay counts are interpreted where source gives a range.",
+  "profiles": [
+    {
+      "street": "Molenstraat",
+      "numbers": [
+        "14"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/184",
+      "bays": [
+        2,
+        2,
+        2
+      ],
+      "floors": 3,
+      "wall": "plaster_white",
+      "trim": "limestone",
+      "ground": "shop",
+      "anchors": true,
+      "bands": true
+    },
+    {
+      "street": "Molenstraat",
+      "numbers": [
+        "28"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/189",
+      "bays": [
+        4,
+        4,
+        4
+      ],
+      "floors": 3,
+      "wall": "plaster_sand",
+      "trim": "limestone",
+      "ground": "shop",
+      "arch": true,
+      "anchors": true,
+      "mezzanine": true,
+      "bands": true
+    },
+    {
+      "street": "Molenstraat",
+      "numbers": [
+        "34"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/190",
+      "bays": [
+        2,
+        2,
+        2
+      ],
+      "floors": 3,
+      "wall": "plaster_cream",
+      "trim": "limestone",
+      "ground": "shop",
+      "wood_shop": true,
+      "pilasters": true
+    },
+    {
+      "street": "Molenstraat",
+      "numbers": [
+        "47"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/194",
+      "bays": [
+        2,
+        2
+      ],
+      "floors": 2,
+      "wall": "plaster_sand",
+      "trim": "limestone",
+      "ground": "shop"
+    },
+    {
+      "street": "Molenstraat",
+      "numbers": [
+        "49"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/195",
+      "bays": [
+        3,
+        3,
+        3
+      ],
+      "floors": 3,
+      "wall": "plaster_sand",
+      "trim": "limestone",
+      "ground": "shop",
+      "arch": true,
+      "ornate": true,
+      "anchors": true
+    },
+    {
+      "street": "Kattestraat",
+      "numbers": [
+        "8"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/78",
+      "bays": [
+        3,
+        3,
+        3
+      ],
+      "floors": 3,
+      "wall": "brick_red",
+      "trim": "limestone",
+      "ground": "shop",
+      "ornate": true,
+      "pilasters": true,
+      "bands": true
+    },
+    {
+      "street": "Kattestraat",
+      "numbers": [
+        "28"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/83",
+      "bays": [
+        3,
+        3,
+        2
+      ],
+      "floors": 3,
+      "wall": "brick_buff",
+      "trim": "limestone",
+      "ground": "shop",
+      "ornate": true,
+      "arch": true,
+      "bands": true,
+      "tile_band": true
+    },
+    {
+      "street": "Kattestraat",
+      "numbers": [
+        "38"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/86",
+      "bays": [
+        2,
+        2,
+        2
+      ],
+      "floors": 3,
+      "wall": "plaster_white",
+      "trim": "limestone",
+      "ground": "shop",
+      "bands": true,
+      "ornate": true
+    },
+    {
+      "street": "Kattestraat",
+      "numbers": [
+        "64"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/88",
+      "bays": [
+        4,
+        4
+      ],
+      "floors": 2,
+      "wall": "plaster_cream",
+      "trim": "limestone",
+      "ground": "door",
+      "arch": true,
+      "anchors": true
+    },
+    {
+      "street": "Lange Zoutstraat",
+      "numbers": [
+        "5"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/133",
+      "bays": [
+        2,
+        2
+      ],
+      "floors": 2,
+      "wall": "plaster_cream",
+      "trim": "limestone",
+      "ground": "shop"
+    },
+    {
+      "street": "Lange Zoutstraat",
+      "numbers": [
+        "7"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/134",
+      "bays": [
+        4,
+        4,
+        2
+      ],
+      "floors": 3,
+      "wall": "plaster_white",
+      "trim": "limestone",
+      "ground": "shop",
+      "anchors": true
+    },
+    {
+      "street": "Lange Zoutstraat",
+      "numbers": [
+        "15",
+        "17"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/135",
+      "bays": [
+        4,
+        4,
+        4
+      ],
+      "floors": 3,
+      "wall": "plaster_cream",
+      "trim": "limestone",
+      "ground": "shop",
+      "bands": true,
+      "pilasters": true,
+      "risalit": "left"
+    },
+    {
+      "street": "Lange Zoutstraat",
+      "numbers": [
+        "24",
+        "26"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/138",
+      "bays": [
+        7,
+        7,
+        7
+      ],
+      "floors": 3,
+      "wall": "plaster_white",
+      "trim": "limestone",
+      "ground": "shop",
+      "bands": true,
+      "ornate": true,
+      "arch": true,
+      "mezzanine": true,
+      "balcony": true
+    },
+    {
+      "street": "Kerkstraat",
+      "numbers": [
+        "4"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/108",
+      "bays": [
+        2,
+        2,
+        2
+      ],
+      "floors": 3,
+      "wall": "plaster_white",
+      "trim": "limestone",
+      "ground": "door"
+    },
+    {
+      "street": "Kerkstraat",
+      "numbers": [
+        "10"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/111",
+      "bays": [
+        3,
+        3,
+        3
+      ],
+      "floors": 3,
+      "wall": "plaster_cream",
+      "trim": "limestone",
+      "ground": "shop"
+    },
+    {
+      "street": "Kerkstraat",
+      "numbers": [
+        "12"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/108",
+      "bays": [
+        3,
+        3,
+        3
+      ],
+      "floors": 3,
+      "wall": "plaster_white",
+      "trim": "limestone",
+      "ground": "door"
+    },
+    {
+      "street": "Kerkstraat",
+      "numbers": [
+        "15"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/119",
+      "bays": [
+        4,
+        4,
+        4
+      ],
+      "floors": 3,
+      "wall": "plaster_sand",
+      "trim": "limestone",
+      "ground": "shop",
+      "bands": true
+    },
+    {
+      "street": "Kerkstraat",
+      "numbers": [
+        "20"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/120",
+      "bays": [
+        4,
+        4,
+        4
+      ],
+      "floors": 3,
+      "wall": "limestone",
+      "trim": "limestone",
+      "ground": "door",
+      "pediment": true,
+      "bands": true
+    },
+    {
+      "street": "Korte Zoutstraat",
+      "numbers": [
+        "13"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/126",
+      "bays": [
+        4,
+        4,
+        4
+      ],
+      "floors": 3,
+      "wall": "plaster_cream",
+      "trim": "limestone",
+      "ground": "door",
+      "ornate": true,
+      "bands": true,
+      "risalit": "left"
+    },
+    {
+      "street": "Korte Zoutstraat",
+      "numbers": [
+        "15"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/127",
+      "bays": [
+        2,
+        2,
+        2
+      ],
+      "floors": 3,
+      "wall": "plaster_white",
+      "trim": "limestone",
+      "ground": "shop",
+      "wood_shop": true,
+      "pilasters": true
+    },
+    {
+      "street": "Nieuwstraat",
+      "numbers": [
+        "49"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/202",
+      "bays": [
+        5,
+        5,
+        5
+      ],
+      "floors": 3,
+      "wall": "plaster_cream",
+      "trim": "limestone",
+      "ground": "door",
+      "bands": true,
+      "ornate": true,
+      "arch": true,
+      "risalit": "left"
+    },
+    {
+      "street": "Molenstraat",
+      "numbers": [
+        "1"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/181",
+      "bays": [
+        3,
+        3,
+        3
+      ],
+      "floors": 3,
+      "wall": "plaster_white",
+      "trim": "limestone",
+      "ground": "shop",
+      "bands": true,
+      "ornate": true,
+      "central_door": true
+    },
+    {
+      "street": "Pontstraat",
+      "numbers": [
+        "2"
+      ],
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/215",
+      "bays": [
+        4,
+        4
+      ],
+      "floors": 2,
+      "wall": "brick_red",
+      "trim": "limestone",
+      "ground": "door",
+      "arch": true,
+      "anchors": true,
+      "bands": true,
+      "pilasters": true
+    }
+  ]
+}

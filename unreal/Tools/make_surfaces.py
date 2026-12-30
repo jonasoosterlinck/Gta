@@ -28,4 +28,23 @@ save('metal',.72+large*.04+fine*.035+micro*.025)
 # Original V11-style subtle longitudinal timber grain, for doors and shutters.
 wood=np.repeat(grain(32)[:1,:],N,axis=0);save('wood',.66+wood*.18+large*.05+fine*.035)
 blocks('brick',8,14);blocks('cobbles',8,8,True);blocks('paving',6,6);blocks('roof',9,16)
+# Separate 2m repeat: broad rectangular concrete slabs, tight granite joints,
+# and smaller warm setts. Real geometric curb height is handled by the mesh.
+def street_blocks(name,cols,rows,base,grout,stagger=False):
+    im=Image.new('L',(N,N),grout);d=ImageDraw.Draw(im);w=N/cols;h=N/rows
+    for j in range(rows):
+        for i in range(-1,cols+1):
+            x=i*w+(w*.5 if stagger and j%2 else 0);y=j*h
+            g=max(2,N//145);v=int(np.clip(base+rng.integers(-12,13),0,255))
+            d.rectangle((int(x+g),int(y+g),int(x+w-g),int(y+h-g)),fill=v)
+    h=np.asarray(im,float)/255+fine*.045+micro*.035
+    save(name,h)
+    # Albedo has its own material tone and high-contrast narrow mortar joints.
+    al=np.clip(np.asarray(im,dtype=float)*.94+fine*12+micro*9,0,255)
+    tint=(1.,.98,.93) if name=='sidewalk_slab' else (.88,.84,.79) if name=='parking_setts' else (1.,.99,.96)
+    Image.fromarray(np.uint8(np.clip(al[:,:,None]*np.array(tint),0,255))).save(out/(name+'.png'))
+street_blocks('sidewalk_slab',4,7,210,47,True)
+street_blocks('curbstone',2,1,187,78,False)
+street_blocks('parking_setts',12,10,170,54,True)
 Image.new('RGB',(4,4),'white').save(out/'white.png');Image.new('RGB',(4,4),(128,128,255)).save(out/'flat_normal.png')
+

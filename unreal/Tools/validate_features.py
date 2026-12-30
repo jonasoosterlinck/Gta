@@ -15,6 +15,7 @@ if r['street_realism']['osm_status']=='available':assert r['counts']['street_par
 legacy=r['legacy_restore'];assert legacy['restored']>=2000 and legacy['landmarks']>=8 and legacy['triangles']>=600000
 assert r['counts']['legacy_buildings']==legacy['restored']
 assert r['counts']['market_detailed_facades']>=20 and r['counts']['market_detail_panels']>=1500
+assert r["counts"]["centre_documented_facades"]>=20 and r["counts"]["centre_facade_panels"]>=1000
 assert all('classification' in x for x in r['crossing_assessments'])
 assert len({hashlib.sha256((W/(n+'.adw')).read_bytes()).digest() for n in ('car','sedan','suv','van')})==4
 for k in ('vehicles','pedestrians','bicycles'):
@@ -40,5 +41,11 @@ textures=[]
 for p in sorted((D/'Surfaces').glob('*.png')):
     im=Image.open(p);im.verify();textures.append(p.name)
 assert len(sounds)>=8 and len(textures)>=20
-result=dict(legacy_buildings=legacy['restored'],legacy_triangles=legacy['triangles'],legacy_landmarks=legacy['landmarks'],market_facades=r['counts']['market_detailed_facades'],market_detail_panels=r['counts']['market_detail_panels'],crossings_modeled=r['estimated_bridge_decks'],low_confidence_crossings=len(r['unverified_water_crossings']),vehicle_variants=4,vehicle_paths=len(s['vehicles']),walking_paths=len(s['pedestrians']),cycling_paths=len(s['bicycles']),gps_destinations=len(s['destinations']),gps_next_hops='PASS',modeled_signals=len(s['signals']),estimated_lamps=len(s['lamps']),original_sfx=sounds,original_material_maps=len(textures),ue_runtime='NOT RUN')
+street_maps=('asphalt','cobbles','sidewalk_slab','curbstone','parking_setts')
+maps=[np.asarray(Image.open(D/'Surfaces'/(n+'.png')).convert('RGB').resize((256,256)),dtype=float) for n in street_maps]
+for i in range(len(maps)):
+    for j in range(i):
+        assert np.mean(np.abs(maps[i]-maps[j]))>5, (street_maps[i],street_maps[j])
+
+result=dict(centre_facades=r["counts"]["centre_documented_facades"],centre_panels=r["counts"]["centre_facade_panels"],distinct_street_maps=len(street_maps),legacy_buildings=legacy['restored'],legacy_triangles=legacy['triangles'],legacy_landmarks=legacy['landmarks'],market_facades=r['counts']['market_detailed_facades'],market_detail_panels=r['counts']['market_detail_panels'],crossings_modeled=r['estimated_bridge_decks'],low_confidence_crossings=len(r['unverified_water_crossings']),vehicle_variants=4,vehicle_paths=len(s['vehicles']),walking_paths=len(s['pedestrians']),cycling_paths=len(s['bicycles']),gps_destinations=len(s['destinations']),gps_next_hops='PASS',modeled_signals=len(s['signals']),estimated_lamps=len(s['lamps']),original_sfx=sounds,original_material_maps=len(textures),ue_runtime='NOT RUN')
 (W/'feature-validation.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))

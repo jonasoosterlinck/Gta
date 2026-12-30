@@ -56,7 +56,9 @@ void ADistrictSimulation::BeginPlay(){
    if(O->TryGetStringField(TEXT("walk"),P))C.Walk=LoadObject<UAnimSequence>(nullptr,*P);
    if(O->TryGetStringField(TEXT("run"),P))C.Run=LoadObject<UAnimSequence>(nullptr,*P);
    if(O->TryGetStringField(TEXT("pedal"),P))C.Pedal=LoadObject<UAnimSequence>(nullptr,*P);
-   if(C.Mesh&&C.Idle&&C.Walk&&C.Run)Citizens.Add(C);
+   if(O->TryGetStringField(TEXT("jump"),P))C.Jump=LoadObject<UAnimSequence>(nullptr,*P);
+   double WalkRate=0,RunRate=0;if(O->TryGetNumberField(TEXT("walk_speed_cm"),WalkRate)&&WalkRate>=60&&WalkRate<=200)C.WalkSpeedCm=float(WalkRate);if(O->TryGetNumberField(TEXT("run_speed_cm"),RunRate)&&RunRate>=150&&RunRate<=420)C.RunSpeedCm=float(RunRate);
+   if(C.Mesh&&C.Idle&&C.Walk&&C.Run&&C.Jump)Citizens.Add(C);
   }
  }
  UE_LOG(LogTemp,Display,TEXT("AALST WORLD INPUT: routes=%d citizens=%d vehiclePaths=%d"),int32(RouteReady),Citizens.Num(),VehiclePaths.Num());
@@ -148,3 +150,4 @@ void ADistrictSimulation::UpdateLights(FVector Center){
  const int32 VisibleLights=FMath::Min(GM->Preset<=1?12:24,Nearby.Num());
  for(int32 i=0;i<VisibleLights;i++){UPointLightComponent* L=nullptr;if(Lights.IsValidIndex(i))L=Lights[i];else{L=NewObject<UPointLightComponent>(this);AddInstanceComponent(L);L->SetupAttachment(RootComponent);L->RegisterComponent();L->SetLightColor(FLinearColor(1.f,.74f,.46f));L->SetIntensity(2200);L->SetAttenuationRadius(1050);L->SetCastShadows(false);Lights.Add(L);}L->SetVisibility(true);L->SetWorldLocation(Nearby[i]+FVector(0,0,500));}for(int i=VisibleLights;i<Lights.Num();i++)Lights[i]->SetVisibility(false);
 }
+
